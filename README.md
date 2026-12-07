@@ -57,14 +57,14 @@ Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à j
 
 ## Onglet Boss
 
-L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Pour chaque grade : PV, PA, PM, tacle,
-fuite, esquives PA/PM et résistances (la plus faible est soulignée), les sorts du boss avec leurs effets principaux,
+L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
+PV, PA, PM, tacle, fuite et résistances en tête de fiche avec les pictogrammes du jeu (la plus faible est soulignée), les sorts du boss avec leurs effets principaux,
 et une zone de notes personnelles. La partie **Avec tes stats** estime tes chances de retirer PA/PM et les pertes
 au tacle à partir de tes propres stats. Les données viennent de DofusDB et sont gardées en cache 3 jours.
 
 La section **Astuces** dit si le boss a une invulnérabilité et comment le délocker, ses attaques dangereuses (one-shot),
 les points bon à savoir et le mode expédition, complétés par les données du jeu quand elles apportent quelque chose.
-Survoler un sort affiche sa définition complète. **Infos** donne la famille, la zone, les invocations et les succès du donjon.
+Survoler un sort affiche sa définition complète. **Infos** donne les invocations, les particularités du boss et les succès du donjon.
 Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic sur un objet ouvre le calcul prospection
 (combats pour 50 % / 90 %, prospection pour 100 %). Chaque section se replie d'un clic sur son titre.
 
