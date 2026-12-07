@@ -50,7 +50,9 @@ Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Wi
 
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
-Sinon, la barre du hub affiche « Version x · à jour ».
+En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
+(« HUB v0.7 · à jour » / « AGENT v0.7 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
 
