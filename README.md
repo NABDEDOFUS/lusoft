@@ -1,0 +1,57 @@
+# LuSoft
+
+Outil multicompte pour Dofus Unity : met au premier plan la bonne fenêtre au début du tour,
+même quand un compte tourne sur un autre PC streamé via Moonlight / Vibeshine.
+
+LuSoft change uniquement la fenêtre active. Il n'envoie jamais de touches ni de clics au jeu.
+
+Ce dépôt ne contient que les versions publiées (onglet **Releases**). Le hub et l'agent s'y mettent à jour automatiquement.
+
+## Fichiers
+
+| Fichier | Où | Remarque |
+|---|---|---|
+| `LuSoft-Hub.exe` | PC principal (celui où tu joues) | nécessite le [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| `LuSoft-Agent.exe` | PC distant (streamé par Moonlight) | nécessite le .NET 8 Desktop Runtime |
+| `LuSoft-Hub-autonome.exe` / `LuSoft-Agent-autonome.exe` | | sans rien à installer (~68 Mo) |
+
+Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à jour automatique fonctionne.
+
+## Installation
+
+1. Dans Dofus, active l'**autofocus en début de tour** sur chaque compte.
+2. Lance `LuSoft-Agent.exe` sur le PC distant (icône dans la barre système, pas de fenêtre).
+   Si les deux PC ne sont pas sur le même réseau local (ex. VPN) : clic droit sur l'icône → **IP du hub...**
+3. Lance `LuSoft-Hub.exe` sur le PC principal. Si Windows demande l'accès réseau, autorise les **réseaux privés**.
+4. Onglet **PC distants** : l'agent doit apparaître « Connecté ».
+5. Onglets **Comptes** et **Raccourcis** : choisis l'ordre, le chef de groupe et tes raccourcis.
+
+Réseau : UDP 47810 (hub) et 47811 (agent).
+
+## Connexion Moonlight et lancement de Dofus
+
+Onglet **PC distants** → carte « Connexion Moonlight » :
+
+- **Se connecter** : ouvre le stream Moonlight vers le PC distant (application choisie).
+- **Lancer Dofus** : demande à l'agent de lancer Dofus (Ankama Launcher par défaut ;
+  autre programme : clic droit sur l'icône de l'agent → **Programme Dofus...**).
+
+### Démarrer l'agent avec le stream (Vibeshine / Sunshine)
+
+Dans l'interface web de Vibeshine du PC distant → **Applications** → ajoute une application (ex. « LuSoft ») :
+- **Command** : vide (affiche le bureau)
+- **Detached Commands** : le chemin de `LuSoft-Agent.exe`, entre guillemets
+- **Elevated** : décoché
+
+Dans le hub, mets cette application dans le champ **Application**.
+Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Windows**.
+
+## Mises à jour
+
+- **Hub** : vérifie au démarrage puis toutes les 6 h, et demande avant d'installer.
+- **Agent** : s'installe tout seul (jamais pendant un combat).
+- Manuel : clic droit sur l'icône → **Rechercher une mise à jour**.
+
+## Crédits
+
+Icône d'après « Egg » d'[Icons8](https://icons8.com), recolorée.
