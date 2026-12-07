@@ -13,7 +13,7 @@ Ce dépôt ne contient que les versions publiées (onglet **Releases**). Le hub 
 |---|---|---|
 | `LuSoft-Hub.exe` | PC principal (celui où tu joues) | nécessite le [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) |
 | `LuSoft-Agent.exe` | PC distant (streamé par Moonlight) | nécessite le .NET 8 Desktop Runtime |
-| `LuSoft-Hub-autonome.exe` / `LuSoft-Agent-autonome.exe` | | sans rien à installer (~68 Mo) |
+| `LuSoft-Hub-autonome.exe` / `LuSoft-Agent-autonome.exe` | | sans rien à installer (~69 Mo) |
 
 Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à jour automatique fonctionne.
 
@@ -51,7 +51,17 @@ Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Wi
 L'onglet **Guides** du hub (icône livre) affiche les guides en français de la communauté Ganymède :
 guides officiels (GP) et certifiés. Télécharge un guide pour le garder sur le PC, puis suis-le étape par étape :
 un clic sur une position [x,y] copie « /travel x,y », les cases cochées et l'étape en cours sont sauvegardées
-automatiquement. Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
+automatiquement. Dans **Raccourcis → Guides**, tu peux choisir des touches pour l'étape précédente,
+l'étape suivante et copier la position (/travel), utilisables en jeu.
+Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
+
+## Onglet Boss
+
+L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Pour chaque grade : PV, PA, PM, tacle,
+fuite, esquives PA/PM et résistances (la plus faible est soulignée), les sorts du boss avec leurs effets principaux,
+et une zone de notes personnelles. La partie **Avec tes stats** estime tes chances de retirer PA/PM et les pertes
+au tacle à partir de tes propres stats. Les données viennent de DofusDB et sont gardées en cache 3 jours.
+
 ## Mises à jour
 
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
@@ -66,5 +76,7 @@ Icône d'après « Egg » d'[Icons8](https://icons8.com), recolorée.
 
 Guides écrits par la communauté Ganymède ([ganymede-app.com](https://ganymede-app.com)). Le lecteur de l'onglet Guides
 reprend la logique de [Ganymède 2024](https://github.com/GanymedeTeam/GanymedeApp), publiée sous licence MIT
-(© 2024 Massart Benjamin, texte complet dans le logiciel : onglet Guides → « voir la licence »).
+(© 2024 Massart Benjamin, texte complet de la licence inclus dans le logiciel).
 LuSoft n'est pas affilié à l'équipe Ganymède.
+
+Données de l'onglet Boss : [DofusDB](https://dofusdb.fr). LuSoft n'est pas affilié à DofusDB.
