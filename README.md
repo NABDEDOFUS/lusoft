@@ -48,9 +48,9 @@ Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Wi
 
 ## Mises à jour
 
-- **Hub** : vérifie au démarrage puis toutes les 6 h, et demande avant d'installer.
-- **Agent** : s'installe tout seul (jamais pendant un combat).
-- Manuel : clic droit sur l'icône → **Rechercher une mise à jour**.
+Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
+avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
+Sinon, la barre du hub affiche « Version x · à jour ».
 
 ## Crédits
 
