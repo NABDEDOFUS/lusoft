@@ -50,7 +50,7 @@ Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Wi
 
 L'onglet **Guides** du hub (icône livre) affiche les guides en français de la communauté Ganymède :
 guides officiels (GP) et certifiés. Télécharge un guide pour le garder sur le PC, puis suis-le étape par étape :
-un clic sur une position [x,y] copie « /travel x,y », les cases cochées et l'étape en cours sont sauvegardées
+un clic sur une position [x,y] copie « /travel x,y » (ou « /zaap X Y /travel x,y » quand le guide indique un zaap pour y aller), un clic sur une quête ouvre sa page sur Dofus pour les Noobs, les cases cochées et l'étape en cours sont sauvegardées
 automatiquement. Dans **Raccourcis → Guides**, tu peux choisir des touches pour l'étape précédente,
 l'étape suivante et copier la position (/travel), utilisables en jeu.
 Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
@@ -86,3 +86,4 @@ reprend la logique de [Ganymède 2024](https://github.com/GanymedeTeam/GanymedeA
 LuSoft n'est pas affilié à l'équipe Ganymède.
 
 Données de l'onglet Boss : [DofusDB](https://dofusdb.fr). LuSoft n'est pas affilié à DofusDB.
+
