@@ -62,8 +62,9 @@ fuite, esquives PA/PM et résistances (la plus faible est soulignée), les sorts
 et une zone de notes personnelles. La partie **Avec tes stats** estime tes chances de retirer PA/PM et les pertes
 au tacle à partir de tes propres stats. Les données viennent de DofusDB et sont gardées en cache 3 jours.
 
-La section **Mécaniques & délock** montre les états que le boss peut prendre ou donner (invulnérabilité, indéplaçable…),
-ce qui les déclenche et ce qui les retire ; **Infos** donne la famille, la zone, les invocations et les succès du donjon.
+La section **Mécaniques & délock** commence par le **délock** : la protection du boss (invulnérabilité, résistances à 400 %…)
+et comment l'enlever d'après les données du jeu, ou l'élément dans lequel le frapper. Elle liste ensuite les états qu'il peut prendre
+ou donner, ce qui les déclenche et ce qui les retire. Survoler un sort affiche sa définition complète. **Infos** donne la famille, la zone, les invocations et les succès du donjon.
 Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic sur un objet ouvre le calcul prospection
 (combats pour 50 % / 90 %, prospection pour 100 %). Chaque section se replie d'un clic sur son titre.
 
