@@ -46,6 +46,12 @@ Dans l'interface web de Vibeshine du PC distant → **Applications** → ajoute 
 Dans le hub, mets cette application dans le champ **Application**.
 Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Windows**.
 
+## Onglet Guides
+
+L'onglet **Guides** du hub (icône livre) affiche les guides de la communauté Ganymède : guides officiels (GP),
+certifiés, publics et brouillons. Télécharge un guide pour le garder sur le PC, puis suis-le étape par étape :
+un clic sur une position [x,y] copie « /travel x,y », les cases cochées et l'étape en cours sont gardées
+pour chaque profil (un par perso). Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
 ## Mises à jour
 
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
@@ -57,3 +63,8 @@ sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône �
 ## Crédits
 
 Icône d'après « Egg » d'[Icons8](https://icons8.com), recolorée.
+
+Guides écrits par la communauté Ganymède ([ganymede-app.com](https://ganymede-app.com)). Le lecteur de l'onglet Guides
+reprend la logique de [Ganymède 2024](https://github.com/GanymedeTeam/GanymedeApp), publiée sous licence MIT
+(© 2024 Massart Benjamin, texte complet dans le logiciel : onglet Guides → « voir la licence »).
+LuSoft n'est pas affilié à l'équipe Ganymède.
