@@ -48,10 +48,10 @@ Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Wi
 
 ## Onglet Guides
 
-L'onglet **Guides** du hub (icône livre) affiche les guides de la communauté Ganymède : guides officiels (GP),
-certifiés, publics et brouillons. Télécharge un guide pour le garder sur le PC, puis suis-le étape par étape :
-un clic sur une position [x,y] copie « /travel x,y », les cases cochées et l'étape en cours sont gardées
-pour chaque profil (un par perso). Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
+L'onglet **Guides** du hub (icône livre) affiche les guides en français de la communauté Ganymède :
+guides officiels (GP) et certifiés. Télécharge un guide pour le garder sur le PC, puis suis-le étape par étape :
+un clic sur une position [x,y] copie « /travel x,y », les cases cochées et l'étape en cours sont sauvegardées
+automatiquement. Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
 ## Mises à jour
 
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
