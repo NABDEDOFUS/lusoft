@@ -1,0 +1,8 @@
+bin/
+obj/
+*-publish/
+*.log
+*.user
+.vs/
+# Têtes de classe (images Ankama) : gardées en local, jamais versionnées
+src/Hub/skins/

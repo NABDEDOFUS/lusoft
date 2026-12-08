@@ -1,0 +1,438 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+
+namespace DofusTurnFocus.Agent;
+
+// Agent : tourne sur le PC distant (celui streamé par Moonlight).
+// Quand le hub signale que tu as quitté la fenêtre Moonlight, il pose une petite fenêtre
+// "leurre" au premier plan. Au début du tour, l'autofocus de Dofus passe devant le leurre
+// (ou, si Windows le lui refuse, la fenêtre Dofus clignote) : l'agent le voit et prévient
+// le hub, qui affiche alors la fenêtre Moonlight.
+// L'agent ne fait que gérer le focus : il n'envoie jamais de touche ni de clic au jeu.
+
+static class Program
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        Updater.FinishPendingUpdate(args);
+        using var mutex = new Mutex(true, "DofusTurnFocus.Agent", out bool first);
+        if (!first) return;
+        ApplicationConfiguration.Initialize();
+        if (Updater.RunAtStartup("LuSoft-Agent")) return; // nouvelle version lancée
+        Application.Run(new AgentContext());
+    }
+}
+
+class AgentConfig
+{
+    public string HubIp { get; set; } = "";   // vide = découverte automatique (broadcast)
+    public string Token { get; set; } = "";   // optionnel, doit être identique sur le hub
+    public string DofusPath { get; set; } = ""; // programme lancé par « Lancer Dofus » (vide = Ankama Launcher)
+
+    static string FilePath => Path.Combine(AppPaths.Dir, "agent.json");
+
+    public static AgentConfig Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<AgentConfig>(File.ReadAllText(FilePath)) ?? new();
+        }
+        catch { }
+        var cfg = new AgentConfig();
+        cfg.Save();
+        return cfg;
+    }
+
+    public void Save()
+    {
+        try { File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true })); } catch { }
+    }
+}
+
+/// Petite fenêtre quasi invisible (1 px, presque transparente) qui prend le focus entre les tours.
+class DecoyForm : Form
+{
+    public DecoyForm()
+    {
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+        Location = new Point(0, 0);
+        Size = new Size(1, 1);
+        MinimumSize = new Size(1, 1);
+        Opacity = 0.01;
+        Text = "DTF-Decoy";
+        BackColor = Color.Black;
+    }
+
+    protected override bool ShowWithoutActivation => false;
+}
+
+/// Fenêtre cachée qui reçoit les messages du shell : clignotements et activations de fenêtres.
+sealed class ShellWatcher : NativeWindow, IDisposable
+{
+    const int HSHELL_FLASH = 0x8006;
+    readonly uint _shellMsg;
+    public event Action<IntPtr>? Flash;
+
+    public ShellWatcher()
+    {
+        CreateHandle(new CreateParams { Caption = "DTF-ShellWatcher" });
+        _shellMsg = RegisterWindowMessage("SHELLHOOK");
+        RegisterShellHookWindow(Handle);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (_shellMsg != 0 && m.Msg == (int)_shellMsg && (int)m.WParam.ToInt64() == HSHELL_FLASH)
+            Flash?.Invoke(m.LParam);
+        base.WndProc(ref m);
+    }
+
+    public void Dispose()
+    {
+        DeregisterShellHookWindow(Handle);
+        DestroyHandle();
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern uint RegisterWindowMessage(string msg);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterShellHookWindow(IntPtr hwnd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool DeregisterShellHookWindow(IntPtr hwnd);
+}
+
+class AgentContext : ApplicationContext
+{
+    readonly AgentConfig _cfg = AgentConfig.Load();
+    readonly FileLog _log = new("agent.log");
+    readonly NotifyIcon _tray;
+    readonly ToolStripMenuItem _status;
+    readonly DecoyForm _decoy = new();
+    readonly ShellWatcher _shell = new();
+    readonly Control _ui = new();
+    readonly UdpClient _udp;
+    readonly Dedup _dedup = new();
+    readonly Native.WinEventDelegate _fgProc;
+    readonly IntPtr _fgHook;
+    readonly System.Windows.Forms.Timer _helloTimer = new() { Interval = 2000 };
+
+    IPEndPoint? _hub;
+    bool _armed;
+    DateTime _armedAt;
+    DateTime _lastHubContact = DateTime.MinValue;
+
+    public AgentContext()
+    {
+        _ui.CreateControl();
+        _ = _ui.Handle;
+        _decoy.Show();
+        _decoy.Hide();
+
+        _status = new ToolStripMenuItem("Hub : recherche...") { Enabled = false };
+        var menu = new ContextMenuStrip();
+        menu.Items.Add(_status);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("IP du hub...", null, (_, _) => AskHubIp());
+        menu.Items.Add("Programme Dofus...", null, (_, _) => AskDofusPath());
+        var startup = new ToolStripMenuItem("Démarrer avec Windows") { Checked = StartupEnabled(), CheckOnClick = true };
+        startup.CheckedChanged += (_, _) => SetStartup(startup.Checked);
+        menu.Items.Add(startup);
+        menu.Items.Add("Rechercher les mises à jour", null, (_, _) => _ = CheckUpdates());
+        menu.Items.Add("Ouvrir le journal", null, (_, _) => OpenLog());
+        menu.Items.Add("Quitter", null, (_, _) => ExitThread());
+        _tray = new NotifyIcon { Icon = AppIcon.Get(small: true), Text = "LuSoft - Agent", ContextMenuStrip = menu, Visible = true };
+
+        _udp = Protocol.Listen(Protocol.AgentPort);
+        ApplyHubIp();
+        _ = ReceiveLoop();
+
+        _fgProc = OnForeground;
+        _fgHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND,
+                                         IntPtr.Zero, _fgProc, 0, 0, Native.WINEVENT_OUTOFCONTEXT);
+        _shell.Flash += OnFlash;
+
+        _helloTimer.Tick += (_, _) => SendHello();
+        _helloTimer.Start();        SendHello();
+
+        _log.Write($"Agent v{Updater.Current} ({Updater.Status}) démarré sur {Environment.MachineName}. IP du hub : {(_hub != null ? _hub.Address.ToString() : "automatique")}. Journal : {_log.PathOnDisk}");
+    }
+
+    void ApplyHubIp()
+    {
+        _hub = IPAddress.TryParse(_cfg.HubIp, out var ip) ? new IPEndPoint(ip, Protocol.HubPort) : null;
+    }
+
+    void AskHubIp()
+    {
+        string value = Microsoft.VisualBasic.Interaction.InputBox(
+            "Adresse IP du PC qui fait tourner le hub (ex : son IP Tailscale 100.x.x.x).\nLaisse vide pour la recherche automatique sur le réseau local.",
+            "LuSoft - IP du hub", _cfg.HubIp);
+        value = value.Trim();
+        if (value.Length > 0 && !IPAddress.TryParse(value, out _))
+        {
+            MessageBox.Show("Adresse IP invalide.", "LuSoft");
+            return;
+        }
+        _cfg.HubIp = value;
+        _cfg.Save();
+        ApplyHubIp();
+        _log.Write($"IP du hub : {(value.Length > 0 ? value : "automatique")}");
+        SendHello();
+    }
+
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "LuSoft-Agent";
+
+    static bool StartupEnabled()
+    {
+        using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey);
+        return k?.GetValue(RunName) is string;
+    }
+
+    void SetStartup(bool on)
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
+            if (on) k.SetValue(RunName, $"\"{Environment.ProcessPath}\"");
+            else k.DeleteValue(RunName, false);
+            _log.Write(on ? $"Démarrage avec Windows activé ({Environment.ProcessPath})." : "Démarrage avec Windows désactivé.");
+        }
+        catch (Exception ex) { _log.Write("Démarrage avec Windows : " + ex.Message); }
+    }
+
+    void OpenLog()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_log.PathOnDisk) { UseShellExecute = true }); } catch { }
+    }
+
+    Msg NewMsg(string type) => new() { T = type, Pc = Environment.MachineName, Token = _cfg.Token };
+
+    void SendHello()
+    {
+        var chars = DofusWindows.Find().Select(c => new CharInfo { Name = c.Name, Class = c.Class }).ToList();
+        var m = NewMsg("hello");
+        m.Chars = chars;
+        m.Port = Protocol.AgentPort;
+        m.Ver = Updater.Short;
+        m.Upd = Updater.Status.Length > 0 ? Updater.Status : "à jour";
+        _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort);
+        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub);
+        _charCount = chars.Count;
+        UpdateStatus();
+    }
+
+    int _charCount;
+
+    void UpdateStatus()
+    {
+        bool connected = DateTime.Now - _lastHubContact < TimeSpan.FromSeconds(10);
+        string text = connected ? $"Hub : connecté ({_hub?.Address})"
+                    : _hub != null ? $"Hub : pas de réponse de {_hub.Address}" : "Hub : recherche sur le réseau local...";
+        text += $" - {_charCount} perso(s)";
+        _status.Text = text;
+        _tray.Text = text.Length > 63 ? text[..63] : text;
+    }
+
+    async Task ReceiveLoop()
+    {
+        while (true)
+        {
+            UdpReceiveResult r;
+            try { r = await _udp.ReceiveAsync(); }
+            catch (ObjectDisposedException) { return; } // agent en cours de fermeture
+            catch { await Task.Delay(500); continue; }
+            var m = Protocol.Decode(r.Buffer);
+            if (m == null || m.Token != _cfg.Token || !_dedup.IsNew(m.Id)) continue;
+            if (m.T is not ("arm" or "disarm" or "launch" or "update" or "ack")) continue;
+
+            if (string.IsNullOrEmpty(_cfg.HubIp)) _hub = new IPEndPoint(r.RemoteEndPoint.Address, Protocol.HubPort);
+            bool wasConnected = DateTime.Now - _lastHubContact < TimeSpan.FromSeconds(10);
+            _lastHubContact = DateTime.Now;
+            if (m.T == "ack")
+            {
+                if (!wasConnected) _ui.BeginInvoke(() => { _log.Write($"Relié au hub ({r.RemoteEndPoint.Address})."); UpdateStatus(); });
+                continue;
+            }
+            _ui.BeginInvoke(() =>
+            {
+                if (m.T == "arm") Arm();
+                else if (m.T == "launch") LaunchDofus();
+                else if (m.T == "update") _ = CheckUpdates();
+                else Disarm(m.Char);
+            });
+        }
+    }
+
+    // ---------- Mises à jour à la demande (menu ou bouton du hub) ----------
+
+    bool _checking;
+
+    async Task CheckUpdates()
+    {
+        if (_checking) return;
+        _checking = true;
+        try
+        {
+            Info("Recherche de mise à jour de l'agent...");
+            var task = Updater.CheckNowAsync("LuSoft-Agent");
+            SendHello(); // le hub affiche « vérification… »
+            if (await task)
+            {
+                Info("Agent mis à jour : redémarrage.");
+                ExitThread();
+                return;
+            }
+            Info($"Agent v{Updater.Short} : {Updater.Status}.");
+            SendHello();
+        }
+        finally { _checking = false; }
+    }
+
+    // ---------- Lancement de Dofus (demandé par le hub) ----------
+
+    void Info(string text)
+    {
+        _log.Write(text);
+        var m = NewMsg("info");
+        m.Text = text;
+        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat: 2);
+        else _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort);
+    }
+
+    static string? FindDofusProgram(string configured)
+    {
+        if (File.Exists(configured)) return configured;
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("Ankama Launcher"))
+            try { if (p.MainModule?.FileName is { } f && File.Exists(f)) return f; } catch { }
+        string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        foreach (var f in new[]
+        {
+            Path.Combine(pf, "Ankama", "Ankama Launcher", "Ankama Launcher.exe"),
+            Path.Combine(pf86, "Ankama", "Ankama Launcher", "Ankama Launcher.exe"),
+            Path.Combine(local, "Programs", "Ankama Launcher", "Ankama Launcher.exe"),
+            Path.Combine(local, "Programs", "zaap", "Ankama Launcher.exe"),
+        })
+            if (File.Exists(f)) return f;
+        return null;
+    }
+
+    void LaunchDofus()
+    {
+        var running = DofusWindows.Find();
+        if (running.Count > 0)
+        {
+            Native.ForceForeground(running[0].Hwnd);
+            Info($"Dofus est déjà lancé ({running[0].Name}).");
+            return;
+        }
+        string? path = FindDofusProgram(_cfg.DofusPath);
+        if (path == null)
+        {
+            Info("Programme Dofus introuvable. Sur ce PC : clic droit sur l'icône LuSoft - Agent → « Programme Dofus... ».");
+            return;
+        }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(path)! });
+            Info($"Lancement de {Path.GetFileNameWithoutExtension(path)}.");
+        }
+        catch (Exception ex) { Info($"Impossible de lancer {path} : {ex.Message}"); }
+    }
+
+    void AskDofusPath()
+    {
+        using var dlg = new OpenFileDialog
+        {
+            Title = "Programme à lancer pour Dofus (Ankama Launcher, Dofus.exe ou un raccourci)",
+            Filter = "Programmes et raccourcis|*.exe;*.lnk|Tous les fichiers|*.*",
+            DereferenceLinks = false,
+        };
+        if (File.Exists(_cfg.DofusPath)) dlg.FileName = _cfg.DofusPath;
+        if (dlg.ShowDialog() != DialogResult.OK) return;
+        _cfg.DofusPath = dlg.FileName;
+        _cfg.Save();
+        _log.Write($"Programme Dofus : {dlg.FileName}");
+    }
+
+    void Arm()
+    {
+        var chars = DofusWindows.Find();
+        if (chars.Count == 0) { _log.Write("ARM ignoré : aucune fenêtre Dofus."); return; }
+
+        _decoy.Show();
+        bool ok = false;
+        for (int i = 0; i < 5 && !ok; i++)
+        {
+            ok = Native.ForceForeground(_decoy.Handle);
+            if (!ok) Thread.Sleep(40);
+        }
+        _armed = ok;
+        _armedAt = DateTime.Now;
+        _log.Write(ok ? "ARM : leurre au premier plan, en attente de l'autofocus Dofus." : "ARM : impossible de mettre le leurre au premier plan.");
+        if (!ok) _decoy.Hide();
+    }
+
+    void Disarm(string? charName)
+    {
+        bool wasArmed = _armed;
+        _armed = false;
+        _decoy.Hide();
+        var chars = DofusWindows.Find();
+        var target = chars.FirstOrDefault(c => c.Name == charName) ?? chars.FirstOrDefault();
+        if (target != null && Native.GetForegroundWindow() != target.Hwnd)
+            Native.ForceForeground(target.Hwnd);
+        string waited = wasArmed ? $" (leurre posé pendant {(DateTime.Now - _armedAt).TotalSeconds:0} s sans signal de Dofus)" : "";
+        _log.Write($"DISARM : focus rendu à {target?.Name ?? "(aucun Dofus)"}.{waited}");
+    }
+
+    static string? DofusName(IntPtr hwnd) =>
+        Native.ClassName(hwnd) == "UnityWndClass" ? DofusWindows.Parse(Native.Title(hwnd))?.name : null;
+
+    void OnForeground(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+    {
+        if (!_armed || hwnd == _decoy.Handle) return;
+        var name = DofusName(hwnd);
+        if (name == null)
+        {
+            _log.Write($"  (leurre posé) premier plan -> \"{Native.Title(hwnd)}\" [{Native.ClassName(hwnd)}]");
+            return;
+        }
+        Turn(name, "passé au premier plan");
+    }
+
+    void OnFlash(IntPtr hwnd)
+    {
+        var name = DofusName(hwnd);
+        if (name == null) return;
+        if (_armed) Turn(name, "clignote (Windows lui a refusé le premier plan)");
+        else _log.Write($"  {name} clignote (leurre non posé, ignoré).");
+    }
+
+    void Turn(string name, string how)
+    {
+        _armed = false;
+        _decoy.Hide();
+        _log.Write($"TOUR : {name} {how}. Hub prévenu.");
+
+        var m = NewMsg("turn");
+        m.Char = name;
+        // Envoi direct au hub d'abord (plus rapide), diffusion ensuite au cas où.
+        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat: 3);
+        _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort, repeat: 2);
+    }
+
+    protected override void ExitThreadCore()
+    {
+        if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);
+        _shell.Dispose();
+        _tray.Visible = false;
+        _tray.Dispose();
+        _udp.Dispose();
+        base.ExitThreadCore();
+    }
+}

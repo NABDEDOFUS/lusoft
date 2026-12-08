@@ -1,0 +1,124 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace DofusTurnFocus.Hub;
+
+/// Onglet Boss : fiche de combat de chaque boss (PV, PA/PM, tacle, fuite, esquives, résistances, sorts),
+/// calculs avec les stats du joueur et notes personnelles. Page : boss.html.
+public sealed class BossPanel : WebTabPanel
+{
+    static readonly string[] Hosts = { "dofusdb.fr" };
+    protected override string[] LinkHosts => Hosts;
+
+    readonly BossStore _store = new();
+    readonly Dictionary<int, string> _notes;
+    readonly Dictionary<string, int> _stats;
+    readonly WoodButton _back;
+    static readonly string[] StatKeys = { "rpa", "rpm", "fui", "tac", "pp" };
+
+    public BossPanel(FileLog log) : base(log, "boss.html", "Boss", "Chargement des boss…")
+    {
+        _notes = _store.LoadNotes();
+        _stats = _store.LoadStats();
+        _back = AddTool(Picto.Back, "Retour à la liste des boss", "back", visible: false);
+    }
+
+    protected override async Task OnMessage(string t, JsonElement m)
+    {
+        switch (t)
+        {
+            case "ready":
+            {
+                var stats = new JsonObject();
+                foreach (var k in StatKeys) stats[k] = _stats.TryGetValue(k, out int v) ? v : 0;
+                var notes = new JsonObject();
+                foreach (var (id, text) in _notes) notes[id.ToString()] = text;
+                var pictos = _store.CachedPictos(out bool allPictos);
+                Post(new JsonObject { ["t"] = "init", ["stats"] = stats, ["notes"] = notes, ["closed"] = Arr(_store.LoadClosedSections()), ["pictos"] = pictos });
+                // premier lancement : téléchargement en arrière-plan, sans retarder la liste
+                if (!allPictos) _ = Task.Run(async () => { var p = await _store.DownloadPictosAsync(); Post(new JsonObject { ["t"] = "pictos", ["pictos"] = p }); });
+                await SendList(false);
+                break;
+            }
+            case "list":
+                await SendList(B(m, "force"));
+                break;
+            case "view":
+                _back.Visible = B(m, "detail");
+                break;
+            case "spells":
+            {
+                int id = I(m, "id");
+                if (id <= 0 || !m.TryGetProperty("ids", out var arr) || arr.ValueKind != JsonValueKind.Array) return;
+                var ids = arr.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out _)).Select(e => e.GetInt32()).ToArray();
+                try { PostRaw($"{{\"t\":\"spells\",\"id\":{id},\"spells\":{await _store.SpellsJsonAsync(id, ids)}}}"); }
+                catch (Exception ex) { Post(new JsonObject { ["t"] = "spells", ["id"] = id, ["error"] = "Sorts indisponibles : " + Reason(ex) }); }
+                break;
+            }
+            case "drops":
+            {
+                int id = I(m, "id");
+                if (id <= 0) return;
+                try { PostRaw($"{{\"t\":\"drops\",\"id\":{id},\"drops\":{await _store.DropsJsonAsync(id)}}}"); }
+                catch (Exception ex) { Post(new JsonObject { ["t"] = "drops", ["id"] = id, ["error"] = "Butin indisponible : " + Reason(ex) }); }
+                break;
+            }
+            case "info":
+            {
+                int id = I(m, "id");
+                if (id <= 0) return;
+                try { PostRaw($"{{\"t\":\"info\",\"id\":{id},\"info\":{await _store.InfoJsonAsync(id)}}}"); }
+                catch (Exception ex) { Post(new JsonObject { ["t"] = "info", ["id"] = id, ["error"] = "Infos indisponibles : " + Reason(ex) }); }
+                break;
+            }
+            case "tips":
+            {
+                int id = I(m, "id");
+                string name = S(m, "name");
+                if (id <= 0 || name.Length == 0 || name.Length > 120) return;
+                try { PostRaw($"{{\"t\":\"tips\",\"id\":{id},\"tips\":{await _store.TipsJsonAsync(name)}}}"); }
+                catch (Exception ex) { Post(new JsonObject { ["t"] = "tips", ["id"] = id, ["error"] = "Astuces indisponibles : " + Reason(ex) }); }
+                break;
+            }
+            case "sections":
+                if (m.TryGetProperty("closed", out var cl) && cl.ValueKind == JsonValueKind.Array)
+                    _store.SaveClosedSections(cl.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Take(20));
+                break;
+            case "note":
+            {
+                int id = I(m, "id");
+                if (id <= 0) return;
+                string text = S(m, "text");
+                if (text.Length > 4000) text = text[..4000];
+                if (text.Trim().Length == 0) _notes.Remove(id); else _notes[id] = text;
+                _store.SaveNotes(_notes);
+                break;
+            }
+            case "stats":
+                if (m.TryGetProperty("stats", out var st) && st.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var k in StatKeys)
+                        if (st.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n)) _stats[k] = Math.Clamp(n, 0, 9999);
+                    _store.SaveStats(_stats);
+                }
+                break;
+        }
+    }
+
+    string? _sentList; // dernière liste envoyée : pas de renvoi identique à chaque ouverture de l'onglet
+
+    async Task SendList(bool force)
+    {
+        try
+        {
+            string json = await _store.ListJsonAsync(force);
+            if (!force && ReferenceEquals(json, _sentList)) return;
+            _sentList = json;
+            PostRaw("{\"t\":\"list\",\"boss\":" + json + "}");
+        }
+        catch (Exception ex) { Post(Error("Impossible de charger les boss : " + Reason(ex))); }
+    }
+
+    /// L'onglet vient d'être affiché.
+    public void Activated() => Post(new JsonObject { ["t"] = "activated" });
+}

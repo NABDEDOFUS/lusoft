@@ -1,0 +1,1050 @@
+namespace DofusTurnFocus.Hub;
+
+public sealed class MainForm : Form
+{
+    static string Version => Updater.Short;
+
+    readonly HubConfig _cfg = HubConfig.Load();
+    readonly FileLog _log = new("hub.log");
+    readonly HubCore _core;
+    readonly InputHooks _hooks;
+    readonly RadialMenu _radial = new();
+    readonly NotifyIcon _tray;
+
+    readonly NavBar _nav = new();
+    readonly SideBar _side = new();
+    GuidesPanel _guides = null!;
+    BossPanel _boss = null!;
+    readonly List<Panel> _pages = new();
+    readonly FlowLayoutPanel _accountList = NewStack();
+    readonly FlowLayoutPanel _agentList = NewStack();
+    readonly GoldCheck _chkAuto = new("Focus auto au début du tour (PC distants)");
+    readonly TextBox _logBox = new()
+    {
+        Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
+        BorderStyle = BorderStyle.None, BackColor = Theme.Input, ForeColor = Theme.SubText, Font = new Font("Consolas", 8.5f)
+    };
+    readonly HostPicker _hostBox = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right };
+    readonly TextBox _appBox = InputBox("Desktop");
+    readonly Dictionary<string, WoodButton> _bindButtons = new();
+    readonly System.Windows.Forms.Timer _refresh = new() { Interval = 1000 };
+    readonly List<string> _pendingLog = new();
+    readonly ThemeTip _pinTip = new();
+    FloatBar? _float;
+    readonly RoundFrame? _frame;
+    string? _accountSig, _agentSig; // null = jamais affiché (une liste vide doit quand même afficher son aide)
+    bool _quitting;
+
+    public MainForm()
+    {
+        Text = "LuSoft";
+        Icon = AppIcon.Get();
+        Size = new Size(622, 700);
+        MinimumSize = new Size(440, 520);
+        StartPosition = FormStartPosition.CenterScreen;
+        // fenêtre sans barre de titre Windows : coins arrondis, la barre du haut de l'app sert de barre de titre
+        FormBorderStyle = FormBorderStyle.None;
+        Padding = new Padding(Grip);
+        // Windows 11 arrondit lui-même ; Windows 10 : cadre lissé derrière, hub découpé un peu plus à l'intérieur
+        _applyRound = Theme.RoundWindow(this, Theme.Win11 ? RoundFrame.Radius : RoundFrame.Radius + 5, () => _resizing != Edge.None);
+        _resizeTimer.Tick += (_, _) => ApplyResize();
+        if (!Theme.Win11) _frame = new RoundFrame(this);
+        BackColor = Theme.Bg;
+        ForeColor = Theme.Text;
+        Font = Theme.BodyFont(9);
+
+        _core = new HubCore(_cfg, _log, this);
+        _hooks = new InputHooks(() => _cfg.Binds);
+        _hooks.Down += OnBindDown;
+        _hooks.Up += OnBindUp;
+        _log.Line += line =>
+        {
+            if (IsHandleCreated) BeginInvoke(() => AppendLog(line));
+            else lock (_pendingLog) _pendingLog.Add(line);
+        };
+        Load += (_, _) => { lock (_pendingLog) { foreach (var l in _pendingLog) AppendLog(l); _pendingLog.Clear(); } };
+
+        BuildUi();
+        // petit point de prise en bas à droite : montre où tirer pour redimensionner
+        var grip = new ResizeGrip();
+        grip.DragStart += () => BeginResize(Edge.Right | Edge.Bottom);
+        grip.DragMove += ResizeTo;
+        grip.DragEnd += EndResize;
+        Controls.Add(grip);
+        grip.BringToFront();
+        void PlaceGrip() { grip.Location = new Point(ClientSize.Width - grip.Width - 9, ClientSize.Height - grip.Height - 9); grip.Visible = WindowState == FormWindowState.Normal; }
+        Resize += (_, _) => PlaceGrip();
+        PlaceGrip();
+
+        _tray = new NotifyIcon { Icon = AppIcon.Get(small: true), Text = "LuSoft - Hub", Visible = true };
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Afficher", null, (_, _) => ShowFromTray());
+        menu.Items.Add("Quitter", null, (_, _) => { _quitting = true; Close(); });
+        _tray.ContextMenuStrip = menu;
+        _tray.DoubleClick += (_, _) => ShowFromTray();
+
+        _refresh.Tick += (_, _) => RefreshView();
+        _refresh.Start();
+        RefreshView();
+
+        _log.Write($"Hub v{Version} démarré ({UpdateStatusText()}). " + (_hooks.Installed ? "Raccourcis actifs." : "ÉCHEC des hooks clavier/souris."));
+        _log.Write($"Journal : {_log.PathOnDisk}");
+    }
+
+    // ---------- Fenêtre sans bordure : redimensionnement par les bords, agrandissement dans la zone de travail ----------
+
+    const int Grip = 8;
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.Style |= 0x00020000 /* WS_MINIMIZEBOX : réduire depuis la barre des tâches */ | 0x00010000 /* WS_MAXIMIZEBOX */ | 0x00080000 /* WS_SYSMENU */;
+            if (Theme.Win11) cp.ClassStyle |= 0x00020000; // CS_DROPSHADOW (Windows 10 : l'ombre vient du cadre lissé)
+            return cp;
+        }
+    }
+
+    // Redimensionnement fait par l'app (bords, coins, poignée) : fluide, sans bordure Windows ni curseur qui saute.
+    [Flags] enum Edge { None = 0, Left = 1, Top = 2, Right = 4, Bottom = 8 }
+    Edge _resizing;
+    Action? _applyRound;
+    Rectangle? _resizePending;
+    readonly System.Windows.Forms.Timer _resizeTimer = new() { Interval = 16 }; // ~60 pas par seconde
+    Rectangle _resizeStart;
+    Point _resizeMouse;
+
+    Edge EdgeAt(Point p)
+    {
+        if (WindowState != FormWindowState.Normal) return Edge.None;
+        bool l = p.X < Grip, r = p.X >= ClientSize.Width - Grip, t = p.Y < Grip, b = p.Y >= ClientSize.Height - Grip;
+        // coins arrondis : la prise d'angle s'étend le long des deux bords
+        const int corner = 24;
+        bool nl = p.X < corner, nr = p.X >= ClientSize.Width - corner, nt = p.Y < corner, nb = p.Y >= ClientSize.Height - corner;
+        if ((l || r) && (nt || nb)) { t = nt; b = nb; }
+        if ((t || b) && (nl || nr)) { l = nl; r = nr; }
+        return (l ? Edge.Left : 0) | (t ? Edge.Top : 0) | (r ? Edge.Right : 0) | (b ? Edge.Bottom : 0);
+    }
+
+    static Cursor CursorFor(Edge e) => e switch
+    {
+        Edge.Left | Edge.Top or Edge.Right | Edge.Bottom => Cursors.SizeNWSE,
+        Edge.Right | Edge.Top or Edge.Left | Edge.Bottom => Cursors.SizeNESW,
+        Edge.Left or Edge.Right => Cursors.SizeWE,
+        Edge.Top or Edge.Bottom => Cursors.SizeNS,
+        _ => Cursors.Default,
+    };
+
+    void BeginResize(Edge e)
+    {
+        if (e == Edge.None || WindowState != FormWindowState.Normal) return;
+        _resizing = e;
+        _resizeStart = Bounds;
+        _resizeMouse = Cursor.Position;
+        if (_frame != null) _frame.Paused = true; // cadre arrondi redessiné une seule fois, à la fin
+        if (!Theme.Win11) { var old = Region; Region = null; old?.Dispose(); } // sinon l'ancienne découpe couperait la fenêtre qui grandit
+    }
+
+    void ResizeTo()
+    {
+        if (_resizing == Edge.None) return;
+        var d = new Point(Cursor.Position.X - _resizeMouse.X, Cursor.Position.Y - _resizeMouse.Y);
+        var r = _resizeStart;
+        int minW = MinimumSize.Width, minH = MinimumSize.Height;
+        int left = r.Left, top = r.Top, right = r.Right, bottom = r.Bottom;
+        if (_resizing.HasFlag(Edge.Left)) left = Math.Min(r.Left + d.X, right - minW);
+        if (_resizing.HasFlag(Edge.Right)) right = Math.Max(r.Right + d.X, left + minW);
+        if (_resizing.HasFlag(Edge.Top)) top = Math.Min(r.Top + d.Y, bottom - minH);
+        if (_resizing.HasFlag(Edge.Bottom)) bottom = Math.Max(r.Bottom + d.Y, top + minH);
+        _resizePending = Rectangle.FromLTRB(left, top, right, bottom);
+        if (!_resizeTimer.Enabled) { ApplyResize(); _resizeTimer.Start(); } // premier pas tout de suite, puis regroupés
+    }
+
+    void ApplyResize()
+    {
+        if (_resizePending is not Rectangle nb) { if (_resizing == Edge.None) _resizeTimer.Stop(); return; }
+        _resizePending = null;
+        if (nb != Bounds) Bounds = nb;
+    }
+
+    void EndResize()
+    {
+        if (_resizing == Edge.None) return;
+        ApplyResize();
+        _resizeTimer.Stop();
+        _resizing = Edge.None;
+        _applyRound?.Invoke();
+        if (_frame != null) { _frame.Paused = false; _frame.Sync(); }
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.Button == MouseButtons.Left) { var edge = EdgeAt(e.Location); if (edge != Edge.None) { Capture = true; BeginResize(edge); } }
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (_resizing != Edge.None) ResizeTo();
+        else Cursor = CursorFor(EdgeAt(e.Location));
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (_resizing != Edge.None) { Capture = false; EndResize(); } }
+    protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); if (!Capture) EndResize(); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (_resizing == Edge.None) Cursor = Cursors.Default; }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct MINMAXINFO { public Point Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize; }
+
+    protected override void WndProc(ref Message m)
+    {
+        const int WM_GETMINMAXINFO = 0x24, WM_WINDOWPOSCHANGED = 0x47;
+        if (m.Msg == WM_WINDOWPOSCHANGED) { base.WndProc(ref m); _frame?.Sync(); return; } // le cadre reste juste derrière
+        if (m.Msg == WM_GETMINMAXINFO)
+        {
+            // agrandie : occupe la zone de travail de son écran (la barre des tâches reste visible)
+            base.WndProc(ref m);
+            var mmi = System.Runtime.InteropServices.Marshal.PtrToStructure<MINMAXINFO>(m.LParam);
+            var scr = Screen.FromHandle(Handle);
+            var wa = scr.WorkingArea; var sb = scr.Bounds;
+            mmi.MaxPosition = new Point(wa.Left - sb.Left, wa.Top - sb.Top);
+            mmi.MaxSize = new Point(wa.Width, wa.Height);
+            mmi.MinTrackSize = new Point(MinimumSize.Width, MinimumSize.Height);
+            System.Runtime.InteropServices.Marshal.StructureToPtr(mmi, m.LParam, false);
+            return;
+        }
+        base.WndProc(ref m);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Theme.DarkTitleBar(Handle);
+    }
+
+    static FlowLayoutPanel NewStack()
+    {
+        var p = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false,
+            BackColor = Theme.Bg, Padding = new Padding(0, 2, 0, 0)
+        };
+        // défilement vertical seulement (jamais de barre horizontale)
+        p.HorizontalScroll.Maximum = 0;
+        p.HorizontalScroll.Enabled = false;
+        p.HorizontalScroll.Visible = false;
+        p.AutoScroll = true;
+        Theme.DarkScrollBars(p);
+        p.Resize += (_, _) => FitChildren(p);
+        return p;
+    }
+
+    static void FitChildren(FlowLayoutPanel p)
+    {
+        int w = p.ClientSize.Width - p.Padding.Horizontal - 2;
+        foreach (Control c in p.Controls)
+        {
+            int cw = Math.Max(160, w - c.Margin.Horizontal);
+            if (c is Label { AutoSize: true } l) l.MaximumSize = new Size(cw, 0); // les textes d'aide passent à la ligne
+            else c.Width = cw;
+        }
+    }
+
+    /// Colonne unique pleine largeur, défilement vertical seulement si la fenêtre est trop basse.
+    static TableLayoutPanel NewColumn(bool scroll = false)
+    {
+        var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, BackColor = Theme.Bg };
+        t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        if (scroll)
+        {
+            t.HorizontalScroll.Maximum = 0;
+            t.HorizontalScroll.Enabled = false;
+            t.HorizontalScroll.Visible = false;
+            t.AutoScroll = true;
+            Theme.DarkScrollBars(t);
+            // le tableau ne réduit pas sa colonne quand la barre verticale apparaît : on lui laisse la place
+            t.Layout += (_, _) =>
+            {
+                int want = t.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0;
+                if (t.Padding.Right != want) t.Padding = new Padding(0, 0, want, 0);
+            };
+        }
+        return t;
+    }
+
+    // ---------- Interface ----------
+
+    void BuildUi()
+    {
+        var host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg, Padding = new Padding(14, 12, 14, 12) };
+        // Ordre d'ajout = ordre de docking inversé : la barre du haut (titre, versions, ⟳) prend toute
+        // la largeur, la colonne de pictogrammes se place à gauche, dessous.
+        Controls.Add(host);
+        Controls.Add(_side);
+        Controls.Add(_nav);
+
+        _side.Add(Picto.Accounts, "Comptes");
+        _side.Add(Picto.Gear, "Options");
+        _side.Add(Picto.Monitor, "PC distants");
+        _side.Add(Picto.Book, "Guides");
+        _side.Add(Picto.Skull, "Boss");
+        _nav.SetTitle(Picto.Accounts, "Comptes");
+        UpdateVersionLines();
+        _nav.UpdateButton.Click += async (_, _) => await CheckUpdatesNow();
+        new ThemeTip().SetToolTip(_nav.UpdateButton, "Rechercher les mises à jour (hub et agent)");
+        _nav.PinButton.Click += (_, _) => SetFloatBar(!_cfg.FloatBar);
+        _nav.PinButton.Highlight = _cfg.FloatBar;
+        _side.Visible = !_cfg.FloatBar;
+        _pinTip.SetToolTip(_nav.PinButton, PinTipText());
+        Shown += (_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
+        _side.SelectedChanged += i =>
+        {
+            for (int p = 0; p < _pages.Count; p++) _pages[p].Visible = p == i;
+            _nav.SetTitle(_side.Items[i].Icon, _side.Items[i].Label);
+            // Onglets Guides et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
+            host.Padding = i >= 3 ? Padding.Empty : new Padding(14, 12, 14, 12);
+            _nav.Tools = i == 3 ? _guides.Toolbar : i == 4 ? _boss.Toolbar : null;
+            if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); } // page préparée à la première ouverture, liste rechargée ensuite
+            if (i == 4) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
+            SyncFloatBar();
+        };
+
+        Panel NewPage()
+        {
+            var page = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg, Visible = _pages.Count == 0 };
+            _pages.Add(page);
+            host.Controls.Add(page);
+            return page;
+        }
+
+        // ===== Comptes =====
+        var pAcc = NewPage();
+        var accLayout = NewColumn();
+        accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        accLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        accLayout.Controls.Add(new SectionLabel("Ordre d'initiative"));
+        accLayout.Controls.Add(_accountList);
+        pAcc.Controls.Add(accLayout);
+
+        // ===== Options : sections dépliables (raccourcis, raccourcis des guides, thème) =====
+        var pBinds = NewPage();
+        var bindsLayout = NewColumn(scroll: true);
+        bool firstFold = true;
+        void AddFold(string title, Control body)
+        {
+            var head = new FoldHeader(title) { Dock = DockStyle.Top, Margin = new Padding(0, 0, 0, 6), Open = firstFold };
+            body.Visible = firstFold;
+            firstFold = false;
+            head.Toggled += open => body.Visible = open;
+            bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            bindsLayout.Controls.Add(head);
+            bindsLayout.Controls.Add(body);
+        }
+        foreach (var (title, items) in BindNames.Groups)
+        {
+            var card = new CardPanel { Dock = DockStyle.Top, Height = 40 + items.Length * 46, Padding = new Padding(16, 14, 16, 14), Margin = new Padding(0, 0, 0, 12) };
+            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, BackColor = Theme.Card };
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            foreach (var (key, label) in items)
+            {
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+                grid.Controls.Add(new Label
+                {
+                    Text = label, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Theme.Text,
+                    BackColor = Theme.Card, Font = Theme.BodyFont(10f)
+                });
+                var btn = new WoodButton { Text = _cfg.Binds[key].ToString(), Size = new Size(170, 34), Anchor = AnchorStyles.Right, Icon = Picto.Keyboard, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+                btn.Click += (_, _) => StartCapture(key, btn);
+                _bindButtons[key] = btn;
+                grid.Controls.Add(btn);
+                var clear = new WoodButton { Icon = Picto.Cross, IconColor = Theme.Red, Size = new Size(34, 34), Anchor = AnchorStyles.Right, Margin = new Padding(6, 3, 0, 3) };
+                clear.Click += (_, _) => SetBind(key, new Bind());
+                grid.Controls.Add(clear);
+            }
+            var gridButtons = items.Select(it => _bindButtons[it.Item1]).ToList();
+            grid.Resize += (_, _) => { int bw = Math.Clamp(grid.Width * 2 / 5, 110, 170); foreach (var b in gridButtons) b.Width = bw; };
+            card.Controls.Add(grid);
+            AddFold(title, card);
+        }
+        AddFold("Thème", BuildThemeCard());
+        pBinds.Controls.Add(bindsLayout);
+        // ===== PC distants =====
+        var pRemote = NewPage();
+        var remoteLayout = NewColumn();
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+
+        _chkAuto.Checked = _cfg.AutoFocus;
+        _chkAuto.Dock = DockStyle.Fill;
+        _chkAuto.Margin = new Padding(0, 0, 0, 8);
+        _chkAuto.CheckedChanged += () => SetAutoFocus(_chkAuto.Checked);
+        remoteLayout.Controls.Add(_chkAuto);
+
+        // Connexion Moonlight : lance le stream (Vibeshine démarre l'agent sur l'autre PC).
+        remoteLayout.Controls.Add(new SectionLabel("Connexion Moonlight"));
+        FillHosts(_cfg.RemoteHost);
+        _hostBox.Picked += t => _appBox.Text = t.App;
+        remoteLayout.Controls.Add(BuildConnectCard(_hostBox, _appBox, () => ConnectMoonlight(), ForgetHost, LaunchDofus));
+        remoteLayout.Controls.Add(new SectionLabel("PC distants"));
+        remoteLayout.Controls.Add(_agentList);
+
+        var logHeader = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true, BackColor = Theme.Bg, Margin = new Padding(0, 6, 0, 0) };
+        logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        logHeader.Controls.Add(new SectionLabel("Journal") { Anchor = AnchorStyles.Left });
+        var openLog = new WoodButton { Text = "Ouvrir le fichier", Icon = Picto.Log, Size = new Size(160, 30), Font = Theme.DisplayFont(10) };
+        openLog.Click += (_, _) => OpenLogFile();
+        logHeader.Controls.Add(openLog);
+        remoteLayout.Controls.Add(logHeader);
+
+        var logCard = new CardPanel { Dock = DockStyle.Fill, BackColor = Theme.Input, Padding = new Padding(10, 8, 6, 8) };
+        Theme.DarkScrollBars(_logBox);
+        logCard.Controls.Add(_logBox);
+        remoteLayout.Controls.Add(logCard);
+        pRemote.Controls.Add(remoteLayout);
+
+        // ===== Guides (lecteur intégré) =====
+        var pGuides = NewPage();
+        _guides = new GuidesPanel(_cfg, _log);
+        pGuides.Controls.Add(_guides);
+
+        // ===== Boss (fiches de combat, données publiques) =====
+        var pBoss = NewPage();
+        _boss = new BossPanel(_log);
+        pBoss.Controls.Add(_boss);
+    }
+
+    CardPanel BuildThemeCard()
+    {
+        var card = new CardPanel { Dock = DockStyle.Top, Height = 72, Padding = new Padding(16, 14, 16, 14), Margin = new Padding(0, 0, 0, 12) };
+        var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, BackColor = Theme.Card };
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        grid.Controls.Add(new Label
+        {
+            Text = "Thème de l'interface", AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Theme.Text,
+            BackColor = Theme.Card, Font = Theme.BodyFont(10f)
+        });
+        var pick = new WoodButton { Text = Theme.P.Label, Icon = Picto.Down, Size = new Size(190, 34), Anchor = AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+        var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true, Font = Theme.BodyFont(10) };
+        pick.Click += (_, _) =>
+        {
+            menu.Items.Clear();
+            menu.Renderer = new ToolStripProfessionalRenderer(new HostPicker.DarkMenuColors()) { RoundedEdges = false };
+            menu.BackColor = Theme.Input;
+            foreach (var p in Theme.All)
+            {
+                var it = new ToolStripMenuItem(p.Label) { Checked = p == Theme.P, ForeColor = Theme.Text };
+                it.Click += (_, _) => SetTheme(p.Name);
+                menu.Items.Add(it);
+            }
+            menu.MinimumSize = new Size(pick.Width, 0);
+            menu.Show(pick, new Point(0, pick.Height + 2));
+        };
+        Theme.Changed += () => pick.Text = Theme.P.Label;
+        grid.Controls.Add(pick);
+        card.Controls.Add(grid);
+        return card;
+    }
+
+    void SetTheme(string name)
+    {
+        if (Theme.P.Name == name) return;
+        _cfg.Theme = name;
+        _cfg.Save();
+        Theme.Apply(name);
+        _accountSig = _agentSig = null; // cartes recréées avec les nouvelles couleurs
+        RefreshView();
+        UpdateVersionLines();
+    }
+
+    internal static CardPanel BuildConnectCard(HostPicker hostBox, TextBox appBox, Action onConnect, Action onForget, Action onLaunch)
+    {
+        var card = new CardPanel { Dock = DockStyle.Fill, Height = 108, Padding = new Padding(16, 12, 16, 12), Margin = new Padding(0, 0, 0, 8) };
+        var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2, BackColor = Theme.Card };
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        Label FieldLabel(string t) => new() { Text = t, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Theme.SubText, BackColor = Theme.Card, Font = Theme.DisplayFont(11) };
+        grid.Controls.Add(FieldLabel("PC distant"), 0, 0);
+        grid.Controls.Add(hostBox, 1, 0);
+        var forget = new WoodButton { Icon = Picto.Cross, IconColor = Theme.Red, Size = new Size(28, 28), Anchor = AnchorStyles.Left, Margin = new Padding(4, 0, 0, 0) };
+        forget.Click += (_, _) => onForget();
+        new ThemeTip().SetToolTip(forget, "Oublier ce PC");
+        grid.Controls.Add(forget, 2, 0);
+        grid.Controls.Add(FieldLabel("Application"), 0, 1);
+        grid.Controls.Add(appBox, 1, 1);
+        var connect = new WoodButton { Text = "Se connecter", Icon = Picto.Play, Size = new Size(160, 36), Anchor = AnchorStyles.Right, Margin = new Padding(12, 0, 0, 0) };
+        connect.Click += (_, _) => onConnect();
+        grid.Controls.Add(connect, 3, 0);
+        var launch = new WoodButton { Text = "Lancer Dofus", Icon = Picto.Egg, Size = new Size(160, 36), Anchor = AnchorStyles.Right, Margin = new Padding(12, 0, 0, 0) };
+        launch.Click += (_, _) => onLaunch();
+        new ThemeTip().SetToolTip(launch, "Lance Dofus sur le PC distant (ouvre d'abord le stream Moonlight si l'agent n'est pas connecté)");
+        grid.Controls.Add(launch, 3, 1);
+        new ThemeTip().SetToolTip(connect, "Se connecter (stream Moonlight)");
+        // fenêtre étroite : boutons réduits à leur icône pour laisser de la place au champ PC distant
+        grid.Resize += (_, _) =>
+        {
+            bool compact = grid.Width < 440;
+            connect.Text = compact ? "" : "Se connecter";
+            launch.Text = compact ? "" : "Lancer Dofus";
+            int bw = compact ? 40 : Math.Clamp(grid.Width / 3, 130, 160);
+            connect.Width = bw; launch.Width = bw;
+            connect.Margin = launch.Margin = new Padding(compact ? 8 : 12, 0, 0, 0);
+        };
+        card.Controls.Add(grid);
+        return card;
+    }
+
+    void FillHosts(string select)
+    {
+        _hostBox.Items.Clear();
+        _hostBox.Items.AddRange(_cfg.Remotes);
+        var sel = _cfg.Remotes.FirstOrDefault(t => t.Host.Equals(select, StringComparison.OrdinalIgnoreCase)) ?? _cfg.Remotes.FirstOrDefault();
+        if (sel != null) { _hostBox.Text = sel.Host; _appBox.Text = sel.App; }
+        else { _hostBox.Text = ""; _appBox.Text = "Desktop"; }
+    }
+
+    void ForgetHost()
+    {
+        string host = _hostBox.Text.Trim();
+        int n = _cfg.Remotes.RemoveAll(t => t.Host.Equals(host, StringComparison.OrdinalIgnoreCase));
+        if (n == 0) return;
+        _cfg.RemoteHost = _cfg.Remotes.FirstOrDefault()?.Host ?? "";
+        _cfg.Save();
+        FillHosts(_cfg.RemoteHost);
+        _log.Write($"PC distant oublié : {host}");
+    }
+
+    internal static TextBox InputBox(string placeholder) => new()
+    {
+        PlaceholderText = placeholder, BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Input,
+        ForeColor = Theme.Text, Font = Theme.BodyFont(10), Anchor = AnchorStyles.Left | AnchorStyles.Right
+    };
+
+    static Label Hint(string text) => new()
+    {
+        Text = text, AutoSize = true, ForeColor = Theme.SubText, BackColor = Theme.Bg,
+        Font = Theme.BodyFont(8.5f), Margin = new Padding(2, 8, 2, 0),
+        Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right // dans un tableau : passe à la ligne au lieu d'élargir la colonne
+    };
+
+    void OpenLogFile()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_log.PathOnDisk) { UseShellExecute = true }); }
+        catch (Exception ex) { _log.Write("Impossible d'ouvrir le journal : " + ex.Message); }
+    }
+
+    void AppendLog(string line)
+    {
+        if (_logBox.Lines.Length > 300) _logBox.Lines = _logBox.Lines[^200..];
+        _logBox.AppendText(line + Environment.NewLine);
+    }
+
+    void RefreshView()
+    {
+        var accounts = _core.Accounts();
+        string sig = string.Join("|", accounts.Select(a => $"{a.Name}/{a.Class}/{a.Pc}")) + "#" + _cfg.Leader;
+        if (sig != _accountSig)
+        {
+            _accountSig = sig;
+            _accountList.SuspendLayout();
+            foreach (Control c in _accountList.Controls.Cast<Control>().ToList()) c.Dispose();
+            if (accounts.Count == 0)
+                _accountList.Controls.Add(Hint("Aucun personnage détecté. Lance Dofus (ici) ou LuSoft-Agent (sur l'autre PC)."));
+            for (int i = 0; i < accounts.Count; i++)
+            {
+                var a = accounts[i];
+                var cardCtl = new AccountCard(a, i, a.Name == _cfg.Leader, i == 0, i == accounts.Count - 1);
+                cardCtl.LeaderClicked += () => { _core.SetLeader(a.Name); _accountSig = null; RefreshView(); };
+                cardCtl.MoveClicked += d => { _core.Move(a.Name, d); _accountSig = null; RefreshView(); };
+                _accountList.Controls.Add(cardCtl);
+            }
+            FitChildren(_accountList);
+            _accountList.ResumeLayout();
+        }
+
+        var agents = _core.Agents.Values.ToList();
+        UpdateVersionLines();
+
+        // Aucun PC distant enregistré : on reprend l'IP du premier agent connecté.
+        if (_cfg.Remotes.Count == 0 && agents.FirstOrDefault(a => a.Online) is { } first)
+        {
+            string ip = first.Endpoint.Address.ToString();
+            _cfg.Remotes.Add(new RemoteTarget { Host = ip, App = "Desktop" });
+            _cfg.RemoteHost = ip;
+            _cfg.Save();
+            FillHosts(ip);
+            _log.Write($"PC distant enregistré automatiquement : {ip} ({first.Pc})");
+        }
+        string asig = string.Join("|", agents.Select(a => $"{a.Pc}/{a.Online}/{a.Endpoint.Address}/{string.Join(",", a.Chars.Select(c => c.Name))}/{_core.ResolveMoonlight(a) != IntPtr.Zero}"));
+        if (asig != _agentSig)
+        {
+            _agentSig = asig;
+            _agentList.SuspendLayout();
+            foreach (Control c in _agentList.Controls.Cast<Control>().ToList()) c.Dispose();
+            if (agents.Count == 0)
+                _agentList.Controls.Add(Hint("Aucun agent connecté pour l'instant.\n" +
+                                             "• Lance LuSoft-Agent sur l'autre PC (ou « Se connecter » si Vibeshine le démarre).\n" +
+                                             "• S'il tourne déjà : vérifie son IP du hub (clic droit sur son icône) et le pare-feu."));
+            foreach (var a in agents)
+            {
+                var cardCtl = new AgentCard(a, _core.ResolveMoonlight(a) != IntPtr.Zero);
+                cardCtl.AssignButton.Click += (_, _) => AssignMoonlight(a.Pc);
+                _agentList.Controls.Add(cardCtl);
+            }
+            FitChildren(_agentList);
+            _agentList.ResumeLayout();
+        }
+    }
+
+    // ---------- Raccourcis ----------
+
+    void StartCapture(string key, WoodButton btn)
+    {
+        btn.Text = "Appuie sur une touche...";
+        btn.Highlight = true;
+        _hooks.CaptureNext(bind =>
+        {
+            btn.Highlight = false;
+            if (bind == null) { btn.Text = _cfg.Binds[key].ToString(); return; }
+            SetBind(key, bind);
+        });
+    }
+
+    void SetBind(string key, Bind bind)
+    {
+        if (!bind.IsEmpty)
+            foreach (var (other, b) in _cfg.Binds.ToList())
+                if (other != key && b.Matches(bind.Vk, bind.Ctrl, bind.Alt, bind.Shift))
+                {
+                    _cfg.Binds[other] = new Bind();
+                    if (_bindButtons.TryGetValue(other, out var ob)) ob.Text = "Aucun";
+                }
+        _cfg.Binds[key] = bind;
+        _bindButtons[key].Text = bind.ToString();
+        _cfg.Save();
+    }
+
+    void OnBindDown(string name)
+    {
+        switch (name)
+        {
+            case BindNames.Next: _core.Step(+1); break;
+            case BindNames.Prev: _core.Step(-1); break;
+            case BindNames.Leader: _core.FocusLeader(); break;
+            case BindNames.GuideNext: _guides.Command("next"); break;
+            case BindNames.GuidePrev: _guides.Command("prev"); break;
+            case BindNames.GuideTravel: _guides.Command("travel"); break;
+            case BindNames.Radial:
+                var accounts = _core.Accounts();
+                _radial.ShowAt(Cursor.Position, accounts, _core.Current(accounts)?.Name);
+                break;
+        }
+    }
+
+    void OnBindUp(string name)
+    {
+        if (name == BindNames.Radial && _radial.CloseAndSelect() is { } acc)
+            _core.Focus(acc);
+    }
+
+    void SetAutoFocus(bool on)
+    {
+        if (_cfg.AutoFocus == on) return;
+        _cfg.AutoFocus = on;
+        _cfg.Save();
+        _log.Write("Focus auto " + (on ? "activé." : "coupé."));
+    }
+
+    // ---------- Moonlight ----------
+
+    /// Lance "Moonlight.exe stream <hôte> <appli>". Sur l'autre PC, Vibeshine démarre l'application
+    /// et ses commandes détachées (l'agent) : un seul clic connecte le stream et lance l'agent.
+    /// Lance Dofus sur le PC distant. Si son agent n'est pas encore connecté, ouvre d'abord le stream
+    /// (Vibeshine démarre l'agent) puis attend l'agent jusqu'à 45 s.
+    bool _launching;
+    async void LaunchDofus()
+    {
+        if (_launching) return;
+        _launching = true;
+        try
+        {
+            string host = _hostBox.Text.Trim();
+            var agent = host.Length > 0 ? _core.FindAgent(host) : _core.Agents.Values.FirstOrDefault(a => a.Online);
+            if (agent == null || !agent.Online)
+            {
+                _log.Write("Lancer Dofus : agent pas encore connecté, ouverture du stream Moonlight...");
+                if (!ConnectMoonlight()) return;
+                host = _hostBox.Text.Trim();
+                for (int i = 0; i < 45 && (agent == null || !agent.Online); i++)
+                {
+                    await Task.Delay(1000);
+                    agent = _core.FindAgent(host);
+                }
+                if (agent == null || !agent.Online)
+                {
+                    _log.Write("Lancer Dofus : l'agent n'a pas répondu (Vibeshine le lance-t-il au début du stream ?).");
+                    return;
+                }
+            }
+            _core.LaunchDofus(agent);
+            _log.Write($"Lancer Dofus : demande envoyée à {agent.Pc}.");
+        }
+        finally { _launching = false; }
+    }
+
+    bool ConnectMoonlight()
+    {
+        string host = _hostBox.Text.Trim();
+        if (host.Length == 0)
+        {
+            var known = _core.Agents.Values.FirstOrDefault();
+            if (known == null) { _log.Write("Connexion : indique le nom ou l'IP du PC distant (celui que Moonlight connaît)."); _hostBox.Focus(); return false; }
+            host = known.Endpoint.Address.ToString();
+            _hostBox.Text = host;
+        }
+        string app = _appBox.Text.Trim();
+        if (app.Length == 0) { app = "Desktop"; _appBox.Text = app; }
+        var target = _cfg.Remotes.FirstOrDefault(t => t.Host.Equals(host, StringComparison.OrdinalIgnoreCase));
+        if (target == null) { target = new RemoteTarget { Host = host }; _cfg.Remotes.Add(target); _log.Write($"Nouveau PC distant enregistré : {host}"); }
+        target.App = app;
+        _cfg.RemoteHost = host;
+        _cfg.Save();
+        FillHosts(host);
+
+        string? exe = FindMoonlight();
+        if (exe == null)
+        {
+            using var dlg = new OpenFileDialog { Title = "Où se trouve Moonlight.exe ?", Filter = "Moonlight|Moonlight.exe|Programmes|*.exe" };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return false;
+            exe = dlg.FileName;
+            _cfg.MoonlightExe = exe;
+            _cfg.Save();
+        }
+
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
+            psi.ArgumentList.Add("stream");
+            psi.ArgumentList.Add(host);
+            psi.ArgumentList.Add(app);
+            System.Diagnostics.Process.Start(psi);
+            _log.Write($"Connexion Moonlight : {host} / « {app} ». L'agent démarre avec le stream si Vibeshine est configuré.");
+            return true;
+        }
+        catch (Exception ex) { _log.Write("Impossible de lancer Moonlight : " + ex.Message); return false; }
+    }
+
+    string? FindMoonlight()
+    {
+        if (File.Exists(_cfg.MoonlightExe)) return _cfg.MoonlightExe;
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("Moonlight"))
+            try { if (p.MainModule?.FileName is { } f && File.Exists(f)) return f; } catch { }
+        var dirs = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"),
+        };
+        foreach (var d in dirs)
+        {
+            if (string.IsNullOrEmpty(d)) continue;
+            string f = Path.Combine(d, "Moonlight Game Streaming", "Moonlight.exe");
+            if (File.Exists(f)) return f;
+        }
+        return null;
+    }
+
+    async void AssignMoonlight(string pc)
+    {
+        for (int s = 3; s > 0; s--)
+        {
+            _log.Write($"Clique sur la fenêtre Moonlight de {pc}... ({s})");
+            await Task.Delay(1000);
+        }
+        var fg = Native.GetForegroundWindow();
+        if (fg == Handle) { _log.Write("Association annulée : la fenêtre du hub avait encore le focus."); return; }
+        _core.AssignMoonlight(pc, fg);
+        _agentSig = null;
+        RefreshView();
+    }
+
+    // ---------- Mise à jour ----------
+
+    /// Résultat de la vérification faite au lancement (voir Program.Main).
+    static Color StatusColor(string status) =>
+        status == "à jour" ? Theme.Green : status == Updater.Checking ? Theme.SubText : Theme.Red;
+
+    bool _checkingUpdates;
+
+    /// Bouton de la barre du haut : vérifie le hub et demande aux agents connectés de vérifier aussi.
+    /// S'il y a une mise à jour, même fenêtre de progression qu'au lancement, puis redémarrage.
+    async Task CheckUpdatesNow()
+    {
+        if (_checkingUpdates) return;
+        _checkingUpdates = true;
+        _nav.UpdateButton.Enabled = false;
+        try
+        {
+            foreach (var a in _core.Agents.Values.Where(a => a.Online))
+            {
+                if (a.Version != null) a.UpdateStatus = Updater.Checking;
+                _core.RequestUpdate(a);
+            }
+            _log.Write("Recherche de mises à jour (hub et agent)...");
+            var task = Updater.CheckNowAsync("LuSoft-Hub");
+            UpdateVersionLines();
+            if (await task)
+            {
+                _log.Write("Hub mis à jour : redémarrage.");
+                _quitting = true;
+                Close();
+                return;
+            }
+            _log.Write($"Hub v{Version} : {UpdateStatusText()}.");
+        }
+        finally
+        {
+            _checkingUpdates = false;
+            if (!IsDisposed) { _nav.UpdateButton.Enabled = true; UpdateVersionLines(); }
+        }
+    }
+
+    static string UpdateStatusText() => Updater.Status.Length > 0 ? Updater.Status : "à jour";
+
+    /// « HUB  v0.7 · à jour » et, en dessous, « AGENT  v0.7 · à jour » (agent en ligne en priorité).
+    void UpdateVersionLines()
+    {
+        var lines = new List<NavBar.VersionLine>
+        {
+            new("HUB", "v" + Version, UpdateStatusText(), StatusColor(UpdateStatusText()))
+        };
+
+        var agent = _core.Agents.Values.OrderByDescending(a => a.Online).ThenByDescending(a => a.LastSeen).FirstOrDefault();
+        if (agent == null)
+            lines.Add(new("AGENT", "v —", "non connecté", Theme.SubText));
+        else if (!agent.Online)
+            lines.Add(new("AGENT", agent.Version != null ? "v" + agent.Version : "v —", "hors ligne", Theme.SubText));
+        else if (agent.Version == null)
+            lines.Add(new("AGENT", "≤ v0.6", "à mettre à jour", Theme.Red));
+        else
+            lines.Add(new("AGENT", "v" + agent.Version, agent.UpdateStatus ?? "à jour", StatusColor(agent.UpdateStatus ?? "à jour")));
+
+        _nav.Lines = lines;
+    }
+
+    // ---------- Barre flottante ----------
+
+    string PinTipText() => _cfg.FloatBar
+        ? "Barre flottante activée (toujours au premier plan). Clic : la retirer"
+        : "Afficher une barre flottante toujours au premier plan pour ouvrir le hub d'un clic";
+
+    void SetFloatBar(bool on)
+    {
+        _cfg.FloatBar = on;
+        _cfg.Save();
+        _nav.PinButton.Highlight = on;
+        _pinTip.SetToolTip(_nav.PinButton, PinTipText());
+        if (on) ShowFloatBar();
+        else { _float?.Close(); _float?.Dispose(); _float = null; }
+        _side.Visible = !on; // la barre flottante sert de menu : pas de doublon des onglets dans le hub
+        _log.Write(on ? "Barre flottante activée." : "Barre flottante retirée.");
+    }
+
+    void ShowFloatBar()
+    {
+        if (_float == null)
+        {
+            _float = new FloatBar(_side.Items);
+            _float.Picked += OnFloatPicked;
+            _float.Moved += p =>
+            {
+                _cfg.FloatBarX = p.X; _cfg.FloatBarY = p.Y; _cfg.Save();
+                // hub ouvert et toujours collé : il suit la barre
+                if (Visible && WindowState == FormWindowState.Normal && _dockedAt == Location) Location = (_dockedAt = DockedPlace(Size).to).Value;
+            };
+            _float.Location = FloatBarStart(_float.Size);
+        }
+        SyncFloatBar();
+        _float.Show();
+    }
+
+    /// Position mémorisée si elle est encore visible sur un écran, sinon bord droit de l'écran principal, à mi-hauteur.
+    Point FloatBarStart(Size size)
+    {
+        if (_cfg.FloatBarX is int x && _cfg.FloatBarY is int y)
+        {
+            var r = new Rectangle(x, y, size.Width, size.Height);
+            if (Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(r) && s.WorkingArea.Contains(new Point(x + size.Width / 2, y + 8))))
+                return new Point(x, y);
+        }
+        var wa = (Screen.PrimaryScreen ?? Screen.AllScreens[0]).WorkingArea;
+        return new Point(wa.Right - size.Width - 4, wa.Top + (wa.Height - size.Height) / 2);
+    }
+
+    /// Onglet surligné dans la barre flottante : celui du hub quand il est affiché.
+    void SyncFloatBar()
+    {
+        if (_float != null) _float.Selected = Visible && WindowState != FormWindowState.Minimized ? _side.Selected : -1;
+    }
+
+    /// Clic dans la barre flottante : ouvre le hub sur cet onglet ; re-clic sur l'onglet déjà au premier plan : réduit le hub.
+    void OnFloatPicked(int i)
+    {
+        bool front = Visible && WindowState != FormWindowState.Minimized && Native.GetForegroundWindow() == Handle;
+        if (front && _side.Selected == i) { _slide.Stop(); Hide(); SyncFloatBar(); return; } // masqué tout de suite (pas d'animation de réduction)
+        if (_side.Selected != i) _side.Selected = i;
+        BringUp(front);
+    }
+
+    /// Affiche le hub au premier plan ; avec la barre flottante, collé contre elle (jamais par-dessus).
+    void BringUp(bool front = false)
+    {
+        if (!front && _float != null && _float.Visible)
+        {
+            // le hub « sort » de la barre : collé à son côté, glissement court vers l'extérieur
+            if (Visible && WindowState == FormWindowState.Minimized)
+            {
+                // réduit : restauré directement à sa place collée à la barre (sinon il se réaffichait encore réduit)
+                var size = RestoreBounds.Size;
+                var (to, _) = DockedPlace(size);
+                _dockedAt = to;
+                RestoreTo(new Rectangle(to, size));
+            }
+            else
+            {
+                if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+                var (to, dir) = DockedPlace(Size);
+                _dockedAt = to;
+                SlideTo(to, dir, wasVisible: Visible);
+            }
+        }
+        else
+        {
+            if (!Visible) Show();
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        }
+        Activate();
+        Native.SetForegroundWindow(Handle);
+        SyncFloatBar();
+    }
+
+    // ---------- Hub collé à la barre flottante ----------
+
+    /// Place du hub contre la barre : à droite si la barre est sur la moitié gauche de l'écran, sinon à gauche ;
+    /// haut aligné sur la barre, sans sortir de l'écran. dir = sens du glissement (+1 vers la droite).
+    (Point to, int dir) DockedPlace(Size sz)
+    {
+        var bar = _float!.BodyBounds;
+        var wa = Screen.FromRectangle(bar).WorkingArea;
+        // fenêtre sans bordure : ses limites sont exactement celles qu'on voit (pas de marge invisible à compenser)
+        const int gap = 4;
+        bool right = bar.Left + bar.Width / 2 < wa.Left + wa.Width / 2;
+        int x = right ? bar.Right + gap : bar.Left - gap - sz.Width;
+        x = Math.Clamp(x, wa.Left, Math.Max(wa.Left, wa.Right - sz.Width));   // jamais hors de l'écran
+        int y = Math.Clamp(bar.Top, wa.Top, Math.Max(wa.Top, wa.Bottom - sz.Height));
+        return (new Point(x, y), right ? 1 : -1);
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct WINDOWPLACEMENT { public int length, flags, showCmd; public Point minPos, maxPos; public int left, top, right, bottom; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
+
+    /// Restaure la fenêtre réduite directement à l'emplacement voulu (coordonnées « zone de travail » de Windows).
+    void RestoreTo(Rectangle r)
+    {
+        var wp = new WINDOWPLACEMENT { length = System.Runtime.InteropServices.Marshal.SizeOf<WINDOWPLACEMENT>() };
+        GetWindowPlacement(Handle, ref wp);
+        var prim = Screen.PrimaryScreen ?? Screen.AllScreens[0];
+        int ox = prim.WorkingArea.Left - prim.Bounds.Left, oy = prim.WorkingArea.Top - prim.Bounds.Top;
+        wp.left = r.Left - ox; wp.top = r.Top - oy; wp.right = r.Right - ox; wp.bottom = r.Bottom - oy;
+        wp.showCmd = 9; // SW_RESTORE
+        wp.flags = 0;
+        SetWindowPlacement(Handle, ref wp);
+    }
+
+    readonly System.Windows.Forms.Timer _slide = new() { Interval = 10 };
+    EventHandler? _slideTick;
+    Point? _dockedAt; // dernière place collée à la barre (le hub ne suit la barre que s'il y est encore)
+    void SlideTo(Point to, int dir, bool wasVisible)
+    {
+        _slide.Stop();
+        StartPosition = FormStartPosition.Manual; // sinon le premier affichage recentre la fenêtre
+        const int dist = 36, steps = 6;
+        var from = new Point(to.X - dir * dist, to.Y);
+        Location = wasVisible && Math.Abs(Left - to.X) < 2 && Math.Abs(Top - to.Y) < 2 ? to : from;
+        if (!Visible) Show();
+        if (Location == to) return;
+        int k = 0;
+        if (_slideTick != null) _slide.Tick -= _slideTick;
+        _slideTick = (_, _) =>
+        {
+            k++;
+            double p = 1 - Math.Pow(1 - (double)k / steps, 3); // ralenti en fin de course
+            Location = new Point(from.X + (int)Math.Round((to.X - from.X) * p), to.Y);
+            if (k >= steps) { _slide.Stop(); Location = to; }
+        };
+        _slide.Tick += _slideTick;
+        _slide.Start();
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        Padding = WindowState == FormWindowState.Maximized ? Padding.Empty : new Padding(Grip);
+        _nav.PerformLayout(); // icône agrandir / restaurer
+        SyncFloatBar();
+        Invalidate();
+    }
+
+    /// Contour fin couleur d'accent autour de la fenêtre (comme la maquette). Même tracé que le cadre lissé :
+    /// dans les coins, découpés par la région, c'est le trait du cadre qui prend le relais.
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (WindowState == FormWindowState.Maximized || _resizing != Edge.None) return;
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using var path = Theme.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), RoundFrame.Radius - .5f);
+        using var pen = new Pen(Theme.Outline, 1f);
+        e.Graphics.DrawPath(pen, path);
+    }
+    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); SyncFloatBar(); }
+
+    // ---------- Fenêtre / barre système ----------
+
+    void ShowFromTray() => BringUp();
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (!_quitting && e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            Hide();
+            _tray.ShowBalloonTip(1500, "LuSoft", "Le hub continue dans la barre système.", ToolTipIcon.Info);
+            return;
+        }
+        _float?.Close();
+        _float?.Dispose();
+        _hooks.Dispose();
+        _core.Dispose();
+        _tray.Visible = false;
+        _tray.Dispose();
+        base.OnFormClosing(e);
+    }
+}

@@ -1,0 +1,179 @@
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+
+namespace DofusTurnFocus.Hub;
+
+/// Petite barre verticale toujours au premier plan, avec les pictogrammes des onglets du hub.
+/// Un clic ouvre le hub sur l'onglet choisi. Elle ne prend jamais le focus (le jeu garde la main)
+/// et se déplace en tirant la poignée du haut.
+/// Fenêtre à transparence par pixel : coins arrondis lissés et ombre douce, aussi sous Windows 10.
+public sealed class FloatBar : Form
+{
+    const int Grip = 16, Cell = 40, Gap = 4, Pad = 4, Shadow = 12, Radius = 16;
+    const int WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOPMOST = 0x8, WS_EX_LAYERED = 0x80000;
+    const int WM_NCLBUTTONDOWN = 0xA1, HTCAPTION = 2, WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
+
+    [DllImport("user32.dll")] static extern bool ReleaseCapture();
+    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    readonly IReadOnlyList<SideBar.Item> _items;
+    readonly ThemeTip _tip = new();
+    readonly bool _topMost;
+    readonly Size _body;
+    int _hover = -1, _selected = -1;
+
+    /// Clic sur un pictogramme (index de l'onglet).
+    public event Action<int>? Picked;
+    /// Fin d'un déplacement (position à mémoriser).
+    public event Action<Point>? Moved;
+
+    /// topMost = false seulement pour les aperçus hors écran.
+    public FloatBar(IReadOnlyList<SideBar.Item> items, bool topMost = true)
+    {
+        _items = items;
+        _topMost = topMost;
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+        TopMost = topMost;
+        Text = "LuSoft";
+        _body = new Size(Cell + Pad * 2, Grip + items.Count * (Cell + Gap) - Gap + Pad * 2);
+        Size = new Size(_body.Width + Shadow * 2, _body.Height + Shadow * 2);
+        Theme.Changed += Present;
+        SetStyle(ControlStyles.StandardDoubleClick, false);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        Theme.Changed -= Present;
+        base.Dispose(disposing);
+    }
+
+    /// Partie visible de la barre (sans la marge de l'ombre), en coordonnées écran.
+    public Rectangle BodyBounds => new(Left + Shadow, Top + Shadow, _body.Width, _body.Height);
+
+    protected override bool ShowWithoutActivation => true;
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ExStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED; // pas d'icône dans Alt+Tab, ne vole pas le focus
+            if (_topMost) cp.ExStyle |= WS_EX_TOPMOST;
+            return cp;
+        }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_MOUSEACTIVATE) { m.Result = (IntPtr)MA_NOACTIVATE; return; }
+        base.WndProc(ref m);
+    }
+
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Present(); }
+    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) Present(); }
+
+    /// Onglet affiché par le hub (surligné), ou -1 quand le hub est caché.
+    public int Selected { get => _selected; set { if (_selected != value) { _selected = value; Present(); } } }
+
+    Rectangle CellRect(int i) => new(Shadow + Pad, Shadow + Pad + Grip + i * (Cell + Gap), Cell, Cell);
+    Rectangle GripRect => new(Shadow, Shadow, _body.Width, Pad + Grip - 2);
+    int HitTest(Point p) { for (int i = 0; i < _items.Count; i++) if (CellRect(i).Contains(p)) return i; return -1; }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        // choix dès l'appui (et chaque clic compte, même rapprochés : pas de double-clic qui en avale un)
+        if (e.Button == MouseButtons.Left && HitTest(e.Location) is int h and >= 0) { Picked?.Invoke(h); return; }
+        if (e.Button == MouseButtons.Left && GripRect.Contains(e.Location))
+        {
+            // déplacement natif par la poignée (sans activer la fenêtre)
+            ReleaseCapture();
+            SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
+            Moved?.Invoke(Location);
+        }
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        int h = HitTest(e.Location);
+        Cursor = GripRect.Contains(e.Location) ? Cursors.SizeAll : h >= 0 ? Cursors.Hand : Cursors.Default;
+        if (h == _hover) return;
+        _hover = h;
+        if (h >= 0)
+        {
+            // bulle du côté où il y a de la place (barre collée à droite → bulle à gauche)
+            var screen = Screen.FromControl(this).WorkingArea;
+            int tw = TextRenderer.MeasureText(_items[h].Label, SystemFonts.StatusFont ?? Font).Width + 16;
+            int tx = Left + Width / 2 > screen.Left + screen.Width / 2 ? Shadow - tw - 4 : Width - Shadow + 4;
+            _tip.Show(_items[h].Label, this, tx, CellRect(h).Top + Cell / 2 - 10, 1500);
+        }
+        else _tip.Hide(this);
+        Present();
+    }
+
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hover = -1; _tip.Hide(this); Present(); }
+
+
+
+    void Present()
+    {
+        if (!IsHandleCreated || IsDisposed) return;
+        using var bmp = Render();
+        Theme.PresentLayered(Handle, bmp, Location);
+    }
+
+    /// Dessine la barre dans une image ARGB (utilisé aussi pour les aperçus).
+    public Bitmap Render()
+    {
+        var bmp = new Bitmap(Width, Height, PixelFormat.Format32bppArgb);
+        using var g = Graphics.FromImage(bmp);
+        g.Clear(Color.Transparent);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+        var body = new RectangleF(Shadow, Shadow, _body.Width, _body.Height);
+        Theme.WindowShadow(g, body, Radius, Shadow - 2);
+        using (var path = Theme.Rounded(body, Radius))
+        {
+            using var b = new SolidBrush(Theme.Bg);
+            g.FillPath(b, path);
+        }
+        // contour fin couleur d'accent (comme la maquette)
+        using (var path = Theme.Rounded(new RectangleF(body.X + .5f, body.Y + .5f, body.Width - 1, body.Height - 1), Radius - .5f))
+        using (var pen = new Pen(Theme.Outline, 1f))
+            g.DrawPath(pen, path);
+
+        // poignée : deux rangées de points
+        using (var dot = new SolidBrush(Theme.GoldDark))
+            for (int r = 0; r < 2; r++)
+                for (int c = 0; c < 3; c++)
+                    g.FillEllipse(dot, Shadow + _body.Width / 2f - 7 + c * 6, Shadow + Pad + 3 + r * 5, 3, 3);
+
+        for (int i = 0; i < _items.Count; i++)
+        {
+            var r = CellRect(i);
+            bool active = i == _selected, hover = i == _hover;
+            if (active || hover)
+            {
+                if (active) // halo doux sous la case active
+                    for (int k = 4; k >= 1; k--)
+                    {
+                        using var gp = Theme.Rounded(new RectangleF(r.X + 2 - k, r.Y + 3 - k + 2, r.Width - 4 + 2 * k, r.Height - 4 + 2 * k), 12 + k);
+                        using var gb = new SolidBrush(Color.FromArgb(Theme.Light ? 14 : 16, Theme.Gold));
+                        g.FillPath(gb, gp);
+                    }
+                using var path = Theme.Rounded(new RectangleF(r.X + 2, r.Y + 2, r.Width - 4, r.Height - 4), 12);
+                using var b = new SolidBrush(active ? Theme.Gold : Theme.CardHover);
+                g.FillPath(b, path);
+            }
+            const int icon = 22;
+            Color c = active ? Theme.OnAccent : hover ? Theme.Text : Theme.SubText;
+            Pictos.Draw(g, _items[i].Icon, new RectangleF(r.X + (r.Width - icon) / 2f, r.Y + (r.Height - icon) / 2f, icon, icon), c);
+        }
+        return bmp;
+    }
+}

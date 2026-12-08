@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>LuSoft-Hub</AssemblyName><Product>LuSoft</Product><ApplicationIcon>..\Shared\lusoft.ico</ApplicationIcon>
+    <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
+    <Version>1.0.1</Version>
+    <!-- WebView2 (onglets Guides et Boss) : sa DLL native doit être embarquée dans l'exe unique -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Shared\lusoft.ico" LogicalName="lusoft.ico" />
+    <EmbeddedResource Include="Guides\guides.html" LogicalName="guides.html" />
+    <EmbeddedResource Include="Guides\GANYMEDE-LICENSE.txt" LogicalName="GANYMEDE-LICENSE.txt" />
+    <EmbeddedResource Include="Boss\boss.html" LogicalName="boss.html" />
+  </ItemGroup>
+
+  <!-- Têtes de classe (images Ankama, hors Git) : intégrées à l'exe si le dossier existe. -->
+  <ItemGroup>
+    <EmbeddedResource Include="skins\*.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,230 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace DofusTurnFocus.Hub;
+
+/// Onglet Guides : lecteur de guides propre à LuSoft (liste, téléchargement, lecture étape par étape,
+/// cases à cocher, progression). Page : guides.html (voir WebTabPanel).
+public sealed class GuidesPanel : WebTabPanel
+{
+    /// Sites qu'un lien de guide peut ouvrir dans le navigateur.
+    static readonly string[] Hosts =
+    {
+        "dofuspourlesnoobs.com", "huzounet.fr", "dofusbook.net", "ganymede-dofus.com", "ganymede-app.com", "dofus-portals.fr",
+        "youtube.com", "youtu.be", "twitter.com", "x.com", "dofus.com", "ankama.com", "twitch.tv", "metamob.fr", "dofusdb.fr",
+        "dofuskin.com", "barbofus.com", "dofensive.com", "gyazo.com", "imgur.com", "dofus-map.com", "dofusplanner.com",
+    };
+    protected override string[] LinkHosts => Hosts;
+
+    readonly HubConfig _cfg;
+    readonly GuideStore _store = new();
+    GuideStore.Profile _profile = new();
+    readonly GuideStore.Prefs _prefs;
+    readonly WoodButton _back;
+    bool _ready;
+    string? _pending; // raccourci reçu avant que la page soit prête
+
+    public GuidesPanel(HubConfig cfg, FileLog log) : base(log, "guides.html", "Guides", "Chargement des guides…")
+    {
+        _cfg = cfg;
+        _prefs = _store.LoadPrefs();
+        _back = AddTool(Picto.Back, "Retour à mes guides", "back", visible: false);
+    }
+
+    /// L'onglet Guides vient d'être affiché : la liste ouverte est rechargée.
+    public void Activated()
+    {
+        if (_ready) Post(new JsonObject { ["t"] = "activated" });
+    }
+
+    /// Raccourci clavier global : « next », « prev » ou « travel ». Si l'onglet n'a jamais été ouvert,
+    /// la page est préparée et le dernier guide lu est rouvert avant d'appliquer la commande.
+    public void Command(string cmd)
+    {
+        if (cmd is not ("next" or "prev" or "travel")) return;
+        if (_ready) { Post(new JsonObject { ["t"] = "cmd", ["cmd"] = cmd }); return; }
+        _pending = cmd;
+        _ = EnsureStartedAsync();
+    }
+
+    static readonly System.Net.Http.HttpClient QuestHttp = CreateQuestHttp();
+
+    static System.Net.Http.HttpClient CreateQuestHttp()
+    {
+        var h = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) LuSoft"); // le site refuse (406) les requêtes sans navigateur
+        return h;
+    }
+    readonly Dictionary<string, string> _questUrls = new();
+
+    /// Page de la quête sur Dofus pour les Noobs : adresse déduite du nom (« Ambition ambigüe » → ambition-ambigue.html),
+    /// vérifiée une fois ; si elle n'existe pas, la recherche du site sur ce nom.
+    async Task<string> QuestUrlAsync(string name)
+    {
+        if (_questUrls.TryGetValue(name, out var known)) return known;
+        string search = "https://www.dofuspourlesnoobs.com/apps/search?q=" + Uri.EscapeDataString(name);
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in name.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(c);
+        string slug = System.Text.RegularExpressions.Regex.Replace(sb.ToString().Replace("œ", "oe").Replace("æ", "ae"), "[^a-z0-9]+", "-").Trim('-');
+        string url = search;
+        if (slug.Length > 0)
+        {
+            string page = $"https://www.dofuspourlesnoobs.com/{slug}.html";
+            try
+            {
+                using var resp = await QuestHttp.GetAsync(page, System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
+                if (resp.IsSuccessStatusCode) url = page;
+            }
+            catch { }
+        }
+        return _questUrls[name] = url;
+    }
+
+    string? _profileName; // résolu une fois (avant : lecture du dossier des profils à chaque étape)
+
+    string CurrentProfile()
+    {
+        if (_profileName != null) return _profileName;
+        var all = _store.Profiles();
+        if (!all.Contains(_cfg.GuideProfile)) { _cfg.GuideProfile = all[0]; _cfg.Save(); }
+        return _profileName = _cfg.GuideProfile;
+    }
+
+    void SaveProfile() => _store.SaveProfile(CurrentProfile(), _profile);
+
+    void PostMine() => Post(new JsonObject { ["t"] = "mine", ["guides"] = _store.Mine(CurrentProfile()) });
+
+    protected override async Task OnMessage(string t, JsonElement m)
+    {
+        switch (t)
+        {
+            case "ready":
+            {
+                string p = CurrentProfile();
+                _profile = _store.LoadProfile(p);
+                var mine = _store.Mine(p);
+                int resume = _pending != null && mine.Count > 0 ? GuideStore.Int(mine[0]?["id"]) : 0;
+                Post(new JsonObject
+                {
+                    ["t"] = "init",
+                    ["mine"] = mine,
+                    ["prefs"] = new JsonObject { ["travel"] = _prefs.Travel },
+                    ["licence"] = ReadResource("GANYMEDE-LICENSE.txt"),
+                });
+                _ready = true;
+                if (resume > 0) await OpenGuide(resume, 0);
+                if (_pending != null) { Post(new JsonObject { ["t"] = "cmd", ["cmd"] = _pending }); _pending = null; }
+                break;
+            }
+            case "view":
+                _back.Visible = B(m, "reading");
+                break;
+            case "mine":
+                PostMine();
+                break;
+            case "list":
+            {
+                string section = S(m, "section");
+                if (!GuideStore.Sections.Contains(section)) return;
+                try { Post(new JsonObject { ["t"] = "list", ["section"] = section, ["guides"] = await _store.ListAsync(section) }); }
+                catch (Exception ex) { Post(Error("Impossible de charger la liste : " + Reason(ex), section)); }
+                break;
+            }
+            case "open":
+                await OpenGuide(I(m, "id"), I(m, "step"));
+                break;
+            case "quest":
+            {
+                string name = S(m, "name").Trim();
+                if (name.Length is > 0 and <= 120) OpenExternal(await QuestUrlAsync(name));
+                break;
+            }
+            case "update":
+            {
+                int id = I(m, "id");
+                if (id <= 0) return;
+                try
+                {
+                    var g = await _store.DownloadAsync(id);
+                    Post(new JsonObject { ["t"] = "refresh", ["guide"] = g, ["note"] = "Guide mis à jour" });
+                }
+                catch (Exception ex) { Post(Error("Mise à jour impossible : " + Reason(ex))); }
+                PostMine();
+                break;
+            }
+            case "delete":
+            {
+                int id = I(m, "id");
+                if (id <= 0) return;
+                _store.Delete(id);
+                PostMine();
+                break;
+            }
+            case "step":
+            {
+                int id = I(m, "id"), step = I(m, "step");
+                if (id <= 0 || step <= 0) return;
+                _profile.Progress[id] = step;
+                _profile.Seen[id] = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                SaveProfile();
+                break;
+            }
+            case "check":
+            {
+                int id = I(m, "id"), step = I(m, "step"), idx = I(m, "idx");
+                if (id <= 0 || step <= 0 || idx <= 0 || idx > 500) return;
+                string key = id + ":" + step;
+                var list = _profile.Checks.TryGetValue(key, out var l) ? l : (_profile.Checks[key] = new List<int>());
+                list.Remove(idx);
+                if (B(m, "on")) list.Add(idx);
+                if (list.Count == 0) _profile.Checks.Remove(key);
+                SaveProfile();
+                break;
+            }
+            case "prefs":
+                if (m.TryGetProperty("prefs", out var pr) && pr.ValueKind == JsonValueKind.Object)
+                {
+                    if (pr.TryGetProperty("travel", out var tr)) _prefs.Travel = tr.ValueKind != JsonValueKind.False;
+                    _store.SavePrefs(_prefs);
+                }
+                break;
+        }
+    }
+
+    async Task OpenGuide(int id, int step)
+    {
+        if (id <= 0) return;
+        var g = _store.Load(id);
+        bool fresh = false;
+        if (g == null)
+        {
+            try { g = await _store.DownloadAsync(id); fresh = true; }
+            catch (Exception ex) { Post(Error("Téléchargement impossible : " + Reason(ex))); PostMine(); return; }
+        }
+        int count = (g["steps"] as JsonArray)?.Count ?? 0;
+        if (count == 0) { Post(Error("Ce guide ne contient aucune étape.")); return; }
+        if (step <= 0) step = _profile.Progress.TryGetValue(id, out int s) ? s : 1;
+        step = Math.Clamp(step, 1, count);
+
+        var checks = new JsonObject();
+        foreach (var (key, list) in _profile.Checks.Where(kv => kv.Key.StartsWith(id + ":")))
+            checks[key] = Arr(list);
+        Post(new JsonObject { ["t"] = "guide", ["guide"] = g, ["step"] = step, ["checks"] = checks, ["note"] = fresh ? "Guide téléchargé" : null });
+        PostMine();
+        Log.Write($"Guide ouvert : {GuideStore.Str(g["name"])} (étape {step}/{count}).");
+
+        // Guide déjà sur le PC : vérifie en arrière-plan s'il a été modifié par son auteur.
+        if (!fresh)
+        {
+            string before = GuideStore.Str(g["updated_at"]);
+            try
+            {
+                var latest = await _store.DownloadAsync(id);
+                if (GuideStore.Str(latest["updated_at"]) != before)
+                    Post(new JsonObject { ["t"] = "refresh", ["guide"] = latest, ["note"] = "Ce guide a été mis à jour par son auteur" });
+            }
+            catch { } // hors ligne : on garde la copie locale
+        }
+    }
+}
