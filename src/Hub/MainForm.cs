@@ -304,7 +304,7 @@ public sealed class MainForm : Form
         {
             // à chaque clic sur un onglet : sections d'Options et liste des persos refermées
             foreach (var f in _folds) f.Open = false;
-            if (_charOpen) { _charOpen = false; ShowLists(); }
+            if (_charOpen || _profOpen) { _charOpen = _profOpen = false; DisarmDelete(); ShowLists(); }
             for (int p = 0; p < _pages.Count; p++) _pages[p].Visible = p == i;
             _nav.SetTitle(_side.Items[i].Icon, _side.Items[i].Label);
             // Onglets Guides et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
@@ -448,8 +448,8 @@ public sealed class MainForm : Form
     readonly WoodButton _profCancel = new() { Icon = Picto.Cross, IconColor = Theme.SubText, Size = new Size(34, 34), Anchor = AnchorStyles.Right, Margin = new Padding(6, 3, 0, 3), Visible = false };
     readonly WoodButton _charsPick = new() { Icon = Picto.Accounts, Size = new Size(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
     readonly TextBox _profName = InputBox("Nom du nouveau profil");
-    readonly CharList _charList = new() { Dock = DockStyle.Top, Visible = false, Hint = "aucun coché = tous les persos", Empty = "Aucun perso vu pour l'instant : lance Dofus (ici) ou l'agent (autre PC)." };
-    readonly CharList _profList = new() { Dock = DockStyle.Top, Radio = true, Hint = "chaque profil garde sa progression" };
+    readonly CharList _charList = new() { Dock = DockStyle.Top, Visible = false, Empty = "Aucun perso vu pour l'instant : lance Dofus (ici) ou l'agent (autre PC)." };
+    readonly CharList _profList = new() { Dock = DockStyle.Top, Visible = false, Radio = true };
     readonly ThemeTip _profTip = new();
     readonly System.Windows.Forms.Timer _delArm = new() { Interval = 3000 };
     InputField _profField = null!;
@@ -494,8 +494,9 @@ public sealed class MainForm : Form
 
         _profPick.Click += (_, _) => ToggleList(_profList);
         _charsPick.Click += (_, _) => ToggleList(_charList);
-        _profList.Toggled += (name, _) => { DisarmDelete(); if (name != _guides.ActiveProfile) { _guides.UseProfile(name); OnProfileSwitched(null); } };
+        _profList.Toggled += (name, _) => { DisarmDelete(); if (name != _guides.ActiveProfile) { _guides.UseProfile(name); OnProfileSwitched(null); } _profOpen = false; ShowLists(); }; // profil choisi : liste refermée
         _profList.Removed += DeleteProfile;
+        _profList.Rename += name => { DisarmDelete(); SetNaming(true, name); };
         _charList.Toggled += (name, on) => SetProfileChar(_guides.ActiveProfile, name, on);
         _charList.Removed += ForgetChar;
         _profAdd.Click += (_, _) => { if (_naming) CreateProfile(); else SetNaming(true); };
@@ -513,21 +514,25 @@ public sealed class MainForm : Form
         return card;
     }
 
-    void SetNaming(bool on)
+    string? _renameFrom; // profil en cours de renommage (null : création)
+
+    void SetNaming(bool on, string? renameFrom = null)
     {
         _naming = on;
+        _renameFrom = on ? renameFrom : null;
         _profField.Visible = on;
         _profPick.Visible = !on;
         _profCancel.Visible = on;
-        _profAdd.Text = on ? "Créer" : "Nouveau";
+        _profAdd.Text = on ? (renameFrom != null ? "Renommer" : "Créer") : "Nouveau";
         _profAdd.Highlight = on;
-        if (on) { _profName.Text = ""; _profName.Focus(); }
+        if (on) { _profName.Text = renameFrom ?? ""; _profName.Focus(); _profName.SelectAll(); }
     }
 
     void CreateProfile()
     {
         string raw = _profName.Text.Trim();
         if (raw.Length == 0) { SetNaming(false); return; }
+        if (_renameFrom is { } from) { RenameProfile(from, raw); return; }
         if (_guides.AddProfile(raw) is { } err)
         {
             _profName.SelectAll();
@@ -537,6 +542,21 @@ public sealed class MainForm : Form
         SetNaming(false);
         OnProfileSwitched(null);
         _log.Write($"Profil créé : {_guides.ActiveProfile}.");
+    }
+
+    void RenameProfile(string from, string raw)
+    {
+        if (_guides.RenameProfile(from, raw) is { } err)
+        {
+            _profName.SelectAll();
+            _profTip.Show(err, _profField, 0, _profField.Height + 2, 2500);
+            return;
+        }
+        string to = GuideStore.CleanName(raw);
+        if (to != from && _cfg.ProfileChars.Remove(from, out var chars)) { _cfg.ProfileChars[to] = chars; _cfg.Save(); }
+        SetNaming(false);
+        _boss.ProfileRenamed(from, to);
+        UpdateProfileCard();
     }
 
     /// Croix d'un profil : premier clic, la ligne demande confirmation (3 s) ; second clic, le profil est supprimé
@@ -588,9 +608,9 @@ public sealed class MainForm : Form
         FillProfList();
     }
 
-    // Listes sous le bandeau : profils affichés d'office (le bouton du profil les replie), persos à la demande.
+    // Listes sous le bandeau, fermées par défaut : le bouton du profil ouvre les profils, « Persos » ouvre les persos.
     // État gardé à part : Control.Visible vaut false tant que la fenêtre n'est pas affichée.
-    bool _profOpen = true, _charOpen;
+    bool _profOpen, _charOpen;
 
     void ToggleList(CharList list)
     {
@@ -604,6 +624,7 @@ public sealed class MainForm : Form
         _profList.Visible = _profOpen;
         _charList.Visible = _charOpen;
         _profPick.Icon = _profOpen ? Picto.Up : Picto.Down;
+        _profPick.Highlight = _profOpen;
         _profPick.Invalidate();
         _charsPick.Highlight = _charOpen;
         if (_profOpen) FillProfList();
@@ -621,7 +642,7 @@ public sealed class MainForm : Form
             int g = _guides.GuideCount(n);
             string sub = n == _delArmed ? "cliquer encore sur × pour supprimer"
                 : $"{CharsLabel(n)} · " + (g == 0 ? "aucun guide commencé" : g == 1 ? "1 guide commencé" : $"{g} guides commencés");
-            return new CharList.Row(n, sub, n == cur, names.Count > 1, null, n == _delArmed);
+            return new CharList.Row(n, sub, n == cur, names.Count > 1, null, n == _delArmed, Renamable: true);
         }).ToList();
         _profList.SetRows("Profils", rows);
     }

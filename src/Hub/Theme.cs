@@ -472,7 +472,7 @@ public class FoldHeader : Control
     }
 }
 
-public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore }
+public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore, Pencil }
 
 /// Pictogrammes dessinés à la main.
 public static class Pictos
@@ -551,6 +551,7 @@ public static class Pictos
             case Picto.Up: L(6, 14.5f, 12, 8.5f, 18, 14.5f); break;
             case Picto.Down: L(6, 9.5f, 12, 15.5f, 18, 9.5f); break;
             case Picto.Cross: L(6.5f, 6.5f, 17.5f, 17.5f); L(17.5f, 6.5f, 6.5f, 17.5f); break;
+            case Picto.Pencil: L(15, 5, 19, 9, 9, 19, 5, 19, 5, 15, 15, 5); L(12.5f, 7.5f, 16.5f, 11.5f); break;
             case Picto.Menu: L(5, 7, 19, 7); L(5, 12, 19, 12); L(5, 17, 19, 17); break;
             case Picto.Minimize: L(6.5f, 12, 17.5f, 12); break;
             case Picto.Maximize: RR(6.5f, 6.5f, 11, 11, 2.5f); break;

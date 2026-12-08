@@ -129,7 +129,7 @@ public sealed class AgentCard : Control
 /// Sert aux persos rattachés au profil et à la liste des profils.
 public sealed class CharList : Control
 {
-    public sealed record Row(string Name, string Sub, bool On, bool Removable, Color? Dot = null, bool Warn = false);
+    public sealed record Row(string Name, string Sub, bool On, bool Removable, Color? Dot = null, bool Warn = false, bool Renamable = false);
 
     public bool Radio { get; init; }
     public string Hint { get; init; } = "";
@@ -139,10 +139,11 @@ public sealed class CharList : Control
     List<Row> _rows = new();
     string _title = "";
     int _hover = -1;
-    bool _hoverCross;
+    bool _hoverCross, _hoverPen;
 
     public event Action<string, bool>? Toggled;
     public event Action<string>? Removed;
+    public event Action<string>? Rename;
 
     public CharList()
     {
@@ -161,33 +162,35 @@ public sealed class CharList : Control
 
     Rectangle RowRect(int i) => new(Inset + 8, Inset + Head + i * RowH, Width - Inset * 2 - 16, RowH - 2);
     Rectangle CrossRect(int i) { var r = RowRect(i); return new Rectangle(r.Right - 30, r.Y + (r.Height - 22) / 2, 22, 22); }
+    Rectangle PenRect(int i) { var c = CrossRect(i); return new Rectangle(c.X - 28, c.Y, 22, 22); }
 
-    (int row, bool cross) HitTest(Point p)
+    (int row, bool cross, bool pen) HitTest(Point p)
     {
         for (int i = 0; i < _rows.Count; i++)
-            if (RowRect(i).Contains(p)) return (i, _rows[i].Removable && CrossRect(i).Contains(p));
-        return (-1, false);
+            if (RowRect(i).Contains(p)) return (i, _rows[i].Removable && CrossRect(i).Contains(p), _rows[i].Renamable && PenRect(i).Contains(p));
+        return (-1, false, false);
     }
 
     void SetHover(Point p)
     {
-        var (h, cross) = HitTest(p);
-        if (h != _hover || cross != _hoverCross) { _hover = h; _hoverCross = cross; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
+        var (h, cross, pen) = HitTest(p);
+        if (h != _hover || cross != _hoverCross || pen != _hoverPen) { _hover = h; _hoverCross = cross; _hoverPen = pen; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
     }
 
     protected override void OnMouseMove(MouseEventArgs e) => SetHover(e.Location);
 
-    protected override void OnMouseLeave(EventArgs e) { _hover = -1; _hoverCross = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = -1; _hoverCross = _hoverPen = false; Invalidate(); base.OnMouseLeave(e); }
 
     // La ligne visée est recalculée au clic (la liste est redessinée après chaque clic : sans ça, un second clic
     // sans bouger la souris ne faisait rien) ; double-clic désactivé : chaque clic compte, même rapprochés.
     protected override void OnMouseClick(MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
-        var (i, cross) = HitTest(e.Location);
+        var (i, cross, pen) = HitTest(e.Location);
         if (i < 0) return;
         var row = _rows[i];
         if (cross) Removed?.Invoke(row.Name);
+        else if (pen) Rename?.Invoke(row.Name);
         else Toggled?.Invoke(row.Name, !row.On);
         if (!IsDisposed) SetHover(PointToClient(Cursor.Position));
     }
@@ -203,9 +206,9 @@ public sealed class CharList : Control
         int x = Inset + PadX, w = Width - Inset * 2 - PadX * 2;
         string hint = Hint;
         var hf = Theme.BodyFont(8.5f);
-        int hw = TextRenderer.MeasureText(hint, hf).Width;
+        int hw = hint.Length > 0 ? TextRenderer.MeasureText(hint, hf).Width : 0;
         TextRenderer.DrawText(g, _title, Theme.BodyFont(9.5f, FontStyle.Bold), new Rectangle(x, Inset + 6, Math.Max(20, w - hw - 12), Head - 10), Theme.Text, one);
-        TextRenderer.DrawText(g, hint, hf, new Rectangle(x + w - hw, Inset + 6, hw, Head - 10), Theme.SubText, one);
+        if (hw > 0) TextRenderer.DrawText(g, hint, hf, new Rectangle(x + w - hw, Inset + 6, hw, Head - 10), Theme.SubText, one);
         using (var sep = new Pen(Color.FromArgb(Theme.Light ? 28 : 40, Theme.Light ? Color.Black : Color.White)))
             g.DrawLine(sep, x, Inset + Head - 2, x + w, Inset + Head - 2);
 
@@ -243,13 +246,15 @@ public sealed class CharList : Control
             // pastille d'état, nom, puis classe · PC (ou hors ligne)
             int tx = (int)box.Right + 12;
             if (row.Dot is { } dc) { using (var dot = new SolidBrush(dc)) g.FillEllipse(dot, tx, r.Y + r.Height / 2 - 4, 8, 8); tx += 16; }
-            int end = row.Removable ? CrossRect(i).X - 8 : r.Right - 10;
+            int end = row.Renamable ? PenRect(i).X - 8 : row.Removable ? CrossRect(i).X - 8 : r.Right - 10;
             var nf = Theme.DisplayFont(11);
             int nw = Math.Min(TextRenderer.MeasureText(row.Name, nf).Width, Math.Max(20, end - tx));
             TextRenderer.DrawText(g, row.Name, nf, new Rectangle(tx, r.Y, nw, r.Height), row.On ? Theme.Text : Theme.Text, one);
             if (end - tx - nw > 30)
                 TextRenderer.DrawText(g, "·  " + row.Sub, hf, new Rectangle(tx + nw + 8, r.Y, end - tx - nw - 8, r.Height), row.Warn ? Theme.Red : Theme.SubText, one);
 
+            if (row.Renamable)
+                Pictos.Draw(g, Picto.Pencil, RectangleF.Inflate(PenRect(i), -3, -3), i == _hover && _hoverPen ? Theme.Gold : Theme.SubText);
             if (row.Removable)
                 Pictos.Draw(g, Picto.Cross, RectangleF.Inflate(CrossRect(i), -3, -3), i == _hover && _hoverCross || row.Warn ? Theme.Red : Theme.SubText);
         }

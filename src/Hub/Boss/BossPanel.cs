@@ -153,6 +153,13 @@ public sealed class BossPanel : WebTabPanel
         ProfileChanged();
     }
 
+    /// Profil renommé : le fichier de ses succès suit, la page affiche le nouveau nom.
+    public void ProfileRenamed(string from, string to)
+    {
+        _store.RenameDone(from, to);
+        ProfileChanged();
+    }
+
     public void ProfileChanged()
     {
         if (_profile == GuideStore.ActiveProfile(_cfg)) return;

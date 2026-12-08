@@ -281,6 +281,23 @@ public sealed class GuideStore
         return true;
     }
 
+    /// Renomme le fichier d'un profil (sa progression le suit). Renvoie un message d'erreur, ou null si c'est fait.
+    public string? RenameProfile(string from, string to)
+    {
+        to = CleanName(to);
+        if (to.Length == 0) return "Donne un nom au profil.";
+        if (to == from) return null;
+        bool caseOnly = string.Equals(to, from, StringComparison.OrdinalIgnoreCase);
+        if (!caseOnly && File.Exists(ProfilePath(to))) return $"Le profil « {to} » existe déjà.";
+        try
+        {
+            if (File.Exists(ProfilePath(from))) File.Move(ProfilePath(from), ProfilePath(to));
+            else SaveProfile(to, new Profile());
+        }
+        catch (Exception ex) { return "Renommage impossible : " + ex.Message; }
+        return null;
+    }
+
     public void DeleteProfile(string name)
     {
         try { File.Delete(ProfilePath(name)); } catch { }

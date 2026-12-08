@@ -28,7 +28,7 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 
 ## Profils
 
-En haut de l'onglet **Comptes**, le bandeau **Profil** gère les profils : la liste des profils s'affiche sous le bandeau (clic pour activer, croix pour supprimer ; le bouton du profil la replie), « Nouveau » en crée un.
+En haut de l'onglet **Comptes**, le bandeau **Profil** gère les profils : le bouton du profil ouvre la liste des profils (clic pour activer, crayon pour renommer, croix pour supprimer), « Nouveau » en crée un.
 Le bouton **Persos** déplie la liste des persos déjà vus : coche ceux rattachés au profil. Seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
 La croix à droite d'un perso hors ligne l'oublie (il revient s'il se reconnecte).
 Le profil actif est partagé avec les onglets Guides (progression) et Boss (succès).
@@ -71,6 +71,7 @@ l'étape suivante et copier la position (/travel), utilisables en jeu.
 Chaque profil garde sa propre progression dans les guides : le profil actif est affiché à droite du bandeau, et se change dans l'onglet **Comptes**.
 
 Pour chaque étape, le lecteur affiche la ou les quêtes concernées (à lancer, en cours, à rendre, préparation) : un clic sur leur nom ouvre la page de la quête sur Dofus pour les Noobs.
+Les guides terminés sont rangés dans une section repliable « Guides terminés » en bas de « Mes guides ».
 Les guides officiels (GP) sont préchargés en arrière-plan à chaque ouverture du hub : ils s'ouvrent tout de suite, même hors ligne, et n'arrivent dans « Mes guides » qu'une fois ouverts.
 Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
 

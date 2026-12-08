@@ -87,6 +87,12 @@ select:focus,input:focus{border-color:var(--golddark)}
 .acts{display:flex;gap:6px}
 .g.done{padding:6px 12px;cursor:pointer;border-color:var(--donebd);background:var(--donebg)}
 .g.done:hover{background:var(--donebgh)}
+/* section repliable des guides terminés (Mes guides) */
+.fold{display:flex;align-items:center;gap:8px;margin:16px 6px 8px;color:var(--sub);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;user-select:none}
+.fold:hover{color:var(--text)}
+.fold .ico{transition:transform .15s;transform:rotate(-90deg)}
+.fold.open .ico{transform:none}
+.fold .n{font-weight:600;letter-spacing:0;text-transform:none;opacity:.8}
 .g.done .name{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .g.done .tick{flex:none;color:var(--green);font-size:24px;line-height:1;font-weight:700;}
 .empty{color:var(--sub);text-align:center;padding:40px 20px;line-height:1.7}
@@ -231,7 +237,7 @@ const SECTIONS = [["mine","Mes guides"],["gp","Officiels (GP)"],["certified","Ce
 const PAGE = 40;
 
 let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"",
-             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profile:""};
+             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profile:"", doneOpen:false};
 
 // ---------- utilitaires ----------
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -296,8 +302,18 @@ function drawList(){
       else e.append("Aucun guide ne correspond.");
       rows.append(e);
     }
-    for(const g of items.slice(0,state.shown)) rows.append(k==="mine" ? mineRow(g) : webRow(g));
-    if(items.length>state.shown){ const m=el("button","wood more","Afficher plus ("+(items.length-state.shown)+")"); m.onclick=()=>{ state.shown+=PAGE; drawRows(); }; rows.append(m); }
+    // Mes guides : les guides terminés sont rangés à part, dans une section repliée (un clic sur le titre l'ouvre)
+    const isDone = g => k==="mine" && g.steps>0 && g.current>=g.steps;
+    const active = items.filter(g => !isDone(g)), done = items.filter(isDone);
+    for(const g of active.slice(0,state.shown)) rows.append(k==="mine" ? mineRow(g) : webRow(g));
+    if(active.length>state.shown){ const m=el("button","wood more","Afficher plus ("+(active.length-state.shown)+")"); m.onclick=()=>{ state.shown+=PAGE; drawRows(); }; rows.append(m); }
+    if(done.length){
+      const open = state.doneOpen || (f && active.length===0); // recherche qui ne trouve que des guides terminés : section ouverte
+      const h=el("div","fold"+(open?" open":"")); h.append(ico("down"), "Guides terminés", el("span","n","("+done.length+")"));
+      h.onclick=()=>{ state.doneOpen=!state.doneOpen; drawRows(); };
+      rows.append(h);
+      if(open) for(const g of done) rows.append(doneRow(g));
+    }
   }
   drawRows();
   box.scrollTop=keepScroll;

@@ -178,6 +178,20 @@ public sealed class GuidesPanel : WebTabPanel
         return null;
     }
 
+    /// Renomme un profil ; renvoie un message d'erreur, ou null si c'est fait. Le profil actif reste actif sous son nouveau nom.
+    public string? RenameProfile(string from, string raw)
+    {
+        if (!_store.Profiles().Contains(from)) return "Profil introuvable.";
+        bool current = from == CurrentProfile();
+        if (current) FlushProfile(); // progression en attente écrite avant de déplacer le fichier
+        string to = GuideStore.CleanName(raw);
+        if (_store.RenameProfile(from, to) is { } err) return err;
+        if (current) { _cfg.GuideProfile = to; _cfg.Save(); _profileName = to; }
+        Log.Write($"Profil renommé : {from} → {to}.");
+        if (_ready) PostProfiles();
+        return null;
+    }
+
     /// Supprime un profil (jamais le dernier) ; le premier restant devient actif si c'était l'actif.
     public bool DeleteProfile(string name)
     {

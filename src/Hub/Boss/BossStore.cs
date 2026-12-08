@@ -242,6 +242,12 @@ public sealed class BossStore
         return new();
     }
 
+    /// Profil renommé : ses succès cochés le suivent.
+    public void RenameDone(string from, string to)
+    {
+        try { if (File.Exists(DonePath(from)) && DonePath(from) != DonePath(to)) File.Move(DonePath(from), DonePath(to), overwrite: true); } catch { }
+    }
+
     public void DeleteDone(string profile)
     {
         if (GuideStore.CleanName(profile).Length == 0) return;
