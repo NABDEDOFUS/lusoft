@@ -17,7 +17,6 @@
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\Shared\lusoft.ico" LogicalName="lusoft.ico" />
     <EmbeddedResource Include="Guides\guides.html" LogicalName="guides.html" />
-    <EmbeddedResource Include="Guides\GANYMEDE-LICENSE.txt" LogicalName="GANYMEDE-LICENSE.txt" />
     <EmbeddedResource Include="Boss\boss.html" LogicalName="boss.html" />
   </ItemGroup>
 

@@ -6,7 +6,6 @@ namespace DofusTurnFocus.Hub;
 
 /// Guides communautaires : téléchargement depuis l'API publique,
 /// copie locale (lecture hors ligne) et progression par profil (étape courante + cases cochées).
-/// Logique reprise de Ganymède 2024 (licence MIT, © 2024 Massart Benjamin) : GuideManager / SaveManager.
 public sealed class GuideStore
 {
     public const string ApiBase = "https://ganymede-app.com/api/guides";

@@ -212,7 +212,7 @@ const SECTIONS = [["mine","Mes guides"],["gp","Officiels (GP)"],["certified","Ce
 const PAGE = 40;
 
 let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"",
-             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, licence:""};
+             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}};
 
 // ---------- utilitaires ----------
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -626,20 +626,13 @@ function confirmBox(title, text, ok, fn){
     const o=el("button","wood gold",ok); o.onclick=()=>{ close(); fn(); }; row.append(c,o); d.append(row);
   });
 }
-function showLicence(){
-  modal((d,close)=>{
-    d.append(el("h3",null,"Ganymède 2024 — licence MIT"));
-    d.append(el("pre",null,state.licence));
-    const row=el("div","row"); const o=el("button","wood gold","Fermer"); o.onclick=close; row.append(o); d.append(row);
-  });
-}
 
 // ---------- messages du hub ----------
 window.chrome.webview.addEventListener("message", ev=>{
   const m=ev.data;
   switch(m.t){
     case "init":
-      state.prefs=m.prefs; state.licence=m.licence||"";
+      state.prefs=m.prefs;
       drawTabs();
       state.mine=m.mine; openSection(m.mine.length ? "mine" : "gp");
       break;

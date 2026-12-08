@@ -110,7 +110,6 @@ public sealed class GuidesPanel : WebTabPanel
                     ["t"] = "init",
                     ["mine"] = mine,
                     ["prefs"] = new JsonObject { ["travel"] = _prefs.Travel },
-                    ["licence"] = ReadResource("GANYMEDE-LICENSE.txt"),
                 });
                 _ready = true;
                 if (resume > 0) await OpenGuide(resume, 0);
