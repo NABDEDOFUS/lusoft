@@ -5,7 +5,7 @@ même quand un compte tourne sur un autre PC streamé via Moonlight / Vibeshine.
 
 LuSoft change uniquement la fenêtre active. Il n'envoie jamais de touches ni de clics au jeu.
 
-Ce dépôt ne contient que les versions publiées (onglet **Releases**). Le hub et l'agent s'y mettent à jour automatiquement.
+Ce dépôt contient le code source et les versions publiées (onglet **Releases**). Le hub et l'agent s'y mettent à jour automatiquement.
 
 ## Fichiers
 
@@ -24,9 +24,17 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
    Si les deux PC ne sont pas sur le même réseau local (ex. VPN) : clic droit sur l'icône → **IP du hub...**
 3. Lance `LuSoft-Hub.exe` sur le PC principal. Si Windows demande l'accès réseau, autorise les **réseaux privés**.
 4. Onglet **PC distants** : l'agent doit apparaître « Connecté ».
-5. Onglets **Comptes** et **Raccourcis** : choisis l'ordre, le chef de groupe et tes raccourcis.
+5. Onglets **Comptes** et **Options** : choisis l'ordre, le chef de groupe, tes raccourcis et le thème.
 
 Réseau : UDP 47810 (hub) et 47811 (agent).
+
+## Thèmes et barre flottante
+
+Dans **Options → Thème**, choisis l'apparence du hub : **Calm** (clair, par défaut), **Gold** (sombre et doré) ou **Galaxy** (bleu nuit et or).
+Le thème s'applique partout : fenêtre, menu radial, infobulles, onglets Guides et Boss.
+
+Avec la barre flottante, un clic sur un pictogramme ouvre le hub collé à côté de la barre ; re-cliquer sur le même pictogramme le referme.
+La fenêtre se redimensionne par ses bords ou par le point en bas à droite.
 
 ## Connexion Moonlight et lancement de Dofus
 
@@ -51,7 +59,7 @@ Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Wi
 L'onglet **Guides** du hub (icône livre) affiche les guides en français de la communauté Ganymède :
 guides officiels (GP) et certifiés. Télécharge un guide pour le garder sur le PC, puis suis-le étape par étape :
 un clic sur une position [x,y] copie « /travel x,y » (ou « /zaap X Y; /travel x y » quand le guide indique un zaap pour y aller), un clic sur une quête ouvre sa page sur Dofus pour les Noobs, les cases cochées et l'étape en cours sont sauvegardées
-automatiquement. Dans **Raccourcis → Guides**, tu peux choisir des touches pour l'étape précédente,
+automatiquement. Dans **Options → Guides**, tu peux choisir des touches pour l'étape précédente,
 l'étape suivante et copier la position (/travel), utilisables en jeu.
 Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
 
@@ -73,17 +81,16 @@ Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic su
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v0.7 · à jour » / « AGENT v0.7 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.2 · à jour » / « AGENT v1.0.2 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
 
 Icône d'après « Egg » d'[Icons8](https://icons8.com), recolorée.
 
-Guides écrits par la communauté Ganymède ([ganymede-app.com](https://ganymede-app.com)). Le lecteur de l'onglet Guides
-reprend la logique de [Ganymède 2024](https://github.com/GanymedeTeam/GanymedeApp), publiée sous licence MIT
-(© 2024 Massart Benjamin, texte complet de la licence inclus dans le logiciel).
-LuSoft n'est pas affilié à l'équipe Ganymède.
+Guides écrits par la communauté Ganymède ([ganymede-app.com](https://ganymede-app.com)). LuSoft n'est pas affilié à l'équipe Ganymède.
 
 Données de l'onglet Boss : [DofusDB](https://dofusdb.fr). LuSoft n'est pas affilié à DofusDB.
+
+LuSoft n'est affilié ni à DofusDB, ni à l'équipe Ganymède, ni à Ankama.
 
