@@ -307,12 +307,58 @@ public static class Theme
 public class WoodButton : Control
 {
     bool _hover, _down, _highlight;
+    // états animés (0..1) : survol, appui, accent
+    float _hoverT, _downT, _hlT;
+    long _lastTick;
+
+    static readonly System.Windows.Forms.Timer Anim = new() { Interval = 15 };
+    static readonly HashSet<WoodButton> Live = new();
+    static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+    static WoodButton()
+    {
+        Anim.Tick += (_, _) =>
+        {
+            foreach (var b in Live.ToArray()) if (!b.Step()) Live.Remove(b);
+            if (Live.Count == 0) Anim.Stop();
+        };
+    }
+
+    void Kick()
+    {
+        if (!IsHandleCreated || IsDisposed || !Visible) { Snap(); Invalidate(); return; }
+        if (Live.Add(this)) _lastTick = Clock.ElapsedMilliseconds;
+        if (!Anim.Enabled) Anim.Start();
+    }
+    void Snap() { _hoverT = _hover && !_down ? 1 : 0; _downT = _down ? 1 : 0; _hlT = _highlight ? 1 : 0; }
+
+    static float Toward(float v, float target, float dt, float ms) =>
+        v < target ? Math.Min(target, v + dt / ms) : Math.Max(target, v - dt / ms);
+
+    /// Avance l'animation ; renvoie false quand tout est arrivé.
+    bool Step()
+    {
+        if (IsDisposed) return false;
+        long now = Clock.ElapsedMilliseconds;
+        float dt = Math.Clamp(now - _lastTick, 1, 50);
+        _lastTick = now;
+        // appui très rapide, relâchement un peu plus doux
+        _downT = Toward(_downT, _down ? 1 : 0, dt, _down ? 60 : 150);
+        _hoverT = Toward(_hoverT, _hover && !_down ? 1 : 0, dt, 110);
+        _hlT = Toward(_hlT, _highlight ? 1 : 0, dt, 150);
+        Invalidate();
+        return _downT != (_down ? 1 : 0) || _hoverT != (_hover && !_down ? 1 : 0) || _hlT != (_highlight ? 1 : 0);
+    }
+
+    protected override void Dispose(bool disposing) { Live.Remove(this); base.Dispose(disposing); }
+
+    static Color Mix(Color a, Color b, float t) => Color.FromArgb(
+        (int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+    static float Ease(float t) => t * t * (3 - 2 * t);
 
     public WoodButton()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint |
                  ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-        SetStyle(ControlStyles.StandardDoubleClick, false); // deux clics rapides = deux clics (sinon le second était perdu)
         BackColor = Color.Transparent;
         ForeColor = Theme.Text;
         Font = Theme.DisplayFont(11);
@@ -320,52 +366,68 @@ public class WoodButton : Control
         Size = new Size(120, 32);
     }
 
-    public bool Highlight { get => _highlight; set { _highlight = value; Invalidate(); } }
+    public bool Highlight { get => _highlight; set { if (_highlight == value) return; _highlight = value; Kick(); } }
 
-    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { _hover = false; _down = false; Invalidate(); base.OnMouseLeave(e); }
-    protected override void OnMouseDown(MouseEventArgs e) { _down = true; Invalidate(); base.OnMouseDown(e); }
-    protected override void OnMouseUp(MouseEventArgs e) { _down = false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Kick(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = false; _down = false; Kick(); base.OnMouseLeave(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _down = true; Kick(); } base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { _down = false; Kick(); base.OnMouseUp(e); }
     protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
+    protected override void OnVisibleChanged(EventArgs e) { if (!Visible) { _down = false; Snap(); } base.OnVisibleChanged(e); }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        float hv = Ease(_hoverT), dn = Ease(_downT), hl = Ease(_hlT);
         // corps en retrait : la place autour sert à l'ombre en relief (qui ne doit pas être coupée au bord du contrôle)
-        var r = new RectangleF(3.5f, 3, Width - 8f, Height - 8f);
+        var r0 = new RectangleF(3.5f, 3, Width - 8f, Height - 8f);
+        // appui : le bouton s'enfonce (descend d'1 px et rétrécit légèrement), puis revient
+        float shrink = Math.Min(r0.Width, r0.Height) * 0.05f * dn;
+        var r = new RectangleF(r0.X + shrink, r0.Y + shrink + 1.2f * dn, r0.Width - 2 * shrink, r0.Height - 2 * shrink);
         float radius = Width > Height * 1.4f ? r.Height / 2 : Math.Min(12, r.Height / 2);
-        Color fill = _highlight ? Theme.Gold : Theme.Card;
-        if (_hover && !_down) fill = Theme.Light ? (_highlight ? ControlPaint.Dark(fill, 0.06f) : Color.FromArgb(253, 251, 248)) : ControlPaint.Light(fill, _highlight ? 0.08f : 0.18f);
-        if (_down) fill = Theme.Light ? ControlPaint.Dark(fill, 0.06f) : ControlPaint.Dark(fill, 0.1f);
-        if (!_down)
-            Theme.SoftShadow(g, r, radius, 0.42f, _highlight ? (Theme.Light ? Color.FromArgb(86, 105, 91) : Theme.Gold) : null);
+        Color baseFill = Mix(Theme.Card, Theme.Gold, hl);
+        Color hoverFill = Theme.Light
+            ? Mix(Color.FromArgb(253, 251, 248), ControlPaint.Dark(Theme.Gold, 0.06f), hl)
+            : Mix(ControlPaint.Light(Theme.Card, 0.18f), ControlPaint.Light(Theme.Gold, 0.08f), hl);
+        Color downFill = Theme.Light ? ControlPaint.Dark(baseFill, 0.06f) : ControlPaint.Dark(baseFill, 0.1f);
+        Color fill = Mix(Mix(baseFill, hoverFill, hv), downFill, dn);
+        // ombre : quelques paliers seulement (les ombres sont mises en cache par taille/profondeur)
+        float depth = dn < 0.3f ? 0.42f : dn < 0.7f ? 0.22f : 0f;
+        if (depth > 0)
+        {
+            float r0rad = Width > Height * 1.4f ? r0.Height / 2 : Math.Min(12, r0.Height / 2);
+            Color? glow = hl >= 0.5f ? (Theme.Light ? Color.FromArgb(86, 105, 91) : Theme.Gold) : null;
+            Theme.SoftShadow(g, r0, r0rad, depth, glow);
+        }
         using (var path = Theme.Rounded(r, radius))
         {
             using var b = new SolidBrush(fill);
             g.FillPath(b, path);
-            if (!Theme.Light && !_highlight) { using var pen = new Pen(Color.FromArgb(16, 255, 255, 255), 1); g.DrawPath(pen, path); }
+            if (!Theme.Light && hl < 0.99f) { using var pen = new Pen(Color.FromArgb((int)(16 * (1 - hl)), 255, 255, 255), 1); g.DrawPath(pen, path); }
         }
-        var color = _highlight ? Theme.OnAccent : Enabled ? ForeColor : Theme.SubText;
+        // contenu enfoncé avec le corps (TextRenderer ignore les transformations : décalage explicite)
+        float dyf = 1.2f * dn; int dy = (int)MathF.Round(dyf);
+        var color = Mix(Enabled ? ForeColor : Theme.SubText, Theme.OnAccent, hl);
         string text = Text;
         if (Icon is { } icon)
         {
-            float s = Height * 0.5f;
-            Color ic = _highlight ? Theme.OnAccent : IconColor ?? Theme.Gold;
+            float s = Height * 0.5f * (1 - 0.06f * dn);
+            Color ic = Mix(IconColor ?? Theme.Gold, Theme.OnAccent, hl);
             if (text.Length == 0)
             {
-                Pictos.Draw(g, icon, new RectangleF((Width - s) / 2, (Height - s) / 2, s, s), ic);
+                Pictos.Draw(g, icon, new RectangleF((Width - s) / 2, (Height - s) / 2 + dyf, s, s), ic);
                 return;
             }
             var ts = TextRenderer.MeasureText(g, text, Font, Size.Empty, TextFormatFlags.NoPadding);
             float total = s + 7 + ts.Width;
             float x0 = Math.Max(8, (Width - total) / 2);
-            Pictos.Draw(g, icon, new RectangleF(x0, (Height - s) / 2, s, s), ic);
-            TextRenderer.DrawText(g, text, Font, new Rectangle((int)(x0 + s + 7), 0, Width - (int)(x0 + s + 7) - 6, Height), color,
+            Pictos.Draw(g, icon, new RectangleF(x0, (Height - s) / 2 + dyf, s, s), ic);
+            TextRenderer.DrawText(g, text, Font, new Rectangle((int)(x0 + s + 7), dy, Width - (int)(x0 + s + 7) - 6, Height), color,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             return;
         }
-        TextRenderer.DrawText(g, text, Font, new Rectangle(0, 0, Width, Height), color,
+        TextRenderer.DrawText(g, text, Font, new Rectangle(0, dy, Width, Height), color,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
     }
     public Picto? Icon { get; set; }
@@ -472,7 +534,7 @@ public class FoldHeader : Control
     }
 }
 
-public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore, Pencil }
+public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore, Pencil, Route }
 
 /// Pictogrammes dessinés à la main.
 public static class Pictos
@@ -551,6 +613,14 @@ public static class Pictos
             case Picto.Up: L(6, 14.5f, 12, 8.5f, 18, 14.5f); break;
             case Picto.Down: L(6, 9.5f, 12, 15.5f, 18, 9.5f); break;
             case Picto.Cross: L(6.5f, 6.5f, 17.5f, 17.5f); L(17.5f, 6.5f, 6.5f, 17.5f); break;
+            case Picto.Route: // chemin sinueux qui mène à un drapeau
+            {
+                Dot(4.5f, 19.5f, 4);
+                g.DrawBezier(pen, P(4.5f, 19.5f), P(17, 20.5f), P(4, 12.5f), P(16, 13));
+                L(16, 14, 16, 2.5f);
+                using (var flag = new GraphicsPath()) { flag.AddPolygon(new[] { P(16, 3), P(21.5f, 5.5f), P(16, 8) }); g.FillPath(fill, flag); g.DrawPath(pen, flag); }
+            }
+                break;
             case Picto.Pencil: L(15, 5, 19, 9, 9, 19, 5, 19, 5, 15, 15, 5); L(12.5f, 7.5f, 16.5f, 11.5f); break;
             case Picto.Menu: L(5, 7, 19, 7); L(5, 12, 19, 12); L(5, 17, 19, 17); break;
             case Picto.Minimize: L(6.5f, 12, 17.5f, 12); break;

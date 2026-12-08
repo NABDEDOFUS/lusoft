@@ -15,7 +15,6 @@ public sealed class AccountCard : Control
     public AccountCard(Account acc, int index, bool leader, bool first, bool last)
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        SetStyle(ControlStyles.StandardDoubleClick, false); // flèches cliquées vite : chaque clic déplace
         _acc = acc; _index = index; _leader = leader; _first = first; _last = last;
         Height = 66;
         Margin = new Padding(0, 0, 0, 8);
@@ -148,7 +147,6 @@ public sealed class CharList : Control
     public CharList()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        SetStyle(ControlStyles.StandardDoubleClick, false);
         BackColor = Theme.Bg;
         Margin = new Padding(0, 0, 0, 10);
     }
@@ -182,7 +180,7 @@ public sealed class CharList : Control
     protected override void OnMouseLeave(EventArgs e) { _hover = -1; _hoverCross = _hoverPen = false; Invalidate(); base.OnMouseLeave(e); }
 
     // La ligne visée est recalculée au clic (la liste est redessinée après chaque clic : sans ça, un second clic
-    // sans bouger la souris ne faisait rien) ; double-clic désactivé : chaque clic compte, même rapprochés.
+    // sans bouger la souris ne faisait rien). Double-clic Windows gardé : un rebond de souris ne compte pas deux fois.
     protected override void OnMouseClick(MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;

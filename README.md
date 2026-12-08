@@ -31,14 +31,14 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 En haut de l'onglet **Comptes**, le bandeau **Profil** gère les profils : le bouton du profil ouvre la liste des profils (clic pour activer, crayon pour renommer, croix pour supprimer), « Nouveau » en crée un.
 Le bouton **Persos** déplie la liste des persos déjà vus : coche ceux rattachés au profil. Seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
 La croix à droite d'un perso hors ligne l'oublie (il revient s'il se reconnecte).
-Le profil actif est partagé avec les onglets Guides (progression) et Boss (succès).
+Le profil actif est partagé avec les onglets Guides (progression), Route (étapes cochées) et Boss (succès).
 
 Réseau : UDP 47810 (hub) et 47811 (agent).
 
 ## Thèmes et barre flottante
 
 Dans **Options → Thème**, choisis l'apparence du hub : **Calm** (clair, par défaut), **Gold** (sombre et doré) ou **Galaxy** (bleu nuit et or).
-Le thème s'applique partout : fenêtre, menu radial, infobulles, onglets Guides et Boss.
+Le thème s'applique partout : fenêtre, menu radial, infobulles, onglets Guides, Route et Boss.
 
 Avec la barre flottante, un clic sur un pictogramme ouvre le hub collé à côté de la barre ; re-cliquer sur le même pictogramme le referme.
 La fenêtre se redimensionne par ses bords ou par le point en bas à droite.
@@ -75,6 +75,13 @@ Les guides terminés sont rangés dans une section repliable « Guides terminés
 Les guides officiels (GP) sont préchargés en arrière-plan à chaque ouverture du hub : ils s'ouvrent tout de suite, même hors ligne, et n'arrivent dans « Mes guides » qu'une fois ouverts.
 Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
 
+## Onglet Route
+
+L'onglet **Route** (icône chemin et drapeau, entre Guides et Boss) contient une route de progression vers le Dofus Sylvestre, intégrée au hub : 58 étapes à suivre dans l'ordre, sans connexion.
+Chaque étape indique sa catégorie, ses consignes, ses quêtes (à cocher une à une, un clic sur le nom ouvre la quête sur Dofus pour les Noobs), ses succès et ses donjons.
+Le bouton doré d'une étape ouvre le **guide GP concerné** dans l'onglet Guides, à l'endroit où en est le profil.
+En haut : la progression, la prochaine étape (« Aller à l'étape »), la recherche et les filtres par catégorie ou par état. Chaque profil garde ses propres étapes cochées.
+
 ## Onglet Boss
 
 L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
@@ -93,7 +100,7 @@ Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic su
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.10 · à jour » / « AGENT v1.0.10 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.11 · à jour » / « AGENT v1.0.11 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits

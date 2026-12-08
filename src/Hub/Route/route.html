@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Route</title>
+<style>
+:root,html.t-calm{
+  --bg:#EFE9E1; --card:#F8F4EE; --hover:#E9E2D8; --bdark:#D6CCBF; --border:#E0D8CC; --blight:#C9BDAF;
+  --gold:#687F6E; --golddark:#8C9C90; --lime:#7E857F; --text:#2F3A33; --sub:#7E847F; --green:#5E9563; --red:#C0604C;
+  --input:#FBF9F5; --head:#F4EFE8; --onacc:#fff; --shadow:rgba(165,148,126,.30); --accsh:rgba(86,105,91,.35);
+  --quest:#A0527F; --object:#9C6B2E; --monster:#B04848; --dungeon:#3E8A5A; --link:#4D6B9A; --glossary:#6E5A9E; --info:#3F74A0;
+  --pos:#56695B; --posbg:#E3EBE3; --posbd:#A7B8A7; --posbgh:#D9E1D9; --cpos:#56695B; --cposh:#3F5245; --zp:#3F74A0; --zph:#2C5C85;
+  --donebd:#B9CDB9; --donebg:#EEF3EC; --donebgh:#E3EBE3; --h2:#9C7B5B; --tagbg:#EDE6DC; --tagfg:#6E5E45; --hot:#B5523F; --hotbd:#E2B5AA;
+  --muted:#9A958E; --line:#E2DBD1; --warn:#9C7B5B; --sel:#E3EBE3; --toast:#E7EEE7; --toastfg:#56695B; --modal:rgba(60,55,48,.35);
+  --tip:#FBF9F5; --prog:linear-gradient(90deg,#A7B8A7,#687F6E);
+  --sh:6px 6px 16px rgba(165,148,126,.28),-6px -6px 14px rgba(255,255,255,.85); --shs:3px 3px 8px rgba(165,148,126,.30),-3px -3px 7px rgba(255,255,255,.9);
+  --shin:inset 3px 3px 7px rgba(165,148,126,.28),inset -3px -3px 7px rgba(255,255,255,.9); --accglow:4px 4px 12px rgba(86,105,91,.35);
+}
+html.t-gold{
+  --bg:#19171B; --card:#252628; --hover:#2E2F33; --bdark:#0F0E10; --border:#3A3B40; --blight:#55565C;
+  --gold:#D29F22; --golddark:#9C7A26; --lime:#B8923A; --text:#EEE6D3; --sub:#958E83; --green:#8FBF6A; --red:#D9566E;
+  --input:#1D1D20; --head:#1D1C20; --onacc:#19171B; --shadow:rgba(0,0,0,.45); --accsh:rgba(210,159,34,.28);
+  --quest:#f0a8dd; --object:#f7cd9c; --monster:#e38485; --dungeon:#7ede9d; --link:#cfdcfa; --glossary:#c7bce6; --info:#87cefa;
+  --pos:#E2B445; --posbg:rgba(210,159,34,.12); --posbd:rgba(210,159,34,.4); --posbgh:rgba(210,159,34,.2); --cpos:#F3D58A; --cposh:#FFE7A8; --zp:#9fd8ff; --zph:#c8e9ff;
+  --donebd:#3f5a2c; --donebg:#1f261b; --donebgh:#263020; --h2:#E2B445; --tagbg:rgba(93,0,24,.45); --tagfg:#EEE6D3; --hot:#de7389; --hotbd:#5d0018;
+  --muted:#6f6a63; --line:#2e2f34; --warn:#c9a46a; --sel:rgba(210,159,34,.12); --toast:rgba(29,28,32,.96); --toastfg:#E2B445; --modal:rgba(0,0,0,.6);
+  --tip:#252628; --prog:linear-gradient(90deg,#5d0018,#d29f22);
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(255,255,255,.035); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(255,255,255,.03);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.6),inset -2px -2px 6px rgba(255,255,255,.04); --accglow:0 4px 14px rgba(210,159,34,.28);
+}
+html.t-galaxy{
+  --bg:#0A1026; --card:#142B52; --hover:#1B3766; --bdark:#070B1C; --border:#254A7A; --blight:#5D7EA8;
+  --gold:#D4B06A; --golddark:#A88A4E; --lime:#7F9BC2; --text:#F8F6EE; --sub:#9FB0C8; --green:#8FCB9B; --red:#E07A7A;
+  --input:#101C3C; --head:#0D1530; --onacc:#0A1026; --shadow:rgba(0,0,0,.5); --accsh:rgba(212,176,106,.3);
+  --quest:#E9B8E0; --object:#F0D79A; --monster:#F0A0A0; --dungeon:#8FDDB0; --link:#C7D2E0; --glossary:#B9C3F0; --info:#9CC3F0;
+  --pos:#F0D79A; --posbg:rgba(212,176,106,.12); --posbd:rgba(212,176,106,.4); --posbgh:rgba(212,176,106,.2); --cpos:#F0D79A; --cposh:#FFF0C4; --zp:#9CC3F0; --zph:#C8DEFA;
+  --donebd:#2E5A4A; --donebg:#10283A; --donebgh:#153246; --h2:#F0D79A; --tagbg:rgba(37,74,122,.6); --tagfg:#F8F6EE; --hot:#E9A0A0; --hotbd:#6A2A3A;
+  --muted:#6B7C98; --line:#1E3560; --warn:#F0D79A; --sel:rgba(212,176,106,.12); --toast:rgba(20,43,82,.97); --toastfg:#F0D79A; --modal:rgba(0,0,0,.6);
+  --tip:#142B52; --prog:linear-gradient(90deg,#254A7A,#D4B06A);
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(93,126,168,.08); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(93,126,168,.07);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.55),inset -2px -2px 6px rgba(93,126,168,.08); --accglow:0 4px 14px rgba(212,176,106,.3);
+  --e0:#C7D2E0; --e1:#D9A46A; --e2:#F07A5A; --e3:#7FB8F0; --e4:#8FDB7A; --heal:#9EE08A; --ap:#F0D79A; --push:#C7D2E0;
+}
+:root{ --display:"Segoe UI Semibold","Segoe UI",sans-serif;  --fs:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",sans-serif;overflow:hidden;user-select:none}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;border:2px solid var(--bg)}::-webkit-scrollbar-thumb:hover{background:var(--blight)}
+button{font:inherit;color:inherit}
+button:focus,button:focus-visible,input:focus-visible,select:focus-visible{outline:none}
+.hidden{display:none!important}
+.app{display:flex;flex-direction:column;height:100%}
+svg.i{width:1.1em;height:1.1em;vertical-align:-.2em;display:inline-block;flex:none}
+
+/* bandeau : progression + filtres */
+.head{padding:12px 16px 10px;background:var(--head);border-bottom:1px solid var(--border)}
+.top{display:flex;align-items:center;gap:12px}
+.ring{flex:none;width:46px;height:46px}
+.sum{flex:1;min-width:0}
+.sum .n{color:var(--sub);font-size:12.5px}
+.sum .nx{font-family:var(--display);font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filters{display:flex;gap:8px;margin-top:10px}
+.filters input{flex:1;min-width:0}
+input,select{background:var(--card);color:var(--text);border:0;border-radius:10px;padding:6px 10px;font:13px "Segoe UI",sans-serif;outline:none;box-shadow:var(--shin)}
+input:focus,select:focus{box-shadow:var(--shin),0 0 0 2px var(--posbd)}
+select{max-width:190px}
+.wood{background:var(--card);border:0;box-shadow:var(--shs);color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer;
+  font-weight:600;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:transform .08s,box-shadow .08s,background .12s}
+.wood:hover{background:var(--hover)}
+.wood:active{box-shadow:var(--shin);transform:translateY(1px) scale(.97)}
+.wood.gold{background:var(--gold);color:var(--onacc);box-shadow:var(--accglow)}
+.wood.gold:hover{filter:brightness(.94)}
+.wood.icon{width:32px;height:32px;padding:0;justify-content:center;border-radius:12px}
+
+/* étapes */
+.list{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 16px 20px}
+.st{position:relative;background:var(--card);border-radius:18px;box-shadow:var(--sh);margin-bottom:12px;transition:background .12s}
+.st.chain{margin-top:-4px}
+.st.chain::before{content:"";position:absolute;left:31px;top:-12px;height:12px;width:2px;background:var(--blight)}
+.sh{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;border-radius:18px}
+.sh:hover{background:var(--hover)}
+.ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--blight);background:var(--input);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--onacc);transition:transform .1s,background .12s,border-color .12s}
+.ck:hover{border-color:var(--gold)}
+.ck:active{transform:scale(.88)}
+.ck svg{width:15px;height:15px;opacity:0;transition:opacity .12s}
+.on>.ck,.ck.on{background:var(--green);border-color:var(--green)}
+.on>.ck svg,.ck.on svg{opacity:1}
+.num{flex:none;font-family:var(--display);font-size:16px;color:var(--gold);min-width:20px;text-align:center}
+.ti{flex:1;min-width:0}
+.ti .t{font-family:var(--display);font-size:15.5px;color:var(--text)}
+.tags{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:2px;font-size:12px;color:var(--sub);align-items:center}
+.tag{display:inline-flex;align-items:center;gap:4px}
+.badge{border-radius:999px;padding:1px 9px;font-weight:700;font-size:11.5px}
+.badge.next{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold)}
+.badge.help{background:color-mix(in srgb,var(--hot) 18%,transparent);color:var(--hot)}
+.chev{flex:none;color:var(--sub);transition:transform .15s}
+.st.open .chev{transform:rotate(180deg)}
+.st.done{background:var(--donebg)}
+.st.done .t{opacity:.6;text-decoration:line-through;text-decoration-color:var(--sub)}
+.st.next{box-shadow:var(--sh),0 0 0 2px var(--posbd)}
+.sb{padding:0 18px 14px 18px;user-select:text}
+.sb p{margin:0 0 6px}
+.c-red{color:var(--red);font-weight:600}.c-orange{color:var(--warn);font-weight:600}
+.gps{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.box{border-radius:14px;padding:8px 12px;margin:8px 0;background:var(--input);box-shadow:var(--shin);white-space:pre-line}
+.box.help{background:color-mix(in srgb,var(--hot) 9%,var(--card));box-shadow:none;border-left:3px solid var(--hot)}
+.blk{margin-top:12px}
+.blk h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);display:flex;align-items:center;gap:6px}
+.blk .lb{font-size:12px;color:var(--gold);font-weight:700;margin:6px 0 2px}
+.ql{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 14px}
+.q{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 0}
+.q .ck{width:20px;height:20px}
+.q .ck svg{width:12px;height:12px}
+.q .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q.on .nm{opacity:.5;text-decoration:line-through}
+.lnk{color:var(--quest);cursor:pointer;font-weight:600}.lnk:hover{text-decoration:underline}
+.ql .lab{grid-column:1/-1;color:var(--gold);font-weight:700;font-size:12.5px;margin-top:4px}
+.ql .sp{grid-column:1/-1;height:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px;padding:2px 10px;background:var(--input);box-shadow:var(--shs);font-size:12.5px;font-weight:600}
+.chip.dj{color:var(--dungeon)}.chip.su{color:var(--glossary)}
+.chip.lnk{color:var(--glossary)}
+.empty{color:var(--sub);text-align:center;padding:40px 20px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--toast);color:var(--toastfg);box-shadow:var(--sh);
+  font-family:var(--display);font-size:15px;padding:7px 16px;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="top">
+      <svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--bdark)" stroke-width="5"/>
+        <circle id="ringv" cx="23" cy="23" r="19" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 23 23)" stroke-dasharray="0 120"/>
+        <text id="pct" x="23" y="27" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">0%</text></svg>
+      <div class="sum"><div class="n" id="count"></div><div class="nx" id="nextT"></div></div>
+      <button class="wood gold" id="goNext">Aller à l'étape</button>
+    </div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Rechercher : quête, donjon, succès…">
+      <select id="cat"></select>
+      <select id="status"><option value="">Toutes les étapes</option><option value="todo">À faire</option><option value="done">Terminées</option></select>
+      <button class="wood icon" id="fold" title="Tout déplier ou replier"></button>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const send = m => window.chrome.webview.postMessage(m);
+const SVG = {
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', down:'<path d="M6 9l6 6 6-6"/>', tag:'<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8" r="1.2"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', help:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.9.2 5.5 2.6 5.5 5.8"/>',
+  book:'<path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/>', door:'<path d="M5 21V4h11v17M3 21h18M13 12h.01"/>', star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  expand:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>', collapse:'<path d="M7 4l5 5 5-5M7 20l5-5 5 5"/>', note:'<path d="M4 5h16v11H9l-5 4z"/>'
+};
+const ico = k => { const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("class","i");
+  s.setAttribute("fill","none"); s.setAttribute("stroke","currentColor"); s.setAttribute("stroke-width","2.2"); s.setAttribute("stroke-linecap","round"); s.setAttribute("stroke-linejoin","round");
+  s.innerHTML=SVG[k]; return s; };
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+let toastTimer=0;
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>e.classList.remove("show"),1600); }
+window.setTheme = name => { document.documentElement.className = "t-" + name; };
+
+let steps = [], done = new Set(), quests = new Set(), open = new Set();
+const norm = s => (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const plain = p => typeof p === "string" ? p : (p||[]).map(r => r.t).join("");
+const isQuest = q => q.t.trim() && !q.label && !(!q.u && q.t.trim().endsWith(":"));
+
+function prepare(list){
+  steps = list;
+  steps.forEach((s,i) => {
+    s.n = i + 1;
+    s.keys = []; s.quetes.forEach((q,j) => { if(isQuest(q)){ q.key = s.id + ":" + j; s.keys.push(q.key); } });
+    s.hay = norm([s.title, s.cat, s.body.map(plain).join(" "), plain(s.aide), plain(s.remark),
+      s.donjons.map(g => (g.label||"") + " " + g.items.join(" ")).join(" "), s.succes.map(x=>x.t).join(" "), s.quetes.map(x=>x.t).join(" "),
+      s.gp.map(g=>g.name).join(" ")].join(" "));
+  });
+  const cats = [...new Set(steps.map(s => s.cat))];
+  const sel = $("cat"); sel.textContent = ""; sel.append(new Option("Toutes les catégories", ""));
+  cats.forEach(c => sel.append(new Option(c, c)));
+}
+
+function rich(p, into){
+  if(typeof p === "string"){ into.append(p); return into; }
+  for(const r of p){ let n = document.createTextNode(r.t);
+    if(r.i){ const e=el("em"); e.append(n); n=e; }
+    if(r.u){ const e=el("u"); e.append(n); n=e; }
+    if(r.c){ const e=el("span","c-"+r.c); e.append(n); n=e; }
+    into.append(n); }
+  return into;
+}
+
+const nextStep = () => steps.find(s => !done.has(s.id));
+
+function drawHead(){
+  const n = steps.filter(s => done.has(s.id)).length, pct = steps.length ? Math.round(n * 100 / steps.length) : 0;
+  $("count").textContent = n + " / " + steps.length + " étapes terminées";
+  $("pct").textContent = pct + "%";
+  $("ringv").setAttribute("stroke-dasharray", (119.4 * pct / 100) + " 120");
+  const nx = nextStep();
+  $("nextT").textContent = nx ? "Étape " + nx.n + " · " + nx.title : "Route terminée 🎉";
+  $("goNext").classList.toggle("hidden", !nx);
+  $("fold").textContent = ""; $("fold").append(ico(open.size ? "collapse" : "expand"));
+}
+
+function visible(){
+  const f = norm($("q").value.trim()), c = $("cat").value, st = $("status").value;
+  return steps.filter(s => (!c || s.cat === c) && (!f || s.hay.includes(f)) && (!st || (st === "done") === done.has(s.id)));
+}
+
+function draw(){
+  drawHead();
+  const list = $("list"), top = list.scrollTop; list.textContent = "";
+  const vis = visible(), nx = nextStep();
+  if(!vis.length){ list.append(el("div","empty","Aucune étape ne correspond à la recherche.")); return; }
+  const filtered = !!($("q").value.trim() || $("cat").value || $("status").value);
+  vis.forEach((s, i) => list.append(card(s, s === nx, !filtered && s.chain && i > 0)));
+  list.scrollTop = top;
+}
+
+function check(on, cls){ const b = el("button", "ck" + (on ? " on" : "")); b.append(ico("check")); if(cls) b.classList.add(cls); return b; }
+
+function card(s, isNext, chain){
+  const d = done.has(s.id), o = open.has(s.id);
+  const c = el("div", "st" + (d ? " done" : "") + (isNext ? " next" : "") + (o ? " open" : "") + (chain ? " chain" : "")); c.id = "s" + s.id;
+  const h = el("div","sh");
+  const ck = check(d); ck.title = d ? "Étape terminée (clic : la remettre à faire)" : "Marquer l'étape comme terminée";
+  ck.onclick = e => { e.stopPropagation(); setStep(s, !done.has(s.id)); };
+  const ti = el("div","ti"); ti.append(el("div","t", s.title));
+  const tags = el("div","tags");
+  const cat = el("span","tag"); cat.append(ico("tag"), s.cat); tags.append(cat);
+  if(s.keys.length){ const q = el("span","tag"); const k = s.keys.filter(x => quests.has(x)).length; q.append(ico("list"), k + "/" + s.keys.length + (s.keys.length > 1 ? " quêtes" : " quête")); tags.append(q); }
+  if(isNext){ const b = el("span","badge next"); b.append(ico("flag"), " Prochaine étape"); tags.append(b); }
+  if(plain(s.aide).trim()){ const b = el("span","badge help"); b.append(ico("help"), " Aide nécessaire"); tags.append(b); }
+  ti.append(tags);
+  const chev = el("span","chev"); chev.append(ico("down"));
+  h.append(ck, el("span","num", s.n), ti, chev);
+  h.onclick = () => { if(open.has(s.id)) open.delete(s.id); else open.add(s.id); draw(); };
+  c.append(h);
+  if(o) c.append(body(s));
+  return c;
+}
+
+function body(s){
+  const b = el("div","sb");
+  if(s.gp.length){
+    const g = el("div","gps");
+    for(const x of s.gp){ const btn = el("button","wood gold"); btn.append(ico("book"), x.name); btn.title = "Ouvrir ce guide dans l'onglet Guides";
+      btn.onclick = () => { send({t:"gp", id:x.id}); toast("Ouverture de " + x.name); }; g.append(btn); }
+    b.append(g);
+  }
+  for(const p of s.body) b.append(rich(p, el("p")));
+  if(plain(s.aide).trim()){ const x = el("div","box help"); rich(s.aide, x); b.append(x); }
+  if(plain(s.remark).trim()){ const x = el("div","box"); rich(s.remark, x); b.append(x); }
+  if(s.quetes.length){
+    const blk = el("div","blk"); const h = el("h4"); h.append(ico("list"), "Quêtes"); blk.append(h);
+    const ul = el("ul","ql");
+    for(const q of s.quetes){
+      if(!q.t.trim()){ ul.append(el("li","sp")); continue; }
+      if(!q.key){ ul.append(el("li","lab", q.t.trim().replace(/\s*:$/,""))); continue; }
+      const on = quests.has(q.key);
+      const li = el("li","q" + (on ? " on" : ""));
+      const ck = check(on); ck.onclick = () => setQuest(s, q.key, !quests.has(q.key));
+      const nm = el("span","nm" + (q.u ? " lnk" : ""), q.t); nm.title = q.t + (q.u ? "\nClic : ouvrir la fiche de la quête" : "");
+      if(q.u) nm.onclick = () => send({t:"url", url:q.u});
+      li.append(ck, nm); ul.append(li);
+    }
+    blk.append(ul); b.append(blk);
+  }
+  if(s.succes.length){
+    const blk = el("div","blk"); const h = el("h4"); h.append(ico("star"), "Succès"); blk.append(h);
+    const ch = el("div","chips");
+    for(const x of s.succes){ const e = el("span","chip su" + (x.u ? " lnk" : ""), x.t); if(x.u){ e.title = "Clic : ouvrir la fiche"; e.onclick = () => send({t:"url", url:x.u}); } ch.append(e); }
+    blk.append(ch); b.append(blk);
+  }
+  const nDj = s.donjons.reduce((n,g) => n + g.items.length, 0);
+  if(nDj){
+    const blk = el("div","blk"); const h = el("h4"); h.append(ico("door"), "Donjons"); blk.append(h);
+    for(const g of s.donjons){
+      if(g.label) blk.append(el("div","lb", g.label));
+      const ch = el("div","chips"); g.items.forEach(t => ch.append(el("span","chip dj", t))); blk.append(ch);
+    }
+    b.append(blk);
+  }
+  return b;
+}
+
+function setStep(s, on){
+  if(on) done.add(s.id); else done.delete(s.id);
+  // étape cochée : toutes ses quêtes aussi (et l'inverse)
+  for(const k of s.keys){ if(on) quests.add(k); else quests.delete(k); }
+  if(on) open.delete(s.id);
+  send({t:"step", id:s.id, on, keys:s.keys});
+  draw();
+}
+function setQuest(s, key, on){
+  if(on) quests.add(key); else quests.delete(key);
+  send({t:"quest", key, on});
+  draw();
+}
+
+$("goNext").onclick = () => {
+  const nx = nextStep(); if(!nx) return;
+  $("q").value = ""; $("cat").value = ""; $("status").value = "";
+  open.add(nx.id); draw();
+  $("s" + nx.id)?.scrollIntoView({block:"start", behavior:"smooth"});
+};
+$("fold").onclick = () => { if(open.size) open.clear(); else visible().forEach(s => open.add(s.id)); draw(); };
+$("q").oninput = draw; $("cat").onchange = draw; $("status").onchange = draw;
+
+window.chrome.webview.addEventListener("message", ev => {
+  const m = ev.data;
+  switch(m.t){
+    case "init": prepare(m.route.steps); // fallthrough
+    case "done":
+      done = new Set(m.done || []); quests = new Set(m.quests || []);
+      open = new Set(); const nx = nextStep(); if(nx) open.add(nx.id);
+      draw(); break;
+  }
+});
+send({t:"ready"});
+</script>
+</body>
+</html>

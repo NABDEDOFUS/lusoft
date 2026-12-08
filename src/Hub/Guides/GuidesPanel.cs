@@ -51,6 +51,17 @@ public sealed class GuidesPanel : WebTabPanel
         if (_ready) Post(new JsonObject { ["t"] = "activated" });
     }
 
+    int _pendingOpen; // guide demandé (onglet Route) avant que la page soit prête
+
+    /// Ouvre un guide (téléchargé si besoin) à l'étape où le profil en est, depuis un autre onglet.
+    public void OpenFromElsewhere(int id)
+    {
+        if (id <= 0) return;
+        if (_ready) { _ = OpenGuide(id, 0); return; }
+        _pendingOpen = id;
+        _ = EnsureStartedAsync();
+    }
+
     /// Raccourci clavier global : « next », « prev » ou « travel ». Si l'onglet n'a jamais été ouvert,
     /// la page est préparée et le dernier guide lu est rouvert avant d'appliquer la commande.
     public void Command(string cmd)
@@ -222,7 +233,8 @@ public sealed class GuidesPanel : WebTabPanel
                     ["profile"] = p,
                 });
                 _ready = true;
-                if (resume > 0) await OpenGuide(resume, 0);
+                if (_pendingOpen > 0) { int id = _pendingOpen; _pendingOpen = 0; await OpenGuide(id, 0); }
+                else if (resume > 0) await OpenGuide(resume, 0);
                 if (_pending != null) { Post(new JsonObject { ["t"] = "cmd", ["cmd"] = _pending }); _pending = null; }
                 break;
             }

@@ -1,4 +1,4 @@
-namespace DofusTurnFocus.Hub;
+﻿namespace DofusTurnFocus.Hub;
 
 public sealed class MainForm : Form
 {
@@ -15,6 +15,7 @@ public sealed class MainForm : Form
     readonly SideBar _side = new();
     GuidesPanel _guides = null!;
     BossPanel _boss = null!;
+    RoutePanel _route = null!;
     readonly List<Panel> _pages = new();
     readonly List<FoldHeader> _folds = new();
     readonly FlowLayoutPanel _accountList = NewStack();
@@ -290,6 +291,7 @@ public sealed class MainForm : Form
         _side.Add(Picto.Gear, "Options");
         _side.Add(Picto.Monitor, "PC distants");
         _side.Add(Picto.Book, "Guides");
+        _side.Add(Picto.Route, "Route");
         _side.Add(Picto.Skull, "Boss");
         _nav.SetTitle(Picto.Accounts, "Comptes");
         UpdateVersionLines();
@@ -307,11 +309,12 @@ public sealed class MainForm : Form
             if (_charOpen || _profOpen) { _charOpen = _profOpen = false; DisarmDelete(); ShowLists(); }
             for (int p = 0; p < _pages.Count; p++) _pages[p].Visible = p == i;
             _nav.SetTitle(_side.Items[i].Icon, _side.Items[i].Label);
-            // Onglets Guides et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
+            // Onglets Guides, Route et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
             host.Padding = i >= 3 ? Padding.Empty : new Padding(14, 12, 14, 12);
-            _nav.Tools = i == 3 ? _guides.Toolbar : i == 4 ? _boss.Toolbar : null;
+            _nav.Tools = i == 3 ? _guides.Toolbar : i == 5 ? _boss.Toolbar : null;
             if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); } // page préparée à la première ouverture, liste rechargée ensuite
-            if (i == 4) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
+            if (i == 4) { _ = _route.EnsureStartedAsync(); _route.Activated(); }
+            if (i == 5) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
             SyncFloatBar();
         };
 
@@ -430,6 +433,12 @@ public sealed class MainForm : Form
         _guides = new GuidesPanel(_cfg, _log);
         pGuides.Controls.Add(_guides);
 
+        // ===== Route (route de progression intégrée ; chaque étape ouvre son guide GP) =====
+        var pRoute = NewPage();
+        _route = new RoutePanel(_cfg, _log);
+        pRoute.Controls.Add(_route);
+        _route.OpenGuide += id => { _side.Selected = 3; _guides.OpenFromElsewhere(id); };
+
         // ===== Boss (fiches de combat, données publiques) =====
         var pBoss = NewPage();
         _boss = new BossPanel(_cfg, _log);
@@ -494,7 +503,7 @@ public sealed class MainForm : Form
 
         _profPick.Click += (_, _) => ToggleList(_profList);
         _charsPick.Click += (_, _) => ToggleList(_charList);
-        _profList.Toggled += (name, _) => { DisarmDelete(); if (name != _guides.ActiveProfile) { _guides.UseProfile(name); OnProfileSwitched(null); } _profOpen = false; ShowLists(); }; // profil choisi : liste refermée
+        _profList.Toggled += (name, _) => { DisarmDelete(); if (name != _guides.ActiveProfile) { _guides.UseProfile(name); OnProfileSwitched(null); } }; // la liste reste ouverte : rien ne bouge sous la souris après le choix
         _profList.Removed += DeleteProfile;
         _profList.Rename += name => { DisarmDelete(); SetNaming(true, name); };
         _charList.Toggled += (name, on) => SetProfileChar(_guides.ActiveProfile, name, on);
@@ -556,6 +565,7 @@ public sealed class MainForm : Form
         if (to != from && _cfg.ProfileChars.Remove(from, out var chars)) { _cfg.ProfileChars[to] = chars; _cfg.Save(); }
         SetNaming(false);
         _boss.ProfileRenamed(from, to);
+        _route.ProfileRenamed(from, to);
         UpdateProfileCard();
     }
 
@@ -591,8 +601,10 @@ public sealed class MainForm : Form
         {
             if (_cfg.ProfileChars.Remove(deleted)) _cfg.Save();
             _boss.ProfileDeleted(deleted);
+            _route.ProfileDeleted(deleted);
         }
         else _boss.ProfileChanged();
+        _route.ProfileChanged();
         UpdateProfileCard();
         _accountSig = null;
         RefreshView();
