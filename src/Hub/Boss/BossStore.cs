@@ -261,10 +261,41 @@ public sealed class BossStore
         Write(DonePath(profile), JsonSerializer.Serialize(done.OrderBy(i => i)));
     }
 
+    // ---------- Fiches détaillées gardées sur le disque (consultables hors ligne) ----------
+
+    static readonly TimeSpan DetailAge = TimeSpan.FromDays(14);
+    string DetailPath(string kind, string key) => Path.Combine(_dir, "fiches", kind + "-" + key + ".json");
+    public bool HasDetail(string kind, string key) => File.Exists(DetailPath(kind, key));
+
+    /// Partie de fiche : lue sur le disque si elle a moins de 14 jours, sinon redemandée au site puis gardée.
+    /// Sans connexion, la dernière version gardée sert, quel que soit son âge.
+    async Task<string> Detail(string kind, string key, Func<Task<string>> fetch)
+    {
+        string path = DetailPath(kind, key);
+        string? disk = null; DateTime at = default;
+        try { if (File.Exists(path)) { disk = File.ReadAllText(path); at = File.GetLastWriteTimeUtc(path); } } catch { }
+        if (disk != null && DateTime.UtcNow - at < DetailAge) return disk;
+        try
+        {
+            string json = await fetch();
+            Directory.CreateDirectory(Path.Combine(_dir, "fiches"));
+            Write(path, json);
+            return json;
+        }
+        catch when (disk != null) { return disk; }
+    }
+
+    static string Key(string name) => Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(name.Trim().ToLowerInvariant())))[..16].ToLowerInvariant();
+
     /// Sorts d'un boss : nom, icône et, pour chaque niveau, coût, portée, relance et effets principaux.
     public async Task<string> SpellsJsonAsync(int bossId, int[] ids)
     {
         if (_spells.TryGetValue(bossId, out var cached)) return cached;
+        return _spells[bossId] = await Detail("sorts", bossId.ToString(), () => FetchSpellsAsync(ids));
+    }
+
+    async Task<string> FetchSpellsAsync(int[] ids)
+    {
         ids = ids.Where(i => i > 0).Distinct().Take(30).ToArray();
         var result = new JsonArray();
         if (ids.Length == 0) return "[]";
@@ -313,7 +344,7 @@ public sealed class BossStore
             string desc = System.Text.RegularExpressions.Regex.Replace(GuideStore.Str(sp["description"]?["fr"]), "<[^>]*>", "").Trim();
             result.Add(new JsonObject { ["id"] = sid, ["name"] = GuideStore.Str(sp["name"]?["fr"]), ["desc"] = desc, ["img"] = SpellImg(sp), ["levels"] = lv });
         }
-        return _spells[bossId] = result.ToJsonString();
+        return result.ToJsonString();
     }
 
     /// Butin d'un boss : objet (nom, icône, niveau), taux de base par grade (sans prospection) et
@@ -321,6 +352,11 @@ public sealed class BossStore
     public async Task<string> DropsJsonAsync(int bossId)
     {
         if (_drops.TryGetValue(bossId, out var cached)) return cached;
+        return _drops[bossId] = await Detail("butin", bossId.ToString(), () => FetchDropsAsync(bossId));
+    }
+
+    async Task<string> FetchDropsAsync(int bossId)
+    {
         var page = JsonNode.Parse(await Http.GetStringAsync($"{Api}/monsters?id={bossId}&$select[]=id&$select[]=drops"));
         var drops = (page?["data"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault()?["drops"] as JsonArray ?? new JsonArray();
         var ids = drops.OfType<JsonObject>().Select(d => GuideStore.Int(d["objectId"])).Where(i => i > 0).Distinct().Take(150).ToArray();
@@ -352,7 +388,7 @@ public sealed class BossStore
                 ["c"] = GuideStore.Str(d["criterions"]).Length > 0,
             });
         }
-        return _drops[bossId] = result.ToJsonString();
+        return result.ToJsonString();
     }
 
     BossMechanics? _mech;
@@ -360,13 +396,51 @@ public sealed class BossStore
     EffectText Texts => _effText ??= new EffectText(Http);
 
     /// Infos (famille, zone, particularités, succès) et mécaniques d'états (invulnérabilité… et leur délock).
-    public Task<string> InfoJsonAsync(int bossId) => (_mech ??= new BossMechanics(Http, Texts)).JsonAsync(bossId);
+    public Task<string> InfoJsonAsync(int bossId) => Detail("infos", bossId.ToString(), () => (_mech ??= new BossMechanics(Http, Texts)).JsonAsync(bossId));
 
     BossTips? _tips;
 
     /// Astuces de donjon du boss (JSON), ou "null" si aucun guide ne correspond.
-    public async Task<string> TipsJsonAsync(string bossName) =>
-        (await (_tips ??= new BossTips(Http, _dir)).FindAsync(bossName))?.ToJsonString() ?? "null";
+    public Task<string> TipsJsonAsync(string bossName) =>
+        Detail("astuces", Key(bossName), async () => (await (_tips ??= new BossTips(Http, _dir)).FindAsync(bossName))?.ToJsonString() ?? "null");
+
+    /// Préchargement (onglet Boss, en arrière-plan) : sorts, butin, infos et astuces de chaque boss absents du disque,
+    /// puis toutes les images de ces fiches. Un boss à la fois, sans se presser. Rend le nombre de fiches ajoutées.
+    public async Task<int> PrefetchAllAsync(CancellationToken ct = default)
+    {
+        var list = JsonNode.Parse(await ListJsonAsync(false)) as JsonArray ?? new JsonArray();
+        int added = 0, failed = 0;
+        var images = new List<string>();
+        foreach (var b in list.OfType<JsonObject>())
+        {
+            ct.ThrowIfCancellationRequested();
+            int id = GuideStore.Int(b["id"]);
+            string name = GuideStore.Str(b["name"]);
+            images.Add(GuideStore.Str(b["img"]));
+            var ids = (b["spells"] as JsonArray ?? new JsonArray()).Select(GuideStore.Int).ToArray();
+            var parts = new (string kind, string key, Func<Task<string>> get)[]
+            {
+                ("sorts", id.ToString(), () => SpellsJsonAsync(id, ids)),
+                ("butin", id.ToString(), () => DropsJsonAsync(id)),
+                ("infos", id.ToString(), () => InfoJsonAsync(id)),
+                ("astuces", Key(name), () => TipsJsonAsync(name)),
+            };
+            foreach (var (kind, key, get) in parts)
+            {
+                bool had = HasDetail(kind, key);
+                try
+                {
+                    string json = await get();
+                    images.AddRange(ImageCache.FindUrls(json));
+                    if (!had) { added++; await Task.Delay(400, ct); }
+                }
+                catch (OperationCanceledException) { throw; }
+                catch { if (++failed >= 8 && added == 0) return 0; } // pas de connexion : on réessaiera au prochain lancement
+            }
+        }
+        await ImageCache.PrefetchAsync(images.Where(u => u.StartsWith("https://")), ct);
+        return added;
+    }
 
     static double Num(JsonNode? n)
     {

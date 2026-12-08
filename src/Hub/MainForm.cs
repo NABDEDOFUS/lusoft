@@ -503,6 +503,8 @@ public sealed class MainForm : Form
         _profList.Rename += name => { DisarmDelete(); SetNaming(true, name); };
         _charList.Toggled += (name, on) => SetProfileChar(_guides.ActiveProfile, name, on);
         _charList.Removed += ForgetChar;
+        _charList.SexToggled += ToggleSex;
+        ClassIcons.IsFemale = n => _cfg.FemaleChars.Contains(n);
         _profAdd.Click += (_, _) => { if (_naming) CreateProfile(); else SetNaming(true); };
         _profCancel.Click += (_, _) => SetNaming(false);
         _profName.KeyDown += (_, e) =>
@@ -663,8 +665,8 @@ public sealed class MainForm : Form
         var chosen = ProfileChars(profile);
         var rows = _cfg.Order.Where(n => n.Length > 0).Distinct()
             .Select(n => online.TryGetValue(n, out var a)
-                ? new CharList.Row(n, $"{a.Class} · {a.Pc ?? "Ce PC"}", chosen.Contains(n), false, Theme.Green)
-                : new CharList.Row(n, "hors ligne", chosen.Contains(n), true, Theme.BorderLight))
+                ? new CharList.Row(n, $"{a.Class} · {a.Pc ?? "Ce PC"}", chosen.Contains(n), false, Theme.Green, Female: _cfg.FemaleChars.Contains(n))
+                : new CharList.Row(n, "hors ligne", chosen.Contains(n), true, Theme.BorderLight, Female: _cfg.FemaleChars.Contains(n)))
             .ToList();
         string sig = profile + "#" + string.Join("|", rows);
         if (sig == _charListSig) return;
@@ -684,6 +686,16 @@ public sealed class MainForm : Form
         UpdateProfileCard();
         _accountSig = null;
         RefreshView();
+    }
+
+    /// Bascule homme / femme : change la tête de classe partout (cartes, roue).
+    void ToggleSex(string name)
+    {
+        if (!_cfg.FemaleChars.Remove(name)) _cfg.FemaleChars.Add(name);
+        _cfg.Save();
+        _accountSig = null;
+        RefreshView();
+        FillCharList();
     }
 
     void SetProfileChar(string profile, string name, bool on)

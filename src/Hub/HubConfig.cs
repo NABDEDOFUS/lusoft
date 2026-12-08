@@ -69,6 +69,7 @@ public class HubConfig
     public string MoonlightExe { get; set; } = "";     // vide = recherche automatique
     public string GuideProfile { get; set; } = "";     // profil actif (Comptes, Guides, Boss)
     public Dictionary<string, List<string>> ProfileChars { get; set; } = new(); // persos rattachés à chaque profil (aucun = tous)
+    public List<string> FemaleChars { get; set; } = new(); // persos joués en femme (tête de classe féminine)
     public string RemoteHost { get; set; } = "";       // dernier PC distant utilisé (nom ou IP connu de Moonlight)
     public string RemoteApp { get; set; } = "Desktop"; // ancien champ, repris dans Remotes
     public List<RemoteTarget> Remotes { get; set; } = new();

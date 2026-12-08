@@ -51,7 +51,18 @@ public sealed class GuideStore
         if (!Sections.Contains(section)) throw new ArgumentException("section inconnue");
         string json;
         if (_lists.TryGetValue(section, out var hit) && DateTime.UtcNow - hit.at < TimeSpan.FromMinutes(1)) json = hit.json;
-        else _lists[section] = (DateTime.UtcNow, json = await Http.GetStringAsync($"{ApiBase}?status={section}"));
+        else
+        {
+            // liste gardée sur le disque : sans connexion, la dernière liste reçue s'affiche
+            string disk = Path.Combine(_root, "liste-" + section + ".json");
+            try
+            {
+                json = await Http.GetStringAsync($"{ApiBase}?status={section}");
+                WriteAtomic(disk, json);
+            }
+            catch when (File.Exists(disk)) { json = File.ReadAllText(disk); }
+            _lists[section] = (DateTime.UtcNow, json);
+        }
         var src = JsonNode.Parse(json) as JsonArray ?? new JsonArray();
         var mine = LocalIds();
         var list = new JsonArray();
@@ -86,6 +97,7 @@ public sealed class GuideStore
         g["_downloaded"] = DateTime.UtcNow.ToString("o");
         WriteAtomic(GuidePath(id), g.ToJsonString());
         try { File.Delete(StockPath(id)); } catch { }
+        _ = Task.Run(() => ImageCache.PrefetchAsync(ImageCache.FindUrls(json))); // ses images aussi, pour le hors ligne
         return g;
     }
 
@@ -147,6 +159,15 @@ public sealed class GuideStore
             }
         }
         finally { Interlocked.Exchange(ref _prefetching, 0); }
+        // images de tous les guides présents sur le PC (Mes guides et GP préchargés) : lisibles hors ligne
+        try
+        {
+            var urls = Directory.EnumerateFiles(_cache, "*.json").Concat(Directory.EnumerateFiles(_stock, "*.json"))
+                .SelectMany(f => { try { return ImageCache.FindUrls(File.ReadAllText(f)).ToList(); } catch { return new List<string>(); } });
+            await ImageCache.PrefetchAsync(urls, ct);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { }
         return added;
     }
 

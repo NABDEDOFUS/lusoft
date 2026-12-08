@@ -68,6 +68,21 @@ public abstract class WebTabPanel : Panel
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.NavigationCompleted += (_, _) => PageReady();
             core.WebMessageReceived += (_, e) => _ = SafeHandle(e.WebMessageAsJson);
+            // images : servies depuis le disque (gardées après le premier affichage), donc visibles hors ligne
+            core.AddWebResourceRequestedFilter("https://*", CoreWebView2WebResourceContext.Image);
+            core.WebResourceRequested += async (_, e) =>
+            {
+                var deferral = e.GetDeferral();
+                try
+                {
+                    var img = await ImageCache.GetAsync(e.Request.Uri);
+                    e.Response = img is { } i
+                        ? core.Environment.CreateWebResourceResponse(new MemoryStream(i.data), 200, "OK", $"Content-Type: {i.type}\r\nCache-Control: max-age=86400\r\nAccess-Control-Allow-Origin: *")
+                        : core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+                }
+                catch { }
+                finally { deferral.Complete(); }
+            };
             // thème posé dès le chargement (pas de flash), puis suivi en direct
             core.NavigateToString(ReadResource(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{Theme.P.Name}\">"));
             Theme.Changed += ApplyTheme;

@@ -23,13 +23,18 @@ public static class ClassIcons
         return sb.Length > 0 ? sb.ToString() : "inconnu";
     }
 
-    public static Image Get(string className, int size)
+    /// Dit si un perso (par son nom) est une femme ; branché sur la config par MainForm.
+    public static Func<string, bool>? IsFemale;
+
+    /// Tête de la classe ; si le perso est une femme, la version « -f » quand elle existe.
+    public static Image Get(string className, int size, string? charName = null)
     {
         string key = Key(className);
-        string cacheKey = $"{key}@{size}";
+        bool female = charName != null && IsFemale?.Invoke(charName) == true;
+        string cacheKey = $"{key}{(female ? "-f" : "")}@{size}";
         if (Cache.TryGetValue(cacheKey, out var img)) return img;
 
-        using var source = LoadSource(key);
+        using var source = (female ? LoadSource(key + "-f") : null) ?? LoadSource(key);
         img = source != null ? Resize(source, size) : Badge(className, size);
         Cache[cacheKey] = img;
         return img;

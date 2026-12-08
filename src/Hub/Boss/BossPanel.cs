@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace DofusTurnFocus.Hub;
@@ -26,6 +26,7 @@ public sealed class BossPanel : WebTabPanel
         _notes = _store.LoadNotes();
         _stats = _store.LoadStats();
         _back = AddTool(Picto.Back, "Retour à la liste des boss", "back", visible: false);
+        _ = PrefetchAsync(); // dès le lancement du hub, même si l'onglet Boss n'est jamais ouvert
     }
 
     protected override async Task OnMessage(string t, JsonElement m)
@@ -118,6 +119,24 @@ public sealed class BossPanel : WebTabPanel
                 }
                 break;
         }
+    }
+
+    bool _prefetching;
+
+    /// Une fois par lancement : fiches complètes (sorts, butin, infos, astuces) et images de tous les boss gardées
+    /// sur le disque, pour tout consulter hors ligne. Tourne sur le fil de l'interface (pas d'accès concurrent),
+    /// en attendant le réseau sans le bloquer.
+    async Task PrefetchAsync()
+    {
+        if (_prefetching) return;
+        _prefetching = true;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(40)); // laisse le hub démarrer (et les guides GP se précharger)
+            int n = await _store.PrefetchAllAsync();
+            if (n > 0) Log.Write($"Fiches de boss gardées pour le hors ligne : {n}.");
+        }
+        catch (Exception ex) { Log.Write("Préchargement des boss interrompu : " + Reason(ex)); }
     }
 
     string? _sentList; // dernière liste envoyée : pas de renvoi identique à chaque ouverture de l'onglet

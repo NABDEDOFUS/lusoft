@@ -141,7 +141,7 @@ public sealed class RadialMenu : Form
             float r = Diameter * 0.31f;
             float x = center.X + (float)Math.Cos(mid) * r;
             float y = center.Y + (float)Math.Sin(mid) * r;
-            g.DrawImage(ClassIcons.Get(items[i].Class, IconSize), x - IconSize / 2f, y - IconSize + 3, IconSize, IconSize);
+            g.DrawImage(ClassIcons.Get(items[i].Class, IconSize, items[i].Name), x - IconSize / 2f, y - IconSize + 3, IconSize, IconSize);
             var size = g.MeasureString(items[i].Name, nameFont);
             float tx = x - size.Width / 2, ty = y + 8 - size.Height / 2;
             if (i == hover) { g.DrawString(items[i].Name, nameFont, onAccent, tx, ty); continue; }

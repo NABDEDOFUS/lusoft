@@ -31,6 +31,7 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 En haut de l'onglet **Comptes**, le bandeau **Profil** gère les profils : le bouton du profil ouvre la liste des profils (clic pour activer, crayon pour renommer, croix pour supprimer), « Nouveau » en crée un.
 Le bouton **Persos** déplie la liste des persos déjà vus : coche ceux rattachés au profil. Seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
 La croix à droite d'un perso hors ligne l'oublie (il revient s'il se reconnecte).
+La pastille ♂ / ♀ d'un perso choisit son sexe : sa tête de classe (cartes, roue) suit ce choix.
 Le profil actif est partagé avec les onglets Guides (progression), Route (étapes cochées) et Boss (succès).
 
 Réseau : UDP 47810 (hub) et 47811 (agent).
@@ -87,7 +88,7 @@ En haut : la progression, la prochaine étape (« Aller à l'étape »), la rech
 L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
 PV, PA, PM, tacle, fuite et résistances en tête de fiche avec les pictogrammes du jeu (la plus faible est soulignée), les sorts du boss avec leurs effets principaux,
 et une zone de notes personnelles. La partie **Avec tes stats** estime tes chances de retirer PA/PM et les pertes
-au tacle à partir de tes propres stats. Les données viennent de DofusDB et sont gardées en cache 3 jours.
+au tacle à partir de tes propres stats. Les données viennent de DofusDB et sont gardées sur le PC (liste 3 jours, fiches 14 jours).
 
 La section **Astuces** dit si le boss a une invulnérabilité et comment le délocker, ses attaques dangereuses (one-shot),
 les points bon à savoir et le mode expédition, complétés par les données du jeu quand elles apportent quelque chose.
@@ -95,17 +96,22 @@ Survoler un sort affiche sa définition complète. **Succès** liste les succès
 Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic sur un objet ouvre le calcul prospection
 (combats pour 50 % / 90 %, prospection pour 100 %). Chaque section se replie d'un clic sur son titre.
 
+## Hors ligne
+
+Tout ce qui a déjà été chargé reste consultable sans internet : listes de guides, guides téléchargés et leurs images, route, fiches de boss (sorts, butin, infos, astuces) et images.
+À chaque ouverture avec internet, le hub précharge en arrière-plan les guides GP, toutes les fiches de boss et leurs images.
+
 ## Mises à jour
 
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.12 · à jour » / « AGENT v1.0.12 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.13 · à jour » / « AGENT v1.0.13 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
 
-Icône d'après « Egg » d'[Icons8](https://icons8.com), recolorée.
+Icône d'après « Egg » d'[Icons8](https://icons8.com), recolorée. Têtes de classe : Dofus Unity © Ankama.
 
 Guides écrits par la communauté Ganymède ([ganymede-app.com](https://ganymede-app.com)). LuSoft n'est pas affilié à l'équipe Ganymède.
 

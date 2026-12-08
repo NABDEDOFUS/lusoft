@@ -1,4 +1,4 @@
-namespace DofusTurnFocus.Hub;
+﻿namespace DofusTurnFocus.Hub;
 
 /// Carte d'un compte : numéro, tête de classe, pseudo, classe · PC, étoile de chef, flèches d'ordre.
 public sealed class AccountCard : Control
@@ -48,10 +48,20 @@ public sealed class AccountCard : Control
 
         // tête de classe dans un médaillon
         var medal = new Rectangle(38, (Height - 48) / 2, 48, 48);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         using (var bg = new SolidBrush(Theme.Input)) g.FillEllipse(bg, medal);
-        using (var ring = new Pen(Theme.Border, 2)) g.DrawEllipse(ring, medal);
         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-        g.DrawImage(ClassIcons.Get(_acc.Class, 44), medal.X + 2, medal.Y + 2, 44, 44);
+        // la tête est coupée au rond du médaillon, puis l'anneau est tracé par-dessus
+        using (var clipPath = new System.Drawing.Drawing2D.GraphicsPath())
+        {
+            clipPath.AddEllipse(RectangleF.Inflate(medal, -1, -1));
+            var old = g.Clip;
+            g.SetClip(clipPath, System.Drawing.Drawing2D.CombineMode.Intersect);
+            g.DrawImage(ClassIcons.Get(_acc.Class, 44, _acc.Name), medal.X + 2, medal.Y + 2, 44, 44);
+            g.Clip = old;
+        }
+        using (var ring = new Pen(Theme.Border, 2)) g.DrawEllipse(ring, medal);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
 
         // flèches et étoile, à droite
         int s = 22, right = Width - 14;
@@ -128,7 +138,7 @@ public sealed class AgentCard : Control
 /// Sert aux persos rattachés au profil et à la liste des profils.
 public sealed class CharList : Control
 {
-    public sealed record Row(string Name, string Sub, bool On, bool Removable, Color? Dot = null, bool Warn = false, bool Renamable = false);
+    public sealed record Row(string Name, string Sub, bool On, bool Removable, Color? Dot = null, bool Warn = false, bool Renamable = false, bool? Female = null);
 
     public bool Radio { get; init; }
     public string Hint { get; init; } = "";
@@ -138,11 +148,12 @@ public sealed class CharList : Control
     List<Row> _rows = new();
     string _title = "";
     int _hover = -1;
-    bool _hoverCross, _hoverPen;
+    bool _hoverCross, _hoverPen, _hoverSex;
 
     public event Action<string, bool>? Toggled;
     public event Action<string>? Removed;
     public event Action<string>? Rename;
+    public event Action<string>? SexToggled;
 
     public CharList()
     {
@@ -162,33 +173,40 @@ public sealed class CharList : Control
     Rectangle CrossRect(int i) { var r = RowRect(i); return new Rectangle(r.Right - 30, r.Y + (r.Height - 22) / 2, 22, 22); }
     Rectangle PenRect(int i) { var c = CrossRect(i); return new Rectangle(c.X - 28, c.Y, 22, 22); }
 
-    (int row, bool cross, bool pen) HitTest(Point p)
+    // bouton homme / femme : toujours dans la même colonne, à gauche de la place de la croix (et du crayon)
+    Rectangle SexRect(int i) { var c = CrossRect(i); int x = c.X - 32 - (_rows[i].Renamable ? 28 : 0); return new Rectangle(x, c.Y, 26, 22); }
+
+    (int row, bool cross, bool pen, bool sex) HitTest(Point p)
     {
         for (int i = 0; i < _rows.Count; i++)
-            if (RowRect(i).Contains(p)) return (i, _rows[i].Removable && CrossRect(i).Contains(p), _rows[i].Renamable && PenRect(i).Contains(p));
-        return (-1, false, false);
+            if (RowRect(i).Contains(p))
+                return (i, _rows[i].Removable && CrossRect(i).Contains(p), _rows[i].Renamable && PenRect(i).Contains(p),
+                        _rows[i].Female != null && SexRect(i).Contains(p));
+        return (-1, false, false, false);
     }
 
     void SetHover(Point p)
     {
-        var (h, cross, pen) = HitTest(p);
-        if (h != _hover || cross != _hoverCross || pen != _hoverPen) { _hover = h; _hoverCross = cross; _hoverPen = pen; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
+        var (h, cross, pen, sex) = HitTest(p);
+        if (h != _hover || cross != _hoverCross || pen != _hoverPen || sex != _hoverSex)
+        { _hover = h; _hoverCross = cross; _hoverPen = pen; _hoverSex = sex; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
     }
 
     protected override void OnMouseMove(MouseEventArgs e) => SetHover(e.Location);
 
-    protected override void OnMouseLeave(EventArgs e) { _hover = -1; _hoverCross = _hoverPen = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = -1; _hoverCross = _hoverPen = _hoverSex = false; Invalidate(); base.OnMouseLeave(e); }
 
     // La ligne visée est recalculée au clic (la liste est redessinée après chaque clic : sans ça, un second clic
     // sans bouger la souris ne faisait rien). Double-clic Windows gardé : un rebond de souris ne compte pas deux fois.
     protected override void OnMouseClick(MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
-        var (i, cross, pen) = HitTest(e.Location);
+        var (i, cross, pen, sex) = HitTest(e.Location);
         if (i < 0) return;
         var row = _rows[i];
         if (cross) Removed?.Invoke(row.Name);
         else if (pen) Rename?.Invoke(row.Name);
+        else if (sex) SexToggled?.Invoke(row.Name);
         else Toggled?.Invoke(row.Name, !row.On);
         if (!IsDisposed) SetHover(PointToClient(Cursor.Position));
     }
@@ -244,13 +262,27 @@ public sealed class CharList : Control
             // pastille d'état, nom, puis classe · PC (ou hors ligne)
             int tx = (int)box.Right + 12;
             if (row.Dot is { } dc) { using (var dot = new SolidBrush(dc)) g.FillEllipse(dot, tx, r.Y + r.Height / 2 - 4, 8, 8); tx += 16; }
-            int end = row.Renamable ? PenRect(i).X - 8 : row.Removable ? CrossRect(i).X - 8 : r.Right - 10;
+            int end = row.Female != null ? SexRect(i).X - 8 : row.Renamable ? PenRect(i).X - 8 : row.Removable ? CrossRect(i).X - 8 : r.Right - 10;
             var nf = Theme.DisplayFont(11);
             int nw = Math.Min(TextRenderer.MeasureText(row.Name, nf).Width, Math.Max(20, end - tx));
             TextRenderer.DrawText(g, row.Name, nf, new Rectangle(tx, r.Y, nw, r.Height), row.On ? Theme.Text : Theme.Text, one);
             if (end - tx - nw > 30)
                 TextRenderer.DrawText(g, "·  " + row.Sub, hf, new Rectangle(tx + nw + 8, r.Y, end - tx - nw - 8, r.Height), row.Warn ? Theme.Red : Theme.SubText, one);
 
+            if (row.Female is bool fem)
+            {
+                // pastille ♂ / ♀ : bleu pour un homme, rose pour une femme ; plus vive au survol
+                var sr = SexRect(i);
+                bool hot = i == _hover && _hoverSex;
+                Color tint = fem ? Color.FromArgb(222, 104, 160) : Color.FromArgb(86, 148, 222);
+                using (var sp = Theme.Rounded(sr, 8))
+                {
+                    using (var sb = new SolidBrush(Color.FromArgb(hot ? 70 : 38, tint))) g.FillPath(sb, sp);
+                    using (var spen = new Pen(Color.FromArgb(hot ? 230 : 140, tint), 1.2f)) g.DrawPath(spen, sp);
+                }
+                using var sf = new Font("Segoe UI Symbol", 10.5f, FontStyle.Bold, GraphicsUnit.Point);
+                TextRenderer.DrawText(g, fem ? "♀" : "♂", sf, sr, tint, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
             if (row.Renamable)
                 Pictos.Draw(g, Picto.Pencil, RectangleF.Inflate(PenRect(i), -3, -3), i == _hover && _hoverPen ? Theme.Gold : Theme.SubText);
             if (row.Removable)
