@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LuSoft-Agent</AssemblyName><Product>LuSoft</Product><ApplicationIcon>..\Shared\lusoft.ico</ApplicationIcon>
     <RootNamespace>DofusTurnFocus.Agent</RootNamespace>
-    <Version>1.0.9</Version>
+    <Version>1.0.10</Version>
   </PropertyGroup>
 
   <ItemGroup>

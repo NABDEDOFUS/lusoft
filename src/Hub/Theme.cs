@@ -312,6 +312,7 @@ public class WoodButton : Control
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint |
                  ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
+        SetStyle(ControlStyles.StandardDoubleClick, false); // deux clics rapides = deux clics (sinon le second était perdu)
         BackColor = Color.Transparent;
         ForeColor = Theme.Text;
         Font = Theme.DisplayFont(11);

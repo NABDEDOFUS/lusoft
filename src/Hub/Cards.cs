@@ -15,6 +15,7 @@ public sealed class AccountCard : Control
     public AccountCard(Account acc, int index, bool leader, bool first, bool last)
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        SetStyle(ControlStyles.StandardDoubleClick, false); // flèches cliquées vite : chaque clic déplace
         _acc = acc; _index = index; _leader = leader; _first = first; _last = last;
         Height = 66;
         Margin = new Padding(0, 0, 0, 8);
@@ -146,6 +147,7 @@ public sealed class CharList : Control
     public CharList()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        SetStyle(ControlStyles.StandardDoubleClick, false);
         BackColor = Theme.Bg;
         Margin = new Padding(0, 0, 0, 10);
     }
@@ -160,22 +162,34 @@ public sealed class CharList : Control
     Rectangle RowRect(int i) => new(Inset + 8, Inset + Head + i * RowH, Width - Inset * 2 - 16, RowH - 2);
     Rectangle CrossRect(int i) { var r = RowRect(i); return new Rectangle(r.Right - 30, r.Y + (r.Height - 22) / 2, 22, 22); }
 
-    protected override void OnMouseMove(MouseEventArgs e)
+    (int row, bool cross) HitTest(Point p)
     {
-        int h = -1; bool cross = false;
         for (int i = 0; i < _rows.Count; i++)
-            if (RowRect(i).Contains(e.Location)) { h = i; cross = _rows[i].Removable && CrossRect(i).Contains(e.Location); break; }
+            if (RowRect(i).Contains(p)) return (i, _rows[i].Removable && CrossRect(i).Contains(p));
+        return (-1, false);
+    }
+
+    void SetHover(Point p)
+    {
+        var (h, cross) = HitTest(p);
         if (h != _hover || cross != _hoverCross) { _hover = h; _hoverCross = cross; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
     }
 
+    protected override void OnMouseMove(MouseEventArgs e) => SetHover(e.Location);
+
     protected override void OnMouseLeave(EventArgs e) { _hover = -1; _hoverCross = false; Invalidate(); base.OnMouseLeave(e); }
 
+    // La ligne visée est recalculée au clic (la liste est redessinée après chaque clic : sans ça, un second clic
+    // sans bouger la souris ne faisait rien) ; double-clic désactivé : chaque clic compte, même rapprochés.
     protected override void OnMouseClick(MouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Left || _hover < 0 || _hover >= _rows.Count) return;
-        var row = _rows[_hover];
-        if (_hoverCross) Removed?.Invoke(row.Name);
+        if (e.Button != MouseButtons.Left) return;
+        var (i, cross) = HitTest(e.Location);
+        if (i < 0) return;
+        var row = _rows[i];
+        if (cross) Removed?.Invoke(row.Name);
         else Toggled?.Invoke(row.Name, !row.On);
+        if (!IsDisposed) SetHover(PointToClient(Cursor.Position));
     }
 
     protected override void OnPaint(PaintEventArgs e)

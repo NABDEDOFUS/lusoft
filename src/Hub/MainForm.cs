@@ -16,6 +16,7 @@ public sealed class MainForm : Form
     GuidesPanel _guides = null!;
     BossPanel _boss = null!;
     readonly List<Panel> _pages = new();
+    readonly List<FoldHeader> _folds = new();
     readonly FlowLayoutPanel _accountList = NewStack();
     readonly FlowLayoutPanel _agentList = NewStack();
     readonly GoldCheck _chkAuto = new("Focus auto au début du tour (PC distants)");
@@ -301,6 +302,9 @@ public sealed class MainForm : Form
         Shown += (_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
         _side.SelectedChanged += i =>
         {
+            // à chaque clic sur un onglet : sections d'Options et liste des persos refermées
+            foreach (var f in _folds) f.Open = false;
+            if (_charOpen) { _charOpen = false; ShowLists(); }
             for (int p = 0; p < _pages.Count; p++) _pages[p].Visible = p == i;
             _nav.SetTitle(_side.Items[i].Icon, _side.Items[i].Label);
             // Onglets Guides et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
@@ -339,12 +343,12 @@ public sealed class MainForm : Form
         // ===== Options : sections dépliables (raccourcis, raccourcis des guides, thème) =====
         var pBinds = NewPage();
         var bindsLayout = NewColumn(scroll: true);
-        bool firstFold = true;
+        // toutes les sections fermées à l'ouverture : un clic sur un titre la déplie
         void AddFold(string title, Control body)
         {
-            var head = new FoldHeader(title) { Dock = DockStyle.Top, Margin = new Padding(0, 0, 0, 6), Open = firstFold };
-            body.Visible = firstFold;
-            firstFold = false;
+            var head = new FoldHeader(title) { Dock = DockStyle.Top, Margin = new Padding(0, 0, 0, 6), Open = false };
+            body.Visible = false;
+            _folds.Add(head);
             head.Toggled += open => body.Visible = open;
             bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
