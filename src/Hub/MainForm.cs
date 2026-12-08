@@ -434,6 +434,7 @@ public sealed class MainForm : Form
         // pastille du profil dans la page des guides : les profils se gèrent ici, dans l'onglet Comptes
         _guides.OpenAccounts += () => _side.Selected = 0;
         UpdateProfileCard();
+        ShowLists();
     }
 
     // ---------- Profils (onglet Comptes) ----------
@@ -444,7 +445,7 @@ public sealed class MainForm : Form
     readonly WoodButton _charsPick = new() { Icon = Picto.Accounts, Size = new Size(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
     readonly TextBox _profName = InputBox("Nom du nouveau profil");
     readonly CharList _charList = new() { Dock = DockStyle.Top, Visible = false, Hint = "aucun coché = tous les persos", Empty = "Aucun perso vu pour l'instant : lance Dofus (ici) ou l'agent (autre PC)." };
-    readonly CharList _profList = new() { Dock = DockStyle.Top, Visible = false, Radio = true, Hint = "chaque profil garde sa progression" };
+    readonly CharList _profList = new() { Dock = DockStyle.Top, Radio = true, Hint = "chaque profil garde sa progression" };
     readonly ThemeTip _profTip = new();
     readonly System.Windows.Forms.Timer _delArm = new() { Interval = 3000 };
     InputField _profField = null!;
@@ -579,27 +580,36 @@ public sealed class MainForm : Form
         _profPick.Text = cur;
         _charsPick.Text = CharsLabel(cur);
         _profTip.SetToolTip(_profPick, $"Profil actif : {cur} (aussi utilisé par les onglets Guides et Boss)");
-        if (_charList.Visible) FillCharList();
+        if (_charOpen) FillCharList();
         FillProfList();
     }
 
-    /// Une seule liste dépliée à la fois sous le bandeau : profils ou persos.
+    // Listes sous le bandeau : profils affichés d'office (le bouton du profil les replie), persos à la demande.
+    // État gardé à part : Control.Visible vaut false tant que la fenêtre n'est pas affichée.
+    bool _profOpen = true, _charOpen;
+
     void ToggleList(CharList list)
     {
-        bool open = !list.Visible;
-        _profList.Visible = open && list == _profList;
-        _charList.Visible = open && list == _charList;
-        _profPick.Highlight = _profList.Visible;
-        _charsPick.Highlight = _charList.Visible;
+        if (list == _profList) _profOpen = !_profOpen; else _charOpen = !_charOpen;
         DisarmDelete();
-        if (_profList.Visible) FillProfList();
-        if (_charList.Visible) { _charListSig = null; FillCharList(); }
+        ShowLists();
+    }
+
+    void ShowLists()
+    {
+        _profList.Visible = _profOpen;
+        _charList.Visible = _charOpen;
+        _profPick.Icon = _profOpen ? Picto.Up : Picto.Down;
+        _profPick.Invalidate();
+        _charsPick.Highlight = _charOpen;
+        if (_profOpen) FillProfList();
+        if (_charOpen) { _charListSig = null; FillCharList(); }
     }
 
     /// Profils : pastille du profil actif, persos rattachés et guides commencés, croix pour supprimer.
     void FillProfList()
     {
-        if (!_profList.Visible) return;
+        if (!_profOpen) return;
         string cur = _guides.ActiveProfile;
         var names = _guides.ProfileNames();
         var rows = names.Select(n =>
@@ -795,7 +805,7 @@ public sealed class MainForm : Form
         bool shown = Visible && WindowState != FormWindowState.Minimized;
         var allAccounts = _core.AllAccounts();
         var accounts = _core.ForProfile(allAccounts);
-        if (shown && _charList.Visible) FillCharList(allAccounts); // pastilles connecté / hors ligne à jour
+        if (shown && _charOpen) FillCharList(allAccounts); // pastilles connecté / hors ligne à jour
         string sig = string.Join("|", accounts.Select(a => $"{a.Name}/{a.Class}/{a.Pc}")) + "#" + _cfg.Leader;
         if (shown && sig != _accountSig)
         {
