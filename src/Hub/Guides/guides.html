@@ -354,7 +354,7 @@ function mineRow(g){
   r.append(main);
   const acts=el("div","acts");
   const up=el("button","wood icon"); up.append(ico("sync")); up.title="Mettre à jour ce guide"; up.onclick=()=>{ up.disabled=true; send({t:"update", id:g.id}); };
-  const del=el("button","wood icon"); del.append(ico("x")); del.title="Retirer ce guide du PC"; del.onclick=()=>confirmBox("Retirer « "+g.name+" » ?","Le guide sera supprimé de ce PC (ta progression est gardée si tu le retélécharges).","Retirer",()=>send({t:"delete", id:g.id}));
+  const del=el("button","wood icon"); del.append(ico("x")); del.title="Retirer ce guide de la liste de ce profil"; del.onclick=()=>confirmBox("Retirer « "+g.name+" » ?","Le guide sort de la liste de ce profil (sa progression est gardée si tu le rouvres).","Retirer",()=>send({t:"delete", id:g.id}));
   const open=el("button","wood gold", g.current?"Reprendre":"Commencer"); open.onclick=()=>send({t:"open", id:g.id});
   acts.append(up,del,open); r.append(acts);
   return r;

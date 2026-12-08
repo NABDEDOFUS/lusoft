@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace DofusTurnFocus.Hub;
@@ -152,7 +152,11 @@ public sealed class GuidesPanel : WebTabPanel
     void PostProfiles() => Post(new JsonObject { ["t"] = "profiles", ["current"] = CurrentProfile() });
 
     /// Nombre de guides commencés dans un profil (menu des profils de l'onglet Comptes).
-    public int GuideCount(string name) => (name == CurrentProfile() ? _profile : _store.LoadProfile(name)).Progress.Count;
+    public int GuideCount(string name)
+    {
+        var p = name == CurrentProfile() ? _profile : _store.LoadProfile(name);
+        return p.Progress.Keys.Count(p.Has);
+    }
 
     void SelectProfile(string name)
     {
@@ -281,7 +285,10 @@ public sealed class GuidesPanel : WebTabPanel
             {
                 int id = I(m, "id");
                 if (id <= 0) return;
-                _store.Delete(id);
+                // retiré de la liste de ce profil seulement ; le fichier part si plus aucun profil ne l'utilise
+                _profile.Hidden.Add(id);
+                FlushProfile();
+                if (!_store.UsedByOther(CurrentProfile(), id)) _store.Delete(id);
                 PostMine();
                 break;
             }
@@ -291,6 +298,7 @@ public sealed class GuidesPanel : WebTabPanel
                 if (id <= 0 || step <= 0) return;
                 _profile.Progress[id] = step;
                 _profile.Seen[id] = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                _profile.Hidden.Remove(id); // rouvert : revient dans la liste du profil
                 SaveProfile();
                 break;
             }

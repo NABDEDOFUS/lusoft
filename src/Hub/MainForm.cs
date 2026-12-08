@@ -266,12 +266,7 @@ public sealed class MainForm : Form
             t.HorizontalScroll.Visible = false;
             t.AutoScroll = true;
             Theme.DarkScrollBars(t);
-            // le tableau ne réduit pas sa colonne quand la barre verticale apparaît : on lui laisse la place
-            t.Layout += (_, _) =>
-            {
-                int want = t.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0;
-                if (t.Padding.Right != want) t.Padding = new Padding(0, 0, want, 0);
-            };
+            // largeur stable gérée par ScrollHost (barre fine aux couleurs du thème)
         }
         return t;
     }
@@ -340,7 +335,7 @@ public sealed class MainForm : Form
         accLayout.Controls.Add(_profList);
         accLayout.Controls.Add(_charList);
         accLayout.Controls.Add(new SectionLabel("Ordre d'initiative"));
-        accLayout.Controls.Add(_accountList);
+        accLayout.Controls.Add(new ScrollHost(_accountList)); // barre de défilement fine aux couleurs du thème
         pAcc.Controls.Add(accLayout);
 
         // ===== Options : sections dépliables (raccourcis, raccourcis des guides, thème) =====
@@ -387,7 +382,7 @@ public sealed class MainForm : Form
             AddFold(title, card);
         }
         AddFold("Thème", BuildThemeCard());
-        pBinds.Controls.Add(bindsLayout);
+        pBinds.Controls.Add(new ScrollHost(bindsLayout));
         // ===== PC distants =====
         var pRemote = NewPage();
         var remoteLayout = NewColumn();
@@ -411,7 +406,7 @@ public sealed class MainForm : Form
         _hostBox.Picked += t => _appBox.Text = t.App;
         remoteLayout.Controls.Add(BuildConnectCard(_hostBox, _appBox, () => ConnectMoonlight(), ForgetHost, LaunchDofus));
         remoteLayout.Controls.Add(new SectionLabel("PC distants"));
-        remoteLayout.Controls.Add(_agentList);
+        remoteLayout.Controls.Add(new ScrollHost(_agentList));
 
         var logHeader = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true, BackColor = Theme.Bg, Margin = new Padding(0, 6, 0, 0) };
         logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -424,7 +419,7 @@ public sealed class MainForm : Form
 
         var logCard = new CardPanel { Dock = DockStyle.Fill, BackColor = Theme.Input, Padding = new Padding(10, 8, 6, 8) };
         Theme.DarkScrollBars(_logBox);
-        logCard.Controls.Add(_logBox);
+        logCard.Controls.Add(new ScrollHost(_logBox));
         remoteLayout.Controls.Add(logCard);
         pRemote.Controls.Add(remoteLayout);
 

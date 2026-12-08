@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -168,7 +168,7 @@ public sealed class GuideStore
         try { File.Delete(GuidePath(id)); } catch { }
     }
 
-    /// Guides téléchargés, avec la progression du profil, du plus récemment ouvert au plus ancien.
+    /// Guides ouverts par ce profil (chaque profil a sa propre liste), avec sa progression, du plus récemment ouvert au plus ancien.
     public JsonArray Mine(string profile) => Mine(LoadProfile(profile));
 
     /// Même chose avec le profil déjà en mémoire (pas de relecture du fichier à chaque rafraîchissement).
@@ -179,6 +179,7 @@ public sealed class GuideStore
         foreach (int gone in _summaries.Keys.Where(k => !ids.Contains(k)).ToList()) _summaries.Remove(gone);
         foreach (int id in ids)
         {
+            if (!p.Has(id)) continue; // guide sur le PC mais jamais ouvert (ou retiré) par ce profil
             var s = GetSummary(id);
             if (s == null) continue;
             p.Progress.TryGetValue(id, out int cur);
@@ -222,7 +223,15 @@ public sealed class GuideStore
         public Dictionary<int, int> Progress { get; set; } = new();              // guide → étape courante (1..n)
         public Dictionary<string, List<int>> Checks { get; set; } = new();       // "guide:étape" → cases cochées
         public Dictionary<int, long> Seen { get; set; } = new();                 // guide → dernière ouverture
+        public HashSet<int> Hidden { get; set; } = new();                        // guides retirés de la liste du profil (progression gardée)
+
+        /// Guide dans « Mes guides » de ce profil : ouvert au moins une fois, et pas retiré depuis.
+        public bool Has(int id) => (Seen.ContainsKey(id) || Progress.ContainsKey(id)) && !Hidden.Contains(id);
     }
+
+    /// Un autre profil que celui-ci a encore ce guide dans sa liste (le fichier doit alors rester sur le PC).
+    public bool UsedByOther(string profile, int id) =>
+        Profiles().Any(n => !n.Equals(CleanName(profile), StringComparison.OrdinalIgnoreCase) && LoadProfile(n).Has(id));
 
     public static string CleanName(string? name)
     {
