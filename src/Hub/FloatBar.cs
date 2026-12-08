@@ -107,7 +107,7 @@ public sealed class FloatBar : Form
         {
             // bulle du côté où il y a de la place (barre collée à droite → bulle à gauche)
             var screen = Screen.FromControl(this).WorkingArea;
-            int tw = TextRenderer.MeasureText(_items[h].Label, SystemFonts.StatusFont ?? Font).Width + 16;
+            int tw = TextRenderer.MeasureText(_items[h].Label, Theme.BodyFont(9f)).Width + 16; // police partagée (SystemFonts en recréait une à chaque survol)
             int tx = Left + Width / 2 > screen.Left + screen.Width / 2 ? Shadow - tw - 4 : Width - Shadow + 4;
             _tip.Show(_items[h].Label, this, tx, CellRect(h).Top + Cell / 2 - 10, 1500);
         }

@@ -54,7 +54,22 @@ public static class Protocol
 
     /// Adresses de diffusion de chaque carte réseau active (ex : 192.168.1.255).
     /// Diffuser sur 255.255.255.255 seulement peut partir par une carte virtuelle ou non branchée.
+    /// Liste gardée 30 s : l'agent diffuse toutes les 2 s, relire toutes les cartes réseau à chaque fois était inutile.
     public static List<IPAddress> BroadcastAddresses()
+    {
+        lock (BcLock)
+        {
+            if (Environment.TickCount64 - _bcAt < 30_000 && _bc.Count > 0) return _bc;
+            _bc = ScanBroadcastAddresses();
+            _bcAt = Environment.TickCount64;
+            return _bc;
+        }
+    }
+    static readonly object BcLock = new();
+    static List<IPAddress> _bc = new();
+    static long _bcAt = long.MinValue / 2;
+
+    static List<IPAddress> ScanBroadcastAddresses()
     {
         var result = new List<IPAddress>();
         try
@@ -115,15 +130,14 @@ public class Dedup
 
 public static class AppPaths
 {
-    public static string Dir
+    /// Dossier des réglages, créé une seule fois (avant : vérifié sur le disque à chaque sauvegarde).
+    public static string Dir => _dir.Value;
+    static readonly Lazy<string> _dir = new(() =>
     {
-        get
-        {
-            var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DofusTurnFocus");
-            Directory.CreateDirectory(d);
-            return d;
-        }
-    }
+        var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DofusTurnFocus");
+        Directory.CreateDirectory(d);
+        return d;
+    });
 }
 
 public class FileLog

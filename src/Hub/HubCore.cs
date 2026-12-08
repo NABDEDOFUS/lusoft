@@ -145,7 +145,19 @@ public sealed class HubCore : IDisposable
 
     /// Fenêtres visibles des processus Moonlight. Une seule liste des processus par appel
     /// (avant : une lecture complète des processus du système pour chaque fenêtre ouverte).
+    /// Résultat gardé 1,5 s : sans fenêtre Moonlight associée, la recherche revenait à chaque seconde
+    /// et à chaque changement de fenêtre au premier plan (lecture de tous les processus du système).
     public static List<IntPtr> MoonlightWindows()
+    {
+        if (Environment.TickCount64 - _mlAt < 1500 && _mlCache.All(Native.IsWindow)) return _mlCache;
+        _mlCache = ScanMoonlightWindows();
+        _mlAt = Environment.TickCount64;
+        return _mlCache;
+    }
+    static List<IntPtr> _mlCache = new();
+    static long _mlAt = long.MinValue / 2;
+
+    static List<IntPtr> ScanMoonlightWindows()
     {
         var pids = new HashSet<uint>();
         foreach (var p in System.Diagnostics.Process.GetProcesses())

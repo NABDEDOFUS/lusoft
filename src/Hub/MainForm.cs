@@ -487,7 +487,7 @@ public sealed class MainForm : Form
         new ThemeTip().SetToolTip(forget, "Oublier ce PC");
         grid.Controls.Add(forget, 2, 0);
         grid.Controls.Add(FieldLabel("Application"), 0, 1);
-        grid.Controls.Add(appBox, 1, 1);
+        grid.Controls.Add(new InputField(appBox), 1, 1);
         var connect = new WoodButton { Text = "Se connecter", Icon = Picto.Play, Size = new Size(160, 36), Anchor = AnchorStyles.Right, Margin = new Padding(12, 0, 0, 0) };
         connect.Click += (_, _) => onConnect();
         grid.Controls.Add(connect, 3, 0);
@@ -532,8 +532,8 @@ public sealed class MainForm : Form
 
     internal static TextBox InputBox(string placeholder) => new()
     {
-        PlaceholderText = placeholder, BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Input,
-        ForeColor = Theme.Text, Font = Theme.BodyFont(10), Anchor = AnchorStyles.Left | AnchorStyles.Right
+        PlaceholderText = placeholder, BorderStyle = BorderStyle.None, BackColor = Theme.Input,
+        ForeColor = Theme.Text, Font = Theme.DisplayFont(10), Anchor = AnchorStyles.Left | AnchorStyles.Right
     };
 
     static Label Hint(string text) => new()
@@ -557,9 +557,11 @@ public sealed class MainForm : Form
 
     void RefreshView()
     {
+        // hub caché ou réduit : les listes ne sont pas reconstruites (elles le seront au réaffichage)
+        bool shown = Visible && WindowState != FormWindowState.Minimized;
         var accounts = _core.Accounts();
         string sig = string.Join("|", accounts.Select(a => $"{a.Name}/{a.Class}/{a.Pc}")) + "#" + _cfg.Leader;
-        if (sig != _accountSig)
+        if (shown && sig != _accountSig)
         {
             _accountSig = sig;
             _accountList.SuspendLayout();
@@ -579,7 +581,7 @@ public sealed class MainForm : Form
         }
 
         var agents = _core.Agents.Values.ToList();
-        UpdateVersionLines();
+        if (shown) UpdateVersionLines();
 
         // Aucun PC distant enregistré : on reprend l'IP du premier agent connecté.
         if (_cfg.Remotes.Count == 0 && agents.FirstOrDefault(a => a.Online) is { } first)
@@ -591,7 +593,9 @@ public sealed class MainForm : Form
             FillHosts(ip);
             _log.Write($"PC distant enregistré automatiquement : {ip} ({first.Pc})");
         }
-        string asig = string.Join("|", agents.Select(a => $"{a.Pc}/{a.Online}/{a.Endpoint.Address}/{string.Join(",", a.Chars.Select(c => c.Name))}/{_core.ResolveMoonlight(a) != IntPtr.Zero}"));
+        if (!shown) return;
+        var linked = agents.ToDictionary(a => a, a => _core.ResolveMoonlight(a) != IntPtr.Zero); // une seule recherche de fenêtre par agent
+        string asig = string.Join("|", agents.Select(a => $"{a.Pc}/{a.Online}/{a.Endpoint.Address}/{string.Join(",", a.Chars.Select(c => c.Name))}/{linked[a]}"));
         if (asig != _agentSig)
         {
             _agentSig = asig;
@@ -603,7 +607,7 @@ public sealed class MainForm : Form
                                              "• S'il tourne déjà : vérifie son IP du hub (clic droit sur son icône) et le pare-feu."));
             foreach (var a in agents)
             {
-                var cardCtl = new AgentCard(a, _core.ResolveMoonlight(a) != IntPtr.Zero);
+                var cardCtl = new AgentCard(a, linked[a]);
                 cardCtl.AssignButton.Click += (_, _) => AssignMoonlight(a.Pc);
                 _agentList.Controls.Add(cardCtl);
             }
@@ -1024,7 +1028,7 @@ public sealed class MainForm : Form
         using var pen = new Pen(Theme.Outline, 1f);
         e.Graphics.DrawPath(pen, path);
     }
-    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); SyncFloatBar(); }
+    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); SyncFloatBar(); if (Visible && IsHandleCreated) RefreshView(); }
 
     // ---------- Fenêtre / barre système ----------
 

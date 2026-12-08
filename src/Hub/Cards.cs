@@ -123,14 +123,76 @@ public sealed class AgentCard : Control
     }
 }
 
+/// Champ texte façon maquette : fond arrondi en creux, texte sans bordure Windows, police de l'app.
+public sealed class InputField : Control
+{
+    public readonly TextBox Box;
+    const int Radius = 11, PadX = 11;
+
+    public InputField(TextBox box)
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
+        Box = box;
+        Box.BorderStyle = BorderStyle.None;
+        Box.Anchor = AnchorStyles.None;
+        Height = 32;
+        Anchor = box.Anchor == AnchorStyles.None ? AnchorStyles.Left | AnchorStyles.Right : box.Anchor;
+        Margin = new Padding(3, 2, 3, 2); // même marge que le champ PC distant : bords alignés
+        Cursor = Cursors.IBeam;
+        Controls.Add(Box);
+        Box.GotFocus += (_, _) => Invalidate();
+        Box.LostFocus += (_, _) => Invalidate();
+        Theme.Changed += OnTheme;
+    }
+
+    void OnTheme() { Box.BackColor = Theme.Input; Box.ForeColor = Theme.Text; Invalidate(); }
+    protected override void Dispose(bool disposing) { if (disposing) Theme.Changed -= OnTheme; base.Dispose(disposing); }
+
+    public override string Text { get => Box.Text; set => Box.Text = value; }
+
+    protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); Box.Focus(); Box.SelectionStart = Box.TextLength; }
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        if (Box == null) return;
+        Box.SetBounds(PadX, (Height - Box.PreferredHeight) / 2 + 1, Math.Max(10, Width - PadX * 2), Box.PreferredHeight);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(Parent?.BackColor ?? Theme.Card);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        var r = new RectangleF(1, 1, Width - 2.5f, Height - 2.5f);
+        using (var path = Theme.Rounded(r, Radius))
+        {
+            using var fill = new SolidBrush(Theme.Input);
+            g.FillPath(fill, path);
+            // creux : ombre intérieure en haut à gauche, reflet en bas à droite
+            var clip = g.Clip; g.SetClip(path);
+            for (int i = 1; i <= 3; i++)
+            {
+                using var sh = new Pen(Color.FromArgb((Theme.Light ? 22 : 60) / i, 0, 0, 0), 1.6f);
+                using var p1 = Theme.Rounded(new RectangleF(r.X + i - 1, r.Y + i - 1, r.Width + 6, r.Height + 6), Radius);
+                g.DrawPath(sh, p1);
+            }
+            g.Clip = clip;
+            using var edge = new Pen(Box.Focused ? Color.FromArgb(150, Theme.Gold) : Color.FromArgb(Theme.Light ? 40 : 30, Theme.Light ? Color.Black : Color.White), Box.Focused ? 1.4f : 1f);
+            g.DrawPath(edge, path);
+        }
+    }
+}
+
 /// Champ texte + flèche ouvrant la liste des PC enregistrés (remplace la ComboBox Windows, impossible à thémer).
 public sealed class HostPicker : Control
 {
     public readonly TextBox Box;
+    readonly InputField _field;
     readonly WoodButton _arrow;
     readonly ContextMenuStrip _menu = new()
     {
-        ShowImageMargin = false, BackColor = Theme.Input, ForeColor = Theme.Text, Font = Theme.BodyFont(10),
+        ShowImageMargin = false, BackColor = Theme.Input, ForeColor = Theme.Text, Font = Theme.DisplayFont(10), Padding = new Padding(2, 4, 2, 4),
         Renderer = new ToolStripProfessionalRenderer(new DarkMenuColors())
     };
     public List<RemoteTarget> Items { get; } = new();
@@ -139,12 +201,12 @@ public sealed class HostPicker : Control
     public HostPicker()
     {
         BackColor = Theme.Card;
-        Height = 28;
+        Height = 34;
         Box = MainForm.InputBox("ex : 100.x.x.x ou nom du PC");
-        Box.Anchor = AnchorStyles.None;
-        _arrow = new WoodButton { Icon = Picto.Down, Size = new Size(28, 28) };
+        _field = new InputField(Box) { Anchor = AnchorStyles.None, Margin = Padding.Empty };
+        _arrow = new WoodButton { Icon = Picto.Down, Size = new Size(30, 30) };
         _arrow.Click += (_, _) => ShowMenu();
-        Controls.Add(Box);
+        Controls.Add(_field);
         Controls.Add(_arrow);
     }
 
@@ -159,8 +221,8 @@ public sealed class HostPicker : Control
     {
         base.OnLayout(e);
         if (_arrow == null) return; // appelé pendant le constructeur
-        Box.SetBounds(0, (Height - Box.Height) / 2, Math.Max(40, Width - 32), Box.Height);
-        _arrow.SetBounds(Width - 28, (Height - 28) / 2, 28, 28);
+        _field.SetBounds(0, (Height - 32) / 2, Math.Max(40, Width - 36), 32);
+        _arrow.SetBounds(Width - 31, (Height - 30) / 2, 30, 30);
     }
 
     void ShowMenu()
@@ -169,7 +231,7 @@ public sealed class HostPicker : Control
         _menu.BackColor = Theme.Input; // suit le thème choisi depuis
         foreach (var t in Items)
         {
-            var item = new ToolStripMenuItem($"{t.Host}   ·   {t.App}") { ForeColor = Theme.Text };
+            var item = new ToolStripMenuItem($"{t.Host}   ·   {t.App}") { ForeColor = Theme.Text, Font = Theme.DisplayFont(10), Padding = new Padding(4, 3, 4, 3) };
             item.Click += (_, _) => { Box.Text = t.Host; Picked?.Invoke(t); };
             _menu.Items.Add(item);
         }

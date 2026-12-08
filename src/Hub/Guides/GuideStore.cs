@@ -105,9 +105,11 @@ public sealed class GuideStore
     }
 
     /// Guides téléchargés, avec la progression du profil, du plus récemment ouvert au plus ancien.
-    public JsonArray Mine(string profile)
+    public JsonArray Mine(string profile) => Mine(LoadProfile(profile));
+
+    /// Même chose avec le profil déjà en mémoire (pas de relecture du fichier à chaque rafraîchissement).
+    public JsonArray Mine(Profile p)
     {
-        var p = LoadProfile(profile);
         var rows = new List<(long seen, JsonObject row)>();
         var ids = LocalIds();
         foreach (int gone in _summaries.Keys.Where(k => !ids.Contains(k)).ToList()) _summaries.Remove(gone);

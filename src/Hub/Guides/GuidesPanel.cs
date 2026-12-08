@@ -93,7 +93,27 @@ public sealed class GuidesPanel : WebTabPanel
 
     void SaveProfile() => _store.SaveProfile(CurrentProfile(), _profile);
 
-    void PostMine() => Post(new JsonObject { ["t"] = "mine", ["guides"] = _store.Mine(CurrentProfile()) });
+    void PostMine() => Post(new JsonObject { ["t"] = "mine", ["guides"] = _store.Mine(_profile) });
+
+    /// Profils (un par perso, chacun avec sa progression) : liste avec le nombre de guides commencés.
+    void PostProfiles()
+    {
+        var list = new JsonArray();
+        foreach (var name in _store.Profiles())
+        {
+            var p = name == CurrentProfile() ? _profile : _store.LoadProfile(name);
+            list.Add(new JsonObject { ["name"] = name, ["guides"] = p.Progress.Count });
+        }
+        Post(new JsonObject { ["t"] = "profiles", ["list"] = list, ["current"] = CurrentProfile() });
+    }
+
+    void SelectProfile(string name)
+    {
+        _cfg.GuideProfile = name; _cfg.Save();
+        _profileName = name;
+        _profile = _store.LoadProfile(name);
+        Log.Write($"Profil de guides : {name}.");
+    }
 
     protected override async Task OnMessage(string t, JsonElement m)
     {
@@ -103,13 +123,14 @@ public sealed class GuidesPanel : WebTabPanel
             {
                 string p = CurrentProfile();
                 _profile = _store.LoadProfile(p);
-                var mine = _store.Mine(p);
+                var mine = _store.Mine(_profile);
                 int resume = _pending != null && mine.Count > 0 ? GuideStore.Int(mine[0]?["id"]) : 0;
                 Post(new JsonObject
                 {
                     ["t"] = "init",
                     ["mine"] = mine,
                     ["prefs"] = new JsonObject { ["travel"] = _prefs.Travel },
+                    ["profile"] = p,
                 });
                 _ready = true;
                 if (resume > 0) await OpenGuide(resume, 0);
@@ -122,6 +143,34 @@ public sealed class GuidesPanel : WebTabPanel
             case "mine":
                 PostMine();
                 break;
+            case "profiles":
+                PostProfiles();
+                break;
+            case "profile": // choisir le profil actif
+            {
+                string name = S(m, "name");
+                if (_store.Profiles().Contains(name) && name != CurrentProfile()) SelectProfile(name);
+                PostProfiles(); PostMine();
+                break;
+            }
+            case "profile-add":
+            {
+                string name = GuideStore.CleanName(S(m, "name"));
+                if (!_store.AddProfile(name)) { Post(Error(name.Length == 0 ? "Donne un nom au profil." : $"Le profil « {name} » existe déjà.")); return; }
+                SelectProfile(name);
+                PostProfiles(); PostMine();
+                break;
+            }
+            case "profile-delete":
+            {
+                string name = S(m, "name");
+                var all = _store.Profiles();
+                if (!all.Contains(name) || all.Count <= 1) return; // on garde toujours au moins un profil
+                _store.DeleteProfile(name);
+                if (name == CurrentProfile()) SelectProfile(_store.Profiles()[0]);
+                PostProfiles(); PostMine();
+                break;
+            }
             case "list":
             {
                 string section = S(m, "section");

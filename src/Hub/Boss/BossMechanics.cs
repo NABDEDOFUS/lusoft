@@ -92,11 +92,17 @@ public sealed class BossMechanics
 
         // ---------- infos ----------
         var info = new JsonObject();
+        // race, zones et succès ne dépendent pas les uns des autres ni des sorts : demandés en même temps
+        // (avant : une requête après l'autre, ce qui allongeait l'ouverture de la section Infos)
         int race = I(m["race"]);
-        if (race > 0) info["race"] = Fr((await Data($"monster-races?id={race}&$select[]=name")).FirstOrDefault()?["name"]);
         var subIds = (m["subareas"] as JsonArray ?? new JsonArray()).Select(n => I(n)).Where(i => i > 0).Take(4).ToList();
-        if (subIds.Count > 0)
-            info["zones"] = new JsonArray((await Data($"subareas?{Ids("id", subIds)}&$select[]=id&$select[]=name")).Select(s => (JsonNode?)Fr(s?["name"])).Where(s => S(s).Length > 0).ToArray());
+        var achIds = (m["achievements"] as JsonArray ?? new JsonArray()).Select(n => I(n)).Where(i => i > 0).Take(12).ToList();
+        var raceTask = race > 0 ? Data($"monster-races?id={race}&$select[]=name") : null;
+        var zonesTask = subIds.Count > 0 ? Data($"subareas?{Ids("id", subIds)}&$select[]=id&$select[]=name") : null;
+        var achTask = achIds.Count > 0 ? Data($"achievements?{Ids("id", achIds)}&$select[]=id&$select[]=name&$select[]=description&$limit=20") : null;
+        if (raceTask != null) info["race"] = Fr((await raceTask).FirstOrDefault()?["name"]);
+        if (zonesTask != null)
+            info["zones"] = new JsonArray((await zonesTask).Select(s => (JsonNode?)Fr(s?["name"])).Where(s => S(s).Length > 0).ToArray());
         var traits = new JsonArray();
         void Trait(string key, bool expected, string text) { if (m[key] is JsonValue v && v.TryGetValue(out bool b) && b == expected) traits.Add(text); }
         Trait("canMove", false, "Ne se déplace pas");
@@ -108,10 +114,9 @@ public sealed class BossMechanics
         Trait("soulCaptureForbidden", true, "Capture d'âme impossible");
         info["traits"] = traits;
 
-        var achIds = (m["achievements"] as JsonArray ?? new JsonArray()).Select(n => I(n)).Where(i => i > 0).Take(12).ToList();
-        if (achIds.Count > 0)
+        if (achTask != null)
         {
-            var achs = await Data($"achievements?{Ids("id", achIds)}&$select[]=id&$select[]=name&$select[]=description&$limit=20");
+            var achs = await achTask;
             var chIds = new List<int>();
             foreach (var a in achs.OfType<JsonObject>())
                 foreach (Match x in Regex.Matches(Fr(a["description"]), @"\[challenge,(\d+)\]"))

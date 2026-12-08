@@ -290,6 +290,14 @@ function img(src,cls){ const i=el("img",cls); try{ if(new URL(src).protocol==="h
 function n(v){ return (v||0).toLocaleString("fr-FR"); }
 function plain(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
 
+function bossRow(b){
+  const r=el("div","card row");
+  r.append(img(b.img), el("div","name",b.name));
+  const lv=b.grades.map(g=>g.lvl); const lo=Math.min(...lv), hi=Math.max(...lv);
+  r.append(el("span","lvl","niv. "+(lo===hi?lo:lo+"–"+hi)));
+  r.onclick=()=>openBoss(b.id);
+  return r;
+}
 // ---------- liste ----------
 function drawList(){
   const box=$("list"); box.textContent="";
@@ -305,18 +313,15 @@ function drawList(){
     list.textContent="";
     if(state.boss==null){ list.append(el("div","spin","Chargement des boss…")); count.textContent=""; return; }
     const f=plain(state.filter.trim());
-    let items=state.boss.filter(b=>!f || plain(b.name).includes(f) || String(b.grades[0].lvl)===f);
+    // nom de recherche et ligne préparés une seule fois par boss : taper dans la recherche ne recrée plus
+    // toutes les lignes (ni ne recharge leurs images) à chaque lettre
+    let items=state.boss.filter(b=>!f || (b._key??=plain(b.name)).includes(f) || String(b.grades[0].lvl)===f);
     items.sort(state.sort==="name" ? (a,b)=>a.name.localeCompare(b.name,"fr") : (a,b)=>a.grades[0].lvl-b.grades[0].lvl || a.name.localeCompare(b.name,"fr"));
     count.textContent=items.length+" boss";
     if(!items.length) list.append(el("div","empty","Aucun boss ne correspond."));
-    for(const b of items){
-      const r=el("div","card row");
-      r.append(img(b.img), el("div","name",b.name));
-      const lv=b.grades.map(g=>g.lvl); const lo=Math.min(...lv), hi=Math.max(...lv);
-      r.append(el("span","lvl","niv. "+(lo===hi?lo:lo+"–"+hi)));
-      r.onclick=()=>openBoss(b.id);
-      list.append(r);
-    }
+    const frag=document.createDocumentFragment();
+    for(const b of items) frag.append(b._row ??= bossRow(b));
+    list.append(frag);
  }
   rows();
   box.scrollTop=state.scroll;

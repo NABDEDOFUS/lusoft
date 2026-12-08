@@ -45,16 +45,20 @@ public static class Theme
         var old = P; var nw = Find(name);
         if (nw == old) return;
         P = nw;
+        ClearShadowCache();
         foreach (Form f in Application.OpenForms) { Recolor(f, old, nw); TitleBar(f); f.Invalidate(true); }
         Changed?.Invoke();
     }
 
     static Color[] Slots(Palette p) => new[] { p.Bg, p.Card, p.Input, p.Text, p.SubText, p.CardHover, p.Side, p.Gold, p.GoldDark, p.Lime, p.Green, p.Red, p.Border, p.BorderLight, p.BorderDark };
+    static readonly Dictionary<Palette, Color[]> SlotCache = new();
+    static Color[] SlotsOf(Palette p) { if (!SlotCache.TryGetValue(p, out var s)) SlotCache[p] = s = Slots(p); return s; }
 
     public static Color Map(Color c, Palette from, Palette to)
     {
-        var a = Slots(from); var b = Slots(to);
-        for (int i = 0; i < a.Length; i++) if (a[i].ToArgb() == c.ToArgb() && c.A == 255) return b[i];
+        if (c.A != 255) return c;
+        var a = SlotsOf(from); int argb = c.ToArgb();
+        for (int i = 0; i < a.Length; i++) if (a[i].ToArgb() == argb) return SlotsOf(to)[i];
         return c;
     }
 
@@ -131,7 +135,31 @@ public static class Theme
 
     /// Ombre douce « en relief » (style de la maquette) : ombre portée en bas à droite et reflet clair en haut à gauche.
     /// Simule un flou en empilant des contours de plus en plus larges et transparents.
+    /// Dessinée une fois par taille dans une image gardée en cache (une douzaine de remplissages anticrénelés
+    /// en moins à chaque survol ou redessin), puis simplement recopiée.
     public static void SoftShadow(Graphics g, RectangleF body, float radius, float depth = 1f, Color? glow = null)
+    {
+        if (body.Width <= 0 || body.Height <= 0) return;
+        int m = (int)Math.Ceiling(Math.Max(2, Math.Round(6 * depth)) * 0.9f + 3f * depth * 1.1f) + 2; // marge occupée par l'ombre
+        float x0 = body.X - m, y0 = body.Y - m;
+        int ox = (int)Math.Floor(x0), oy = (int)Math.Floor(y0);
+        float fx = MathF.Round((x0 - ox) * 4) / 4, fy = MathF.Round((y0 - oy) * 4) / 4; // position au quart de pixel près
+        var key = (MathF.Round(body.Width * 4) / 4, MathF.Round(body.Height * 4) / 4, radius, depth, glow?.ToArgb() ?? 0, fx, fy, P.Name);
+        if (!ShadowCache.TryGetValue(key, out var bmp))
+        {
+            if (ShadowCache.Count >= 48) ClearShadowCache();
+            bmp = new Bitmap((int)Math.Ceiling(body.Width + fx) + m * 2 + 1, (int)Math.Ceiling(body.Height + fy) + m * 2 + 1, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (var bg = Graphics.FromImage(bmp))
+                DrawSoftShadow(bg, new RectangleF(m + fx, m + fy, body.Width, body.Height), radius, depth, glow);
+            ShadowCache[key] = bmp;
+        }
+        g.DrawImageUnscaled(bmp, ox, oy);
+    }
+
+    static readonly Dictionary<(float, float, float, float, int, float, float, string), Bitmap> ShadowCache = new();
+    static void ClearShadowCache() { foreach (var b in ShadowCache.Values) b.Dispose(); ShadowCache.Clear(); }
+
+    static void DrawSoftShadow(Graphics g, RectangleF body, float radius, float depth, Color? glow)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         int n = Math.Max(2, (int)Math.Round(6 * depth));
