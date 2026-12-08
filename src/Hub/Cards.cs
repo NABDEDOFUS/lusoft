@@ -43,7 +43,7 @@ public sealed class AccountCard : Control
         Theme.PaintCard(g, ClientRectangle, Theme.Card);
 
         // numéro d'initiative
-        TextRenderer.DrawText(g, (_index + 1).ToString(), Theme.DisplayFont(16), new Rectangle(8, 0, 26, Height), Theme.GoldDark,
+        TextRenderer.DrawText(g, (_index + 1).ToString(), Theme.DisplayFont(12), new Rectangle(4, 0, 22, Height), Theme.GoldDark,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
 
         // tête de classe dans un médaillon
