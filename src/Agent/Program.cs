@@ -112,6 +112,7 @@ class AgentContext : ApplicationContext
     readonly ToolStripMenuItem _status;
     readonly DecoyForm _decoy = new();
     readonly ShellWatcher _shell = new();
+    readonly ClipWatcher _clip = new();
     readonly Control _ui = new();
     readonly UdpClient _udp;
     readonly Dedup _dedup = new();
@@ -153,6 +154,15 @@ class AgentContext : ApplicationContext
         _fgHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND,
                                          IntPtr.Zero, _fgProc, 0, 0, Native.WINEVENT_OUTOFCONTEXT);
         _shell.Flash += OnFlash;
+
+        // texte copié ici (Ctrl+C dans le stream) : envoyé au hub tant qu'il répond
+        _clip.Copied += text =>
+        {
+            if (_hub == null || DateTime.Now - _lastHubContact > TimeSpan.FromSeconds(10)) return;
+            var cm = NewMsg("clip");
+            cm.Text = text;
+            _ = Protocol.SendAsync(_udp, cm, _hub, repeat: 2);
+        };
 
         _helloTimer.Tick += (_, _) => SendHello();
         _helloTimer.Start();        SendHello();
@@ -246,7 +256,14 @@ class AgentContext : ApplicationContext
             catch { await Task.Delay(500); continue; }
             var m = Protocol.Decode(r.Buffer);
             if (m == null || m.Token != _cfg.Token || !_dedup.IsNew(m.Id)) continue;
-            if (m.T is not ("arm" or "disarm" or "launch" or "update" or "ack")) continue;
+            if (m.T is not ("arm" or "disarm" or "launch" or "update" or "ack" or "clip")) continue;
+            if (m.T == "clip")
+            {
+                // texte copié sur le PC du hub : posé ici, Ctrl+V dans le stream le colle
+                if (m.Text is { Length: > 0 and <= ClipWatcher.MaxChars } text)
+                    _ui.BeginInvoke(() => _clip.Write(text));
+                continue;
+            }
 
             if (string.IsNullOrEmpty(_cfg.HubIp)) _hub = new IPEndPoint(r.RemoteEndPoint.Address, Protocol.HubPort);
             bool wasConnected = DateTime.Now - _lastHubContact < TimeSpan.FromSeconds(10);

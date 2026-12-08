@@ -64,6 +64,7 @@ public class HubConfig
     public List<string> Order { get; set; } = new();
     public string Leader { get; set; } = "";
     public bool AutoFocus { get; set; } = true;
+    public bool ShareClipboard { get; set; } = true; // texte copié partagé avec les agents (Moonlight ne le fait pas)
     public string Token { get; set; } = "";
     public Dictionary<string, string> MoonlightTitleByPc { get; set; } = new();
     public string MoonlightExe { get; set; } = "";     // vide = recherche automatique

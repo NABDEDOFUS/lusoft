@@ -21,6 +21,7 @@ public sealed class MainForm : Form
     readonly FlowLayoutPanel _accountList = NewStack();
     readonly FlowLayoutPanel _agentList = NewStack();
     readonly GoldCheck _chkAuto = new("Focus auto au début du tour (PC distants)");
+    readonly GoldCheck _chkClip = new("Copier-coller partagé avec les PC distants");
     readonly TextBox _logBox = new()
     {
         Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
@@ -400,6 +401,18 @@ public sealed class MainForm : Form
         _chkAuto.Margin = new Padding(0, 0, 0, 8);
         _chkAuto.CheckedChanged += () => SetAutoFocus(_chkAuto.Checked);
         remoteLayout.Controls.Add(_chkAuto);
+
+        // presse-papiers partagé : une ligne de plus en tête de la colonne
+        remoteLayout.RowStyles.Insert(0, new RowStyle(SizeType.AutoSize));
+        _chkClip.Checked = _cfg.ShareClipboard;
+        _chkClip.Dock = DockStyle.Fill;
+        _chkClip.Margin = new Padding(0, 0, 0, 8);
+        _chkClip.CheckedChanged += () =>
+        {
+            _cfg.ShareClipboard = _chkClip.Checked; _cfg.Save();
+            _log.Write("Presse-papiers partagé avec les PC distants " + (_cfg.ShareClipboard ? "activé." : "coupé."));
+        };
+        remoteLayout.Controls.Add(_chkClip);
 
         // Connexion Moonlight : lance le stream (Vibeshine démarre l'agent sur l'autre PC).
         remoteLayout.Controls.Add(new SectionLabel("Connexion Moonlight"));

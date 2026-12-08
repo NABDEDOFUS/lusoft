@@ -15,6 +15,7 @@ public class AgentState
     public IntPtr Moonlight;
     public string? LastChar;
     public string? Version, UpdateStatus; // envoyés par l'agent (null = agent trop ancien)
+    public string? ClipSent;              // dernier texte du presse-papiers que ce PC a déjà (envoyé ou reçu)
     public bool Online => DateTime.Now - LastSeen < TimeSpan.FromSeconds(8);
 }
 
@@ -45,6 +46,28 @@ public sealed class HubCore : IDisposable
         _fgProc = OnForeground;
         _fgHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND,
                                          IntPtr.Zero, _fgProc, 0, 0, Native.WINEVENT_OUTOFCONTEXT);
+
+        _clip = new ClipWatcher();
+        _clip.Copied += text =>
+        {
+            // copié ici pendant que Moonlight est devant (ex. touche « copier la position » en jeu) : envoyé tout de suite
+            var fg = Native.GetForegroundWindow();
+            foreach (var agent in Agents.Values.Where(a => a.Online))
+                if (ResolveMoonlight(agent) == fg) SendClip(agent, text);
+        };
+    }
+
+    readonly ClipWatcher _clip;
+
+    // ---------- Presse-papiers partagé ----------
+
+    /// Envoie le texte copié sur ce PC à l'agent, s'il ne l'a pas déjà (Ctrl+V dans Moonlight le collera là-bas).
+    void SendClip(AgentState agent, string? text)
+    {
+        if (!_cfg.ShareClipboard || text == null || text == agent.ClipSent) return;
+        agent.ClipSent = text;
+        var m = new Msg { T = "clip", Pc = Environment.MachineName, Text = text, Token = _cfg.Token };
+        _ = Protocol.SendAsync(_udp, m, agent.Endpoint, repeat: 2);
     }
 
     // ---------- Comptes ----------
@@ -218,6 +241,7 @@ public sealed class HubCore : IDisposable
             {
                 SendToAgent(agent, "disarm", agent.LastChar);  // tu reviens sur ce PC : Dofus reprend le focus là-bas
                 _log.Write($"Moonlight ({agent.Pc}) au premier plan -> DISARM envoyé.");
+                SendClip(agent, ClipWatcher.Read());           // ce que tu as copié ici est prêt pour Ctrl+V là-bas
             }
             else if (prev == ml && _cfg.AutoFocus)
             {
@@ -278,8 +302,19 @@ public sealed class HubCore : IDisposable
     {
         // Messages venus du réseau : tailles et nombres bornés (un appareil du réseau ne peut pas gonfler
         // la liste des agents en mémoire ni l'ordre des persos enregistré dans hub.json).
-        m.Pc = Cap(m.Pc, MaxName)!; m.Char = Cap(m.Char, MaxName); m.Text = Cap(m.Text, MaxText);
+        m.Pc = Cap(m.Pc, MaxName)!; m.Char = Cap(m.Char, MaxName);
         m.Ver = Cap(m.Ver, 20); m.Upd = Cap(m.Upd, 80);
+        if (m.T == "clip")
+        {
+            // copié sur un PC distant (Ctrl+C dans Moonlight) : seulement d'un agent déjà connu et en ligne
+            if (!_cfg.ShareClipboard || m.Text is not { Length: > 0 and <= ClipWatcher.MaxChars } text
+                || !Agents.TryGetValue(m.Pc, out var src) || !src.Online) return;
+            src.LastSeen = DateTime.Now;
+            src.ClipSent = text;   // il l'a déjà : inutile de le lui renvoyer
+            _clip.Write(text);
+            return;
+        }
+        m.Text = Cap(m.Text, MaxText);
         m.Chars = m.Chars?.Where(c => c != null && !string.IsNullOrEmpty(c.Name) && c.Name.Length <= MaxName && (c.Class ?? "").Length <= MaxName)
                           .Select(c => new CharInfo { Name = c.Name, Class = c.Class ?? "" }).Take(MaxChars).ToList();
         if (string.IsNullOrEmpty(m.Pc)) return;
@@ -325,6 +360,7 @@ public sealed class HubCore : IDisposable
     public void Dispose()
     {
         if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);
+        _clip.Dispose();
         _udp.Dispose();
     }
 }

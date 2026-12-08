@@ -9,6 +9,7 @@ namespace DofusTurnFocus;
 ///   agent -> hub : hello (toutes les 2 s), turn (début de tour détecté), info (texte pour le journal du hub)
 ///   hub -> agent : arm (poser le leurre), disarm (rendre le focus à Dofus), launch (lancer Dofus),
 ///                  update (chercher et installer une mise à jour), ack (réponse à hello)
+///   dans les deux sens : clip (texte copié, pour le copier-coller à travers Moonlight)
 public class Msg
 {
     public string T { get; set; } = "";          // hello | turn | info | arm | disarm | launch

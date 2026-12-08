@@ -60,6 +60,11 @@ Dans l'interface web de Vibeshine du PC distant → **Applications** → ajoute 
 - **Elevated** : décoché
 
 Dans le hub, mets cette application dans le champ **Application**.
+
+### Copier-coller à travers Moonlight
+
+Moonlight ne transmet pas le presse-papiers : le hub et l'agent le partagent eux-mêmes (texte seulement). Ctrl+C / Ctrl+V marchent alors normalement dans le stream, dans les deux sens : ce que tu copies sur le PC principal se colle sur le PC distant, et inversement.
+Les touches ne sont pas interceptées. Le texte marqué privé par un gestionnaire de mots de passe n'est jamais envoyé. Case **Copier-coller partagé avec les PC distants** dans l'onglet PC distants pour le couper.
 Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Windows**.
 
 ## Onglet Guides
@@ -106,7 +111,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.15 · à jour » / « AGENT v1.0.15 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.16 · à jour » / « AGENT v1.0.16 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
