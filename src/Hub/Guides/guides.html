@@ -149,7 +149,7 @@ select:focus,input:focus{border-color:var(--golddark)}
 .wood:hover{filter:none;background:var(--hover)}.wood:active{filter:none;box-shadow:none}
 .wood.gold,.wood.on{background:var(--gold);color:var(--onacc);border-color:transparent;box-shadow:0 3px 10px var(--accsh)}
 .wood.gold:hover,.wood.on:hover{background:var(--gold);filter:brightness(.94)}
-.wood.icon{border-radius:12px}
+.wood.icon{border-radius:12px;padding:0}
 input,select,textarea{border-radius:10px!important}
 ::-webkit-scrollbar-track{background:transparent!important}
 ::-webkit-scrollbar-thumb{border-color:var(--bg)!important}
@@ -168,7 +168,7 @@ input:focus,select:focus,textarea:focus{box-shadow:var(--shin),0 0 0 2px var(--p
 .tab.on{box-shadow:var(--shs);border-color:transparent!important;border-radius:12px}
 .toast{box-shadow:var(--sh)!important;border-color:transparent!important}
 .tipbox{box-shadow:var(--sh)!important;border-color:transparent!important}
-svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.wood.icon svg.i{width:17px;height:17px;vertical-align:middle}.ico{display:inline-flex;align-items:center}
+svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.wood.icon svg.i{width:17px;height:17px;flex:none;vertical-align:middle}.ico{display:inline-flex;align-items:center}
 /* onglet Profil : un bloc par profil, pastille ronde pour le profil actif */
 .phint{color:var(--sub);font-size:12.5px;margin:2px 4px 10px}
 .g.prof{cursor:pointer}
@@ -177,6 +177,22 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
 .g.prof .radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:var(--accglow)}
 .g.prof .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:999px;background:var(--posbg);color:var(--pos);font-weight:600;font-size:12px}
 .tab svg.i{width:15px;height:15px;vertical-align:-.2em}
+/* quêtes de l'étape : ligne de pastilles sous la position, et un bloc par quête dans le texte */
+.qline{display:flex;flex-wrap:wrap;gap:6px;padding:7px 14px;border-bottom:1px solid var(--border);background:var(--head)}
+.qline.hidden{display:none}
+.qline.past .qchip{opacity:.62;box-shadow:none;background:transparent;border:1px dashed color-mix(in srgb,var(--quest) 45%,transparent)}
+.qchip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 8px;background:var(--card);box-shadow:var(--shs);font-size:12.5px;font-weight:600;color:var(--quest);max-width:100%;min-width:0}
+.qchip svg.i,.qh svg.i{width:14px;height:14px;flex:none;vertical-align:0}
+.qn{cursor:pointer;color:var(--quest);font-weight:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.qn:hover{text-decoration:underline;text-underline-offset:2px}
+.qtag{font-size:10.5px;font-weight:700;letter-spacing:.02em;border-radius:999px;padding:1px 7px;flex:none}
+.qtag.start{background:var(--gold);color:var(--onacc)}
+.qtag.in_progress{background:var(--posbg);color:var(--pos)}
+.qtag.end{background:color-mix(in srgb,var(--dungeon) 22%,transparent);color:var(--dungeon)}
+.qtag.setup{background:color-mix(in srgb,var(--sub) 18%,transparent);color:var(--sub)}
+.qb{margin:0 0 10px;padding:8px 12px 8px 14px;border-radius:14px;background:color-mix(in srgb,var(--quest) 6%,var(--card));box-shadow:var(--shs);position:relative}
+.qb::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--quest)}
+.qh{display:flex;align-items:center;gap:7px;margin:0 0 5px;font-size:12.5px;font-weight:700;color:var(--quest);min-width:0}
 .tab.right{margin-left:auto;flex:none} /* profil collé à droite du bandeau */
 </style>
 </head>
@@ -203,6 +219,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
       <span class="map" id="map"></span>
       <div class="prog"><div class="bar"><i id="progBar"></i></div></div>
     </div>
+    <div class="qline hidden" id="qline"></div>
     <div class="step" id="step"></div>
     <div class="rfoot">
       <button class="wood" id="prev2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>&nbsp;Précédente</button>
@@ -364,7 +381,7 @@ function mineRow(g){
 // Guide terminé : ligne compacte, nom sans son préfixe « [GP81] » et gros tick vert. Un clic le rouvre.
 function doneRow(g){
   const r=el("div","g done");
-  r.title=g.name+" — terminé ("+g.steps+" étapes). Clic : rouvrir";
+  r.title=g.name+" — terminé ("+g.steps+" étapes)";
   r.append(el("div","name",g.name));
   { const k=el("span","tick"); k.append(ico("ok")); r.append(k); }
   r.onclick=()=>send({t:"open", id:g.id});
@@ -397,7 +414,7 @@ function goStep(n, initial){
   $("map").textContent = hasPos ? s.map : (s.name||"");
   renderStep(s.text||"");
   $("step").scrollTop=0;
-  if(!initial || true) send({t:"step", id:state.guide.id, step:n});
+  send({t:"step", id:state.guide.id, step:n});
 }
 
 // raccourcis clavier du hub (fonctionnent même quand l'onglet est caché)
@@ -509,7 +526,8 @@ const SVG={
   dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   shield:'<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/>',
-  sword:'<path d="M14.5 4H20v5.5l-9.5 9.5-5.5-5.5zM4 20l3.5-3.5M8 13l3 3"/>'
+  sword:'<path d="M14.5 4H20v5.5l-9.5 9.5-5.5-5.5zM4 20l3.5-3.5M8 13l3 3"/>',
+  quest:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>'
 };
 const svgHtml=n=>'<svg class="i" '+SVG_ATTR+'>'+SVG[n]+'</svg>';
 function ico(n){ const s=document.createElement("span"); s.className="ico"; s.innerHTML=svgHtml(n); return s; }
@@ -628,16 +646,79 @@ function fragment(html){
   const f=document.createDocumentFragment(); clean(doc.body,f); return f;
 }
 
+// Blocs de quête des guides : <div data-type="quest-block" questname="…" status="start|in_progress|end|setup">…</div>
+const QUEST_STATUS={start:"À lancer", in_progress:"En cours", end:"À rendre", setup:"Préparation"};
+function questName(name){
+  const s=el("span","qn",name);
+  s.title="Clic : ouvrir la quête sur Dofus pour les Noobs";
+  s.onclick=e=>{ e.stopPropagation(); send({t:"quest", name}); };
+  return s;
+}
+function questHead(cls, q){
+  const h=el("span",cls); h.innerHTML=svgHtml("quest"); h.append(questName(q.name));
+  if(QUEST_STATUS[q.status]) h.append(el("span","qtag "+q.status, QUEST_STATUS[q.status]));
+  return h;
+}
+// noms des quêtes balisées <quest>…</quest> dans un texte (sans doublon)
+function questTags(text){
+  const out=new Set(), re=/<quest\b[^>]*>([\s\S]*?)<\/quest>/gi; let m;
+  while((m=re.exec(text))){ const n=new DOMParser().parseFromString(m[1],"text/html").body.textContent.trim().slice(0,120); if(n) out.add(n); }
+  return out;
+}
+function splitQuests(text){
+  const re=/<div\s+data-type="quest-block"[^>]*>/gi, parts=[]; let last=0, m;
+  while((m=re.exec(text))){
+    const end=text.indexOf("</div>", re.lastIndex); if(end<0) break;
+    const tag=new DOMParser().parseFromString(m[0]+"</div>","text/html").body.firstElementChild;
+    const name=(tag && (tag.getAttribute("questname")||tag.getAttribute("title"))||"").trim().slice(0,120);
+    if(m.index>last) parts.push({text:text.slice(last,m.index)});
+    let body=text.slice(re.lastIndex,end);
+    // le bloc commence souvent par « <quest>Nom</quest> : » : l'en-tête l'affiche déjà, on ne le répète pas
+    const lead=body.match(/^(?:\s|<br\s*\/?>)*<quest\b[^>]*>([\s\S]*?)<\/quest>\s*:?\s*(?:<br\s*\/?>)?/i);
+    const same=s=>plainTxt(new DOMParser().parseFromString(s,"text/html").body.textContent).replace(/\s+/g," ").trim();
+    if(name && lead && same(lead[1])===same(name)) body=body.slice(lead[0].length);
+    parts.push({text:body, quest:name?{name, status:tag.getAttribute("status")||""}:null});
+    last=re.lastIndex=end+6;
+  }
+  if(last<text.length) parts.push({text:text.slice(last)});
+  return parts;
+}
+
 function renderStep(text){
   const box=$("step"); box.textContent="";
-  const re=/<checkbox>([\s\S]*?)<\/checkbox>|<image\s+url\s*=\s*"([^"]+)"(?:\s+ratio\s*=\s*"([\d.,]+)")?\s*\/?>/gi;
-  let last=0, m, idx=0;
   const key=state.guide.id+":"+state.step;
   const ticked=new Set(state.checks[key]||[]);
+  const ctx={idx:0, key, ticked};
+  const parts=splitQuests(text), seen=new Map();
+  for(const p of parts){
+    if(!p.quest){ renderPart(box, p.text, ctx); continue; }
+    const b=el("div","qb"); b.append(questHead("qh", p.quest)); renderPart(b, p.text, ctx); box.append(b);
+    if(!seen.has(p.quest.name)) seen.set(p.quest.name, p.quest);
+  }
+  // étape sans bloc de quête : quêtes citées dans son texte, sinon celles de la dernière étape qui en avait (en plus discret)
+  let past=false;
+  if(!seen.size) for(const n of questTags(text)) seen.set(n, {name:n, status:""});
+  if(!seen.size) for(let i=state.step-2; i>=0 && i>=state.step-41 && !seen.size; i--){
+    const t=(state.guide.steps[i]||{}).text||"";
+    for(const p of splitQuests(t)) if(p.quest && p.quest.status!=="end" && !seen.has(p.quest.name)) seen.set(p.quest.name, {name:p.quest.name, status:""});
+    if(!seen.size) for(const n of questTags(t)) seen.set(n, {name:n, status:""});
+    past=seen.size>0;
+  }
+  const ql=$("qline"); ql.textContent=""; ql.classList.toggle("hidden", !seen.size); ql.classList.toggle("past", past);
+  ql.title=past?"Quête des étapes précédentes (cette étape n'en cite pas)":"";
+  for(const q of seen.values()) ql.append(questHead("qchip", q));
+  if(!box.textContent.trim() && !box.querySelector("img")) box.append(el("div","empty","Étape vide."));
+}
+
+// Texte d'une étape (ou d'un bloc de quête) : cases à cocher et images ; ctx.idx numérote les cases sur toute l'étape
+function renderPart(box, text, ctx){
+  const re=/<checkbox>([\s\S]*?)<\/checkbox>|<image\s+url\s*=\s*"([^"]+)"(?:\s+ratio\s*=\s*"([\d.,]+)")?\s*\/?>/gi;
+  let last=0, m;
+  const {key, ticked}=ctx;
   while((m=re.exec(text))){
     if(m.index>last) box.append(fragment(text.slice(last,m.index)));
     if(m[1]!==undefined){
-      const i=++idx;
+      const i=++ctx.idx;
       const row=el("div","cb"+(ticked.has(i)?" on":""));
       const b=el("span","box"); if(ticked.has(i)) b.innerHTML=svgHtml("ok"); const t=el("div","txt"); t.append(fragment(m[1]));
       row.append(b,t);
@@ -654,7 +735,6 @@ function renderStep(text){
     last=re.lastIndex;
   }
   if(last<text.length) box.append(fragment(text.slice(last)));
-  if(!box.textContent.trim() && !box.querySelector("img")) box.append(el("div","empty","Étape vide."));
 }
 
 // ---------- fenêtres ----------
@@ -686,7 +766,7 @@ window.chrome.webview.addEventListener("message", ev=>{
       break;
     case "mine":
       state.mine=m.guides;
-      for(const k in state.lists) for(const g of state.lists[k]) g.local = m.guides.some(x=>x.id===g.id);
+      { const ids=new Set(m.guides.map(x=>x.id)); for(const k in state.lists) for(const g of state.lists[k]||[]) g.local=ids.has(g.id); }
       if(!state.guide) drawList();
       break;
     case "profiles":
@@ -696,7 +776,8 @@ window.chrome.webview.addEventListener("message", ev=>{
       break;
     case "guide": openGuide(m.guide, m.step, m.checks, m.note); break;
     case "refresh":
-      if(state.guide && state.guide.id===m.guide.id){ state.guide=m.guide; goStep(state.step); toast(m.note||"Guide mis à jour"); }
+      if(state.guide && state.guide.id===m.guide.id){ state.guide=m.guide; goStep(state.step); }
+      if(!state.guide || state.guide.id===m.guide.id) toast(m.note||"Guide mis à jour"); // aussi depuis « Mes guides » (bouton ⟳)
       break;
     case "error":
       toast(m.text);

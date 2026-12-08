@@ -259,11 +259,27 @@ public sealed class HubCore : IDisposable
         }
     }
 
+    const int MaxAgents = 16, MaxChars = 16, MaxName = 64, MaxText = 500;
+
+    static string? Cap(string? s, int max) => s == null ? null : s.Length > max ? s[..max] : s;
+
     void Handle(Msg m, IPAddress from)
     {
+        // Messages venus du réseau : tailles et nombres bornés (un appareil du réseau ne peut pas gonfler
+        // la liste des agents en mémoire ni l'ordre des persos enregistré dans hub.json).
+        m.Pc = Cap(m.Pc, MaxName)!; m.Char = Cap(m.Char, MaxName); m.Text = Cap(m.Text, MaxText);
+        m.Ver = Cap(m.Ver, 20); m.Upd = Cap(m.Upd, 80);
+        m.Chars = m.Chars?.Where(c => c != null && !string.IsNullOrEmpty(c.Name) && c.Name.Length <= MaxName && (c.Class ?? "").Length <= MaxName)
+                          .Select(c => new CharInfo { Name = c.Name, Class = c.Class ?? "" }).Take(MaxChars).ToList();
         if (string.IsNullOrEmpty(m.Pc)) return;
         if (!Agents.TryGetValue(m.Pc, out var agent))
         {
+            if (Agents.Count >= MaxAgents)
+            {
+                var stale = Agents.Values.Where(a => !a.Online).OrderBy(a => a.LastSeen).FirstOrDefault();
+                if (stale == null) return;
+                Agents.Remove(stale.Pc);
+            }
             agent = new AgentState { Pc = m.Pc };
             Agents[m.Pc] = agent;
             _log.Write($"Agent détecté : {m.Pc} ({from})");

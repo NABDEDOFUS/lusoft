@@ -29,6 +29,20 @@ public sealed class GuidesPanel : WebTabPanel
         _cfg = cfg;
         _prefs = _store.LoadPrefs();
         _back = AddTool(Picto.Back, "Retour à mes guides", "back", visible: false);
+        _ = Task.Run(PrefetchAsync);
+    }
+
+    /// À chaque ouverture du hub : les guides officiels GP absents du PC sont téléchargés en arrière-plan
+    /// (hors de « Mes guides » : ils y entrent quand on les ouvre depuis la section Officiel GP).
+    async Task PrefetchAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(15)); // laisse le hub démarrer d'abord
+            int n = await _store.PrefetchOfficialAsync();
+            if (n > 0) Log.Write($"Guides officiels GP préchargés : {n}.");
+        }
+        catch (Exception ex) { Log.Write("Préchargement des guides GP interrompu : " + Reason(ex)); }
     }
 
     /// L'onglet Guides vient d'être affiché : la liste ouverte est rechargée.
@@ -91,7 +105,35 @@ public sealed class GuidesPanel : WebTabPanel
         return _profileName = _cfg.GuideProfile;
     }
 
-    void SaveProfile() => _store.SaveProfile(CurrentProfile(), _profile);
+    // Progression : écrite sur le disque 0,7 s après le dernier changement (avant : tout le profil réécrit
+    // à chaque étape et à chaque case cochée), et tout de suite au changement de profil ou à la fermeture.
+    System.Windows.Forms.Timer? _saveTimer;
+    bool _dirty;
+
+    void SaveProfile()
+    {
+        _dirty = true;
+        if (_saveTimer == null)
+        {
+            _saveTimer = new System.Windows.Forms.Timer { Interval = 700 };
+            _saveTimer.Tick += (_, _) => FlushProfile();
+        }
+        _saveTimer.Stop(); _saveTimer.Start();
+    }
+
+    public void FlushProfile()
+    {
+        _saveTimer?.Stop();
+        if (!_dirty) return;
+        _dirty = false;
+        _store.SaveProfile(CurrentProfile(), _profile);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) { FlushProfile(); _saveTimer?.Dispose(); }
+        base.Dispose(disposing);
+    }
 
     void PostMine() => Post(new JsonObject { ["t"] = "mine", ["guides"] = _store.Mine(_profile) });
 
@@ -109,6 +151,7 @@ public sealed class GuidesPanel : WebTabPanel
 
     void SelectProfile(string name)
     {
+        FlushProfile(); // la progression en attente appartient à l'ancien profil
         _cfg.GuideProfile = name; _cfg.Save();
         _profileName = name;
         _profile = _store.LoadProfile(name);
@@ -166,6 +209,7 @@ public sealed class GuidesPanel : WebTabPanel
                 string name = S(m, "name");
                 var all = _store.Profiles();
                 if (!all.Contains(name) || all.Count <= 1) return; // on garde toujours au moins un profil
+                if (name == CurrentProfile()) { _dirty = false; _saveTimer?.Stop(); } // ne pas recréer le profil supprimé
                 _store.DeleteProfile(name);
                 if (name == CurrentProfile()) SelectProfile(_store.Profiles()[0]);
                 PostProfiles(); PostMine();
@@ -245,6 +289,7 @@ public sealed class GuidesPanel : WebTabPanel
         if (id <= 0) return;
         var g = _store.Load(id);
         bool fresh = false;
+        if (g == null && _store.TakeFromStock(id)) g = _store.Load(id); // guide officiel préchargé : ouvert tout de suite
         if (g == null)
         {
             try { g = await _store.DownloadAsync(id); fresh = true; }

@@ -50,7 +50,7 @@ public sealed class BossPanel : WebTabPanel
             {
                 int id = I(m, "id");
                 if (id <= 0 || !m.TryGetProperty("ids", out var arr) || arr.ValueKind != JsonValueKind.Array) return;
-                var ids = arr.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out _)).Select(e => e.GetInt32()).ToArray();
+                var ids = arr.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out _)).Select(e => e.GetInt32()).Where(i => i > 0).Distinct().Take(100).ToArray();
                 try { PostRaw($"{{\"t\":\"spells\",\"id\":{id},\"spells\":{await _store.SpellsJsonAsync(id, ids)}}}"); }
                 catch (Exception ex) { Post(new JsonObject { ["t"] = "spells", ["id"] = id, ["error"] = "Sorts indisponibles : " + Reason(ex) }); }
                 break;

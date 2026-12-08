@@ -62,6 +62,9 @@ un clic sur une position [x,y] copie « /travel x,y » (ou « /zaap X Y; /travel
 automatiquement. Dans **Options → Guides**, tu peux choisir des touches pour l'étape précédente,
 l'étape suivante et copier la position (/travel), utilisables en jeu.
 L'onglet **Profil** (à droite) permet d'avoir un profil par perso : chacun garde sa propre progression dans les guides.
+
+Pour chaque étape, le lecteur affiche la ou les quêtes concernées (à lancer, en cours, à rendre, préparation) : un clic sur leur nom ouvre la page de la quête sur Dofus pour les Noobs.
+Les guides officiels (GP) sont préchargés en arrière-plan à chaque ouverture du hub : ils s'ouvrent tout de suite, même hors ligne, et n'arrivent dans « Mes guides » qu'une fois ouverts.
 Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à jour).
 
 ## Onglet Boss
@@ -82,7 +85,7 @@ Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic su
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.4 · à jour » / « AGENT v1.0.4 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.5 · à jour » / « AGENT v1.0.5 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits

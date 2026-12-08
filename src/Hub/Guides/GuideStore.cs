@@ -14,7 +14,7 @@ public sealed class GuideStore
     static readonly HttpClient Http = CreateHttp();
     static readonly JsonSerializerOptions Opts = new() { WriteIndented = false };
 
-    readonly string _root, _cache, _saves;
+    readonly string _root, _cache, _saves, _stock;
 
     /// Résumé d'un guide téléchargé, gardé tant que son fichier ne change pas (la liste « Mes guides »
     /// ne relit plus chaque guide complet à chaque ouverture de l'onglet).
@@ -29,8 +29,10 @@ public sealed class GuideStore
         _root = Path.Combine(AppPaths.Dir, "guides");
         _cache = Path.Combine(_root, "cache");
         _saves = Path.Combine(_root, "profils");
+        _stock = Path.Combine(_root, "officiel");
         Directory.CreateDirectory(_cache);
         Directory.CreateDirectory(_saves);
+        Directory.CreateDirectory(_stock);
     }
 
     static HttpClient CreateHttp()
@@ -83,7 +85,69 @@ public sealed class GuideStore
         if (Int(g["id"]) != id || g["steps"] is not JsonArray) throw new InvalidDataException("guide illisible");
         g["_downloaded"] = DateTime.UtcNow.ToString("o");
         WriteAtomic(GuidePath(id), g.ToJsonString());
+        try { File.Delete(StockPath(id)); } catch { }
         return g;
+    }
+
+    // ---------- Guides officiels GP préchargés ----------
+    // Gardés à part (dossier « officiel ») : ils n'apparaissent pas dans « Mes guides » tant qu'on ne les a pas
+    // ouverts depuis la section Officiel GP, mais s'ouvrent alors tout de suite, même hors ligne.
+
+    string StockPath(int id) => Path.Combine(_stock, id + ".json");
+
+    /// Guide préchargé : passe dans « Mes guides ». Faux s'il n'a pas été préchargé.
+    public bool TakeFromStock(int id)
+    {
+        try
+        {
+            if (!File.Exists(StockPath(id))) return false;
+            File.Move(StockPath(id), GuidePath(id), overwrite: true);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    static int _prefetching; // un seul préchargement à la fois pour tout le hub
+
+    /// Télécharge les guides officiels GP (français) absents du PC, un par un et sans se presser
+    /// (le site limite le nombre de requêtes). Rend le nombre de guides ajoutés.
+    public async Task<int> PrefetchOfficialAsync(CancellationToken ct = default)
+    {
+        if (Interlocked.Exchange(ref _prefetching, 1) == 1) return 0;
+        int added = 0;
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(_stock, "*.json")) // déjà dans « Mes guides » : copie en trop
+                if (File.Exists(Path.Combine(_cache, Path.GetFileName(f)))) try { File.Delete(f); } catch { }
+
+            var list = JsonNode.Parse(await Http.GetStringAsync($"{ApiBase}?status=gp", ct)) as JsonArray ?? new JsonArray();
+            var ids = list.OfType<JsonObject>()
+                .Where(g => Str(g["lang"]).Equals("fr", StringComparison.OrdinalIgnoreCase))
+                .Select(g => Int(g["id"])).Where(id => id > 0).Distinct().ToList();
+            foreach (int id in ids)
+            {
+                if (File.Exists(GuidePath(id)) || File.Exists(StockPath(id))) continue;
+                for (int attempt = 1; attempt <= 5; attempt++)
+                {
+                    using var resp = await Http.GetAsync($"{ApiBase}/{id}", ct);
+                    if ((int)resp.StatusCode == 429)
+                    {
+                        var wait = resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(60);
+                        await Task.Delay(wait + TimeSpan.FromSeconds(2), ct);
+                        continue;
+                    }
+                    if (!resp.IsSuccessStatusCode) break;
+                    var g = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct)) as JsonObject;
+                    if (g == null || Int(g["id"]) != id || g["steps"] is not JsonArray) break;
+                    g["_downloaded"] = DateTime.UtcNow.ToString("o");
+                    if (!File.Exists(GuidePath(id))) { WriteAtomic(StockPath(id), g.ToJsonString()); added++; }
+                    break;
+                }
+                await Task.Delay(TimeSpan.FromSeconds(2), ct);
+            }
+        }
+        finally { Interlocked.Exchange(ref _prefetching, 0); }
+        return added;
     }
 
     // ---------- Guides sur le PC ----------
@@ -164,7 +228,9 @@ public sealed class GuideStore
     {
         var s = new string((name ?? "").Trim().Where(c => !Path.GetInvalidFileNameChars().Contains(c)).ToArray());
         if (s.Length > 32) s = s[..32];
-        return s.Trim('.', ' ');
+        s = s.Trim('.', ' ');
+        // noms réservés par Windows (CON, NUL, COM1…) : le fichier ne pourrait pas être créé
+        return System.Text.RegularExpressions.Regex.IsMatch(s, @"^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? "_" + s : s;
     }
 
     string ProfilePath(string name) => Path.Combine(_saves, CleanName(name) + ".json");

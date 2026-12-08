@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace DofusTurnFocus;
 
-public sealed record UpdateInfo(Version Version, string Tag, string AssetUrl, long Size);
+public sealed record UpdateInfo(Version Version, string Tag, string AssetUrl, long Size, string? Sha256 = null);
 
 /// Mise à jour depuis les Releases GitHub du dépôt public LuSoft, uniquement au lancement.
 /// L'exe en cours d'exécution est renommé en .old (Windows l'autorise), le nouveau prend sa place,
@@ -59,9 +59,20 @@ public static class Updater
         string want = AssetName(baseName);
         foreach (var a in root.GetProperty("assets").EnumerateArray())
             if (string.Equals(a.GetProperty("name").GetString(), want, StringComparison.OrdinalIgnoreCase))
-                return new UpdateInfo(v, tag, a.GetProperty("browser_download_url").GetString()!, a.GetProperty("size").GetInt64());
+            {
+                string url = a.GetProperty("browser_download_url").GetString() ?? "";
+                if (!IsReleaseUrl(url)) return null; // jamais d'exe venant d'ailleurs que les Releases du dépôt
+                string? sha = a.TryGetProperty("digest", out var d) && d.GetString() is { } s && s.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                    ? s[7..].ToLowerInvariant() : null;
+                return new UpdateInfo(v, tag, url, a.GetProperty("size").GetInt64(), sha);
+            }
         return null;
     }
+
+    static bool IsReleaseUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+        && u.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+        && u.AbsolutePath.StartsWith($"/{Repo}/releases/download/", StringComparison.OrdinalIgnoreCase);
 
     /// Télécharge (avec progression : octets reçus / total), remplace l'exe et lance la nouvelle version.
     /// L'appelant doit se fermer juste après.
@@ -69,28 +80,35 @@ public static class Updater
     {
         string exe = ExePath, dir = Path.GetDirectoryName(exe)!, tmp = exe + ".new", old = exe + ".old";
 
+        string hash;
         using (var resp = await Http.GetAsync(info.AssetUrl, HttpCompletionOption.ResponseHeadersRead))
         {
             resp.EnsureSuccessStatusCode();
             long total = resp.Content.Headers.ContentLength ?? info.Size;
             await using var src = await resp.Content.ReadAsStreamAsync();
             await using var dst = File.Create(tmp);
+            using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
             var buffer = new byte[81920];
             long done = 0;
             int n, lastPct = -1;
             while ((n = await src.ReadAsync(buffer)) > 0)
             {
+                if ((done += n) > info.Size) break; // plus gros qu'annoncé : refusé plus bas
                 await dst.WriteAsync(buffer.AsMemory(0, n));
-                done += n;
+                sha.AppendData(buffer, 0, n);
                 int pct = (int)(done * 100 / Math.Max(1, total)); // un rafraîchissement par % (pas un par bloc de 80 Ko)
                 if (pct != lastPct) { lastPct = pct; progress?.Report((done, total)); }
             }
+            hash = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
         }
 
+        // taille exacte, en-tête d'exe Windows et empreinte SHA-256 publiée par GitHub pour ce fichier
         var head = new byte[2];
         using (var f = File.OpenRead(tmp))
         {
-            if (f.Length != info.Size || f.Read(head, 0, 2) != 2 || head[0] != 'M' || head[1] != 'Z')
+            bool bad = f.Length != info.Size || f.Read(head, 0, 2) != 2 || head[0] != 'M' || head[1] != 'Z'
+                       || (info.Sha256 != null && hash != info.Sha256);
+            if (bad)
             {
                 f.Close();
                 File.Delete(tmp);

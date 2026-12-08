@@ -698,6 +698,7 @@ public sealed class MainForm : Form
                 for (int i = 0; i < 45 && (agent == null || !agent.Online); i++)
                 {
                     await Task.Delay(1000);
+                    if (IsDisposed) return;
                     agent = _core.FindAgent(host);
                 }
                 if (agent == null || !agent.Online)
@@ -780,6 +781,7 @@ public sealed class MainForm : Form
         {
             _log.Write($"Clique sur la fenêtre Moonlight de {pc}... ({s})");
             await Task.Delay(1000);
+            if (IsDisposed) return; // hub fermé pendant le compte à rebours
         }
         var fg = Native.GetForegroundWindow();
         if (fg == Handle) { _log.Write("Association annulée : la fenêtre du hub avait encore le focus."); return; }
@@ -1043,6 +1045,7 @@ public sealed class MainForm : Form
             _tray.ShowBalloonTip(1500, "LuSoft", "Le hub continue dans la barre système.", ToolTipIcon.Info);
             return;
         }
+        _guides.FlushProfile(); // progression des guides en attente d'écriture
         _float?.Close();
         _float?.Dispose();
         _hooks.Dispose();
