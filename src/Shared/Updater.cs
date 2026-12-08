@@ -171,39 +171,77 @@ public static class Updater
     }
 }
 
-/// Petite fenêtre aux couleurs LuSoft : barre de progression du téléchargement.
+/// Fenêtre de mise à jour aux couleurs de l'app : carte arrondie à ombre douce, contour fin couleur d'accent,
+/// barre de progression en pilule. Suit le thème choisi dans le hub (Calm, Gold, Galaxy) ; Calm sur le PC de l'agent.
+/// Fenêtre à transparence par pixel : coins lissés, même sous Windows 10.
 public sealed class UpdateForm : Form
 {
-    static readonly Color Bg = Color.FromArgb(32, 23, 15), Border = Color.FromArgb(120, 86, 42),
-                          Gold = Color.FromArgb(222, 176, 84), Track = Color.FromArgb(52, 38, 24), Text1 = Color.FromArgb(236, 224, 200),
-                          Text2 = Color.FromArgb(170, 150, 120);
+    sealed record Look(Color Card, Color Text, Color Sub, Color Accent, Color OnAccent, Color Track, Color Shadow, int ShadowA, bool Light);
+
+    static readonly Dictionary<string, Look> Looks = new()
+    {
+        ["calm"] = new(Color.FromArgb(0xF8, 0xF4, 0xEE), Color.FromArgb(0x2F, 0x3A, 0x33), Color.FromArgb(0x7E, 0x84, 0x7F),
+                       Color.FromArgb(0x68, 0x7F, 0x6E), Color.White, Color.FromArgb(0xE9, 0xE2, 0xD8), Color.FromArgb(120, 100, 80), 46, true),
+        ["gold"] = new(Color.FromArgb(0x25, 0x26, 0x28), Color.FromArgb(0xEE, 0xE6, 0xD3), Color.FromArgb(0x95, 0x8E, 0x83),
+                       Color.FromArgb(0xD2, 0x9F, 0x22), Color.FromArgb(0x19, 0x17, 0x1B), Color.FromArgb(0x1A, 0x1A, 0x1D), Color.Black, 120, false),
+        ["galaxy"] = new(Color.FromArgb(0x14, 0x2B, 0x52), Color.FromArgb(0xF8, 0xF6, 0xEE), Color.FromArgb(0x9F, 0xB0, 0xC8),
+                         Color.FromArgb(0xD4, 0xB0, 0x6A), Color.FromArgb(0x0A, 0x10, 0x26), Color.FromArgb(0x0D, 0x1A, 0x38), Color.Black, 120, false),
+    };
+
+    /// Thème enregistré par le hub (hub.json), sinon Calm.
+    static Look CurrentLook()
+    {
+        try
+        {
+            string path = Path.Combine(AppPaths.Dir, "hub.json");
+            if (File.Exists(path))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                if (doc.RootElement.TryGetProperty("Theme", out var th) && th.GetString() is { } name && Looks.TryGetValue(name, out var l)) return l;
+            }
+        }
+        catch { }
+        return Looks["calm"];
+    }
+
+    const int Shadow = 16, W = 420, H = 124, Radius = 18;
     readonly UpdateInfo _info;
+    readonly Look _look;
     long _done, _total;
 
     public bool Installed { get; private set; }
     public string? Error { get; private set; }
 
-    public UpdateForm(UpdateInfo info)
+    /// theme : pour les aperçus (null = thème enregistré par le hub).
+    public UpdateForm(UpdateInfo info, string? theme = null)
     {
+        _look = theme != null && Looks.TryGetValue(theme, out var l) ? l : CurrentLook();
         _info = info;
         _total = info.Size;
         Text = "LuSoft - mise à jour";
         Icon = AppIcon.Get();
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(420, 118);
-        BackColor = Bg;
+        ClientSize = new Size(W + Shadow * 2, H + Shadow * 2);
         TopMost = true;
-        DoubleBuffered = true;
+    }
+
+    protected override CreateParams CreateParams
+    {
+        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 /* WS_EX_LAYERED */; return cp; }
     }
 
     /// Pour l'aperçu : fixe la progression sans télécharger.
-    public void SetProgress(long done, long total) { _done = done; _total = Math.Max(1, total); Invalidate(); }
+    public void SetProgress(long done, long total) { _done = done; _total = Math.Max(1, total); Present(); }
+
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Present(); }
+    protected override void OnMove(EventArgs e) { base.OnMove(e); Present(); }
 
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        var progress = new Progress<(long done, long total)>(p => { _done = p.done; _total = Math.Max(1, p.total); Invalidate(); });
+        Present();
+        var progress = new Progress<(long done, long total)>(p => { _done = p.done; _total = Math.Max(1, p.total); Present(); });
         try
         {
             await Updater.InstallAsync(_info, progress);
@@ -213,28 +251,106 @@ public sealed class UpdateForm : Form
         Close();
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    static GraphicsPath Rounded(RectangleF r, float radius)
     {
-        var g = e.Graphics;
+        var p = new GraphicsPath(); float d = radius * 2;
+        p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure(); return p;
+    }
+
+    /// Image ARGB de la fenêtre (aussi utilisée pour les aperçus).
+    public Bitmap Render()
+    {
+        var L = _look;
+        var bmp = new Bitmap(W + Shadow * 2, H + Shadow * 2, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var g = Graphics.FromImage(bmp);
+        g.Clear(Color.Transparent);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-        using (var pen = new Pen(Border, 2)) g.DrawRectangle(pen, 1, 1, ClientSize.Width - 2, ClientSize.Height - 2);
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
 
-        using var title = new Font("Bahnschrift SemiBold Condensed", 14f);
-        using var body = new Font("Segoe UI", 9f);
-        TextRenderer.DrawText(g, $"MISE À JOUR LUSOFT  ·  {_info.Tag}", title, new Point(18, 14), Gold, TextFormatFlags.NoPadding);
+        var body = new RectangleF(Shadow, Shadow, W, H);
+        // ombre douce sous la carte
+        for (int i = Shadow - 2; i >= 1; i--)
+        {
+            float t = i / (float)(Shadow - 2);
+            int a = (int)(L.ShadowA * (1 - t) * (1 - t) * 3 / (Shadow - 2)) + 1;
+            var rr = RectangleF.Inflate(body, i, i); rr.Offset(0, (Shadow - 2) * 0.25f);
+            using var sp = Rounded(rr, Radius + i);
+            using var sb = new SolidBrush(Color.FromArgb(Math.Min(255, a), L.Shadow));
+            g.FillPath(sb, sp);
+        }
+        using (var path = Rounded(body, Radius))
+        using (var fill = new SolidBrush(L.Card)) g.FillPath(fill, path);
+        using (var edge = Rounded(new RectangleF(body.X + .5f, body.Y + .5f, body.Width - 1, body.Height - 1), Radius - .5f))
+        using (var pen = new Pen(Color.FromArgb(L.Light ? 60 : 80, L.Accent), 1f)) g.DrawPath(pen, edge);
 
-        var track = new Rectangle(18, 54, ClientSize.Width - 36, 16);
-        using (var tb = new SolidBrush(Track)) g.FillRectangle(tb, track);
+        float x = body.X + 22, right = body.Right - 22;
+        // titre + pastille de version
+        using var title = new Font("Segoe UI Semibold", 12.5f);
+        using var small = new Font("Segoe UI", 9f);
+        using var chipFont = new Font("Segoe UI Semibold", 9f);
+        using (var tb = new SolidBrush(L.Text)) g.DrawString("Mise à jour de LuSoft", title, tb, x - 2, body.Y + 16);
+        var tsz = g.MeasureString("Mise à jour de LuSoft", title);
+        var csz = g.MeasureString(_info.Tag, chipFont);
+        var chip = new RectangleF(x + tsz.Width + 4, body.Y + 19, csz.Width + 12, 21);
+        using (var cp = Rounded(chip, 10.5f))
+        using (var cb = new SolidBrush(L.Accent)) g.FillPath(cb, cp);
+        using (var ct = new SolidBrush(L.OnAccent)) g.DrawString(_info.Tag, chipFont, ct, chip.X + 6, chip.Y + (chip.Height - csz.Height) / 2);
+
+        // barre de progression : pilule en creux, remplissage couleur d'accent
+        var track = new RectangleF(x, body.Y + 58, right - x, 14);
+        using (var tp = Rounded(track, 7))
+        {
+            using var tr = new SolidBrush(L.Track); g.FillPath(tr, tp);
+            var clip = g.Clip; g.SetClip(tp);
+            using var inner = new Pen(Color.FromArgb(L.Light ? 30 : 70, 0, 0, 0), 2f);
+            using var ip = Rounded(new RectangleF(track.X + 1, track.Y + 1, track.Width + 4, track.Height + 4), 7);
+            g.DrawPath(inner, ip);
+            g.Clip = clip;
+        }
         double ratio = Math.Clamp((double)_done / Math.Max(1, _total), 0, 1);
         if (ratio > 0)
-            using (var fb = new LinearGradientBrush(track, Color.FromArgb(240, 200, 110), Gold, LinearGradientMode.Vertical))
-                g.FillRectangle(fb, track.X, track.Y, (int)(track.Width * ratio), track.Height);
-        using (var pen = new Pen(Border)) g.DrawRectangle(pen, track);
+        {
+            float w = Math.Max(14, (float)(track.Width * ratio));
+            using var fp = Rounded(new RectangleF(track.X, track.Y, w, track.Height), 7);
+            using var fb = new LinearGradientBrush(track, ControlPaint.Light(L.Accent, .35f), L.Accent, LinearGradientMode.Vertical);
+            g.FillPath(fb, fp);
+        }
 
         string detail = $"{ratio * 100:0} %   ·   {_done / 1048576.0:0.0} / {_total / 1048576.0:0.0} Mo";
-        TextRenderer.DrawText(g, detail, body, new Point(18, 80), Text1, TextFormatFlags.NoPadding);
-        TextRenderer.DrawText(g, "Redémarrage automatique à la fin", body, new Rectangle(18, 80, ClientSize.Width - 36, 20), Text2,
-                              TextFormatFlags.NoPadding | TextFormatFlags.Right);
+        using (var db = new SolidBrush(L.Text)) g.DrawString(detail, small, db, x - 2, body.Y + 84);
+        const string restart = "Redémarrage automatique à la fin";
+        var rsz = g.MeasureString(restart, small);
+        using (var rb = new SolidBrush(L.Sub)) g.DrawString(restart, small, rb, right - rsz.Width + 2, body.Y + 84);
+        return bmp;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct PT { public int x, y; }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct SZ { public int cx, cy; }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] struct BLEND { public byte Op, Flags, Alpha, Format; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr dst, ref PT pDst, ref SZ size, IntPtr src, ref PT pSrc, int key, ref BLEND blend, int flags);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+
+    void Present()
+    {
+        if (!IsHandleCreated || IsDisposed) return;
+        using var bmp = Render();
+        IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen);
+        IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp);
+        try
+        {
+            var size = new SZ { cx = bmp.Width, cy = bmp.Height };
+            var src = new PT(); var dst = new PT { x = Left, y = Top };
+            var blend = new BLEND { Op = 0, Flags = 0, Alpha = 255, Format = 1 };
+            UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2);
+        }
+        finally { SelectObject(mem, old); DeleteObject(hbmp); DeleteDC(mem); ReleaseDC(IntPtr.Zero, screen); }
     }
 }
