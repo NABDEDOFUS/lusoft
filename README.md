@@ -29,7 +29,8 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 ## Profils
 
 En haut de l'onglet **Comptes**, le bandeau **Profil** permet de choisir le profil actif, d'en créer un (« Nouveau ») ou de supprimer celui en cours.
-Dans **Persos**, coche les persos rattachés au profil : seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
+Le bouton **Persos** déplie la liste des persos déjà vus : coche ceux rattachés au profil. Seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
+La croix à droite d'un perso hors ligne l'oublie (il revient s'il se reconnecte).
 Le profil actif est partagé avec les onglets Guides (progression) et Boss (succès).
 
 Réseau : UDP 47810 (hub) et 47811 (agent).
@@ -91,7 +92,7 @@ Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic su
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.6 · à jour » / « AGENT v1.0.6 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.7 · à jour » / « AGENT v1.0.7 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits

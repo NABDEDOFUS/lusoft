@@ -123,6 +123,115 @@ public sealed class AgentCard : Control
     }
 }
 
+/// Persos rattachés au profil : une ligne par perso déjà vu, case à cocher, état (classe · PC ou hors ligne),
+/// croix à droite pour oublier un perso hors ligne. Carte dépliée sous le bandeau Profil.
+public sealed class CharList : Control
+{
+    public sealed record Row(string Name, string Sub, bool Online, bool On);
+
+    const int Inset = 6, Head = 40, RowH = 36, PadX = 14;
+    List<Row> _rows = new();
+    string _title = "";
+    int _hover = -1;
+    bool _hoverCross;
+
+    public event Action<string, bool>? Toggled;
+    public event Action<string>? Removed;
+
+    public CharList()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        BackColor = Theme.Bg;
+        Margin = new Padding(0, 0, 0, 10);
+    }
+
+    public void SetRows(string title, List<Row> rows)
+    {
+        _title = title; _rows = rows; _hover = -1;
+        Height = Inset * 2 + Head + Math.Max(1, rows.Count) * RowH + 8;
+        Invalidate();
+    }
+
+    Rectangle RowRect(int i) => new(Inset + 8, Inset + Head + i * RowH, Width - Inset * 2 - 16, RowH - 2);
+    Rectangle CrossRect(int i) { var r = RowRect(i); return new Rectangle(r.Right - 30, r.Y + (r.Height - 22) / 2, 22, 22); }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        int h = -1; bool cross = false;
+        for (int i = 0; i < _rows.Count; i++)
+            if (RowRect(i).Contains(e.Location)) { h = i; cross = !_rows[i].Online && CrossRect(i).Contains(e.Location); break; }
+        if (h != _hover || cross != _hoverCross) { _hover = h; _hoverCross = cross; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
+    }
+
+    protected override void OnMouseLeave(EventArgs e) { _hover = -1; _hoverCross = false; Invalidate(); base.OnMouseLeave(e); }
+
+    protected override void OnMouseClick(MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left || _hover < 0 || _hover >= _rows.Count) return;
+        var row = _rows[_hover];
+        if (_hoverCross) Removed?.Invoke(row.Name);
+        else Toggled?.Invoke(row.Name, !row.On);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(BackColor);
+        Theme.PaintCard(g, ClientRectangle, Theme.Card);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        const TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+
+        int x = Inset + PadX, w = Width - Inset * 2 - PadX * 2;
+        string hint = "aucun coché = tous les persos";
+        var hf = Theme.BodyFont(8.5f);
+        int hw = TextRenderer.MeasureText(hint, hf).Width;
+        TextRenderer.DrawText(g, _title, Theme.BodyFont(9.5f, FontStyle.Bold), new Rectangle(x, Inset + 6, Math.Max(20, w - hw - 12), Head - 10), Theme.Text, one);
+        TextRenderer.DrawText(g, hint, hf, new Rectangle(x + w - hw, Inset + 6, hw, Head - 10), Theme.SubText, one);
+        using (var sep = new Pen(Color.FromArgb(Theme.Light ? 28 : 40, Theme.Light ? Color.Black : Color.White)))
+            g.DrawLine(sep, x, Inset + Head - 2, x + w, Inset + Head - 2);
+
+        if (_rows.Count == 0)
+        {
+            TextRenderer.DrawText(g, "Aucun perso vu pour l'instant : lance Dofus (ici) ou l'agent (autre PC).", hf, RowRect(0), Theme.SubText, one | TextFormatFlags.HorizontalCenter);
+            return;
+        }
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            var row = _rows[i];
+            var r = RowRect(i);
+            if (i == _hover)
+                using (var hp = Theme.Rounded(r, 10)) using (var hb = new SolidBrush(Theme.Input)) g.FillPath(hb, hp);
+
+            // case à cocher arrondie
+            var box = new RectangleF(r.X + 8, r.Y + (r.Height - 18) / 2f, 18, 18);
+            using (var bp = Theme.Rounded(box, 5))
+            {
+                if (row.On) { using var fb = new SolidBrush(Theme.Gold); g.FillPath(fb, bp); }
+                else { using var bb = new SolidBrush(Theme.Input); g.FillPath(bb, bp); using var pen = new Pen(i == _hover ? Theme.Gold : Theme.BorderLight, 1.4f); g.DrawPath(pen, bp); }
+            }
+            if (row.On)
+            {
+                using var ck = new Pen(Theme.OnAccent, 2f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round };
+                g.DrawLines(ck, new[] { new PointF(box.X + 4.5f, box.Y + 9.5f), new PointF(box.X + 7.8f, box.Y + 12.8f), new PointF(box.X + 13.5f, box.Y + 5.8f) });
+            }
+
+            // pastille d'état, nom, puis classe · PC (ou hors ligne)
+            int tx = (int)box.Right + 12;
+            using (var dot = new SolidBrush(row.Online ? Theme.Green : Theme.BorderLight)) g.FillEllipse(dot, tx, r.Y + r.Height / 2 - 4, 8, 8);
+            tx += 16;
+            int end = row.Online ? r.Right - 10 : CrossRect(i).X - 8;
+            var nf = Theme.DisplayFont(11);
+            int nw = Math.Min(TextRenderer.MeasureText(row.Name, nf).Width, Math.Max(20, end - tx));
+            TextRenderer.DrawText(g, row.Name, nf, new Rectangle(tx, r.Y, nw, r.Height), row.On ? Theme.Text : Theme.Text, one);
+            if (end - tx - nw > 30)
+                TextRenderer.DrawText(g, "·  " + row.Sub, hf, new Rectangle(tx + nw + 8, r.Y, end - tx - nw - 8, r.Height), Theme.SubText, one);
+
+            if (!row.Online)
+                Pictos.Draw(g, Picto.Cross, RectangleF.Inflate(CrossRect(i), -3, -3), i == _hover && _hoverCross ? Theme.Red : Theme.SubText);
+        }
+    }
+}
+
 /// Champ texte façon maquette : fond arrondi en creux, texte sans bordure Windows, police de l'app.
 public sealed class InputField : Control
 {

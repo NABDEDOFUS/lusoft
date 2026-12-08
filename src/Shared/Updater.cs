@@ -38,6 +38,9 @@ public static class Updater
     public static string Status { get; private set; } = "";
     public static bool UpToDate { get; private set; }
 
+    /// Lancé par l'ancienne version juste après la mise à jour (--updated).
+    public static bool JustUpdated { get; private set; }
+
     static string ExePath => Environment.ProcessPath ?? "";
 
     /// Même variante que l'exe actuel : légère (LuSoft-Hub.exe) ou autonome (LuSoft-Hub-autonome.exe).
@@ -132,7 +135,10 @@ public static class Updater
     {
         int i = Array.IndexOf(args, "--updated");
         if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int pid))
-            try { Process.GetProcessById(pid).WaitForExit(15000); } catch { }
+        {
+            JustUpdated = true;
+            try { using var p = Process.GetProcessById(pid); p.WaitForExit(15000); } catch { }
+        }
         try
         {
             string old = ExePath + ".old";
@@ -145,6 +151,9 @@ public static class Updater
     /// Renvoie true si la nouvelle version a été lancée : l'appelant doit alors quitter.
     public static bool RunAtStartup(string baseName)
     {
+        // lancé juste après une mise à jour : c'est déjà la dernière version, pas de nouvelle vérification
+        // (elle retardait l'ouverture jusqu'à 6 s, le temps d'interroger GitHub)
+        if (JustUpdated) { Status = "à jour"; UpToDate = true; return false; }
         UpdateInfo? info;
         try
         {
@@ -339,7 +348,8 @@ public sealed class UpdateForm : Form
 
         string detail = $"{ratio * 100:0} %   ·   {_done / 1048576.0:0.0} / {_total / 1048576.0:0.0} Mo";
         using (var db = new SolidBrush(L.Text)) g.DrawString(detail, small, db, x - 2, body.Y + 84);
-        const string restart = "Redémarrage automatique à la fin";
+        // téléchargement fini : vérification, remplacement de l'exe et lancement de la nouvelle version
+        string restart = ratio >= 1 ? "Téléchargé · redémarrage en cours…" : "Redémarrage automatique à la fin";
         var rsz = g.MeasureString(restart, small);
         using (var rb = new SolidBrush(L.Sub)) g.DrawString(restart, small, rb, right - rsz.Width + 2, body.Y + 84);
         return bmp;

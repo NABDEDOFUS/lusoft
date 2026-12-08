@@ -325,9 +325,11 @@ public sealed class MainForm : Form
         accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         accLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         accLayout.Controls.Add(new SectionLabel("Profil"));
         accLayout.Controls.Add(BuildProfileCard());
+        accLayout.Controls.Add(_charList);
         accLayout.Controls.Add(new SectionLabel("Ordre d'initiative"));
         accLayout.Controls.Add(_accountList);
         pAcc.Controls.Add(accLayout);
@@ -439,6 +441,7 @@ public sealed class MainForm : Form
     readonly WoodButton _profDel = new() { Icon = Picto.Cross, IconColor = Theme.Red, Size = new Size(34, 34), Anchor = AnchorStyles.Right, Margin = new Padding(6, 3, 0, 3) };
     readonly WoodButton _charsPick = new() { Icon = Picto.Accounts, Size = new Size(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
     readonly TextBox _profName = InputBox("Nom du nouveau profil");
+    readonly CharList _charList = new() { Dock = DockStyle.Top, Visible = false };
     readonly ThemeTip _profTip = new();
     readonly System.Windows.Forms.Timer _delArm = new() { Interval = 3000 };
     InputField _profField = null!;
@@ -481,7 +484,9 @@ public sealed class MainForm : Form
         grid.SetColumnSpan(_charsPick, 3);
 
         _profPick.Click += (_, _) => ShowProfileMenu();
-        _charsPick.Click += (_, _) => ShowCharsMenu();
+        _charsPick.Click += (_, _) => ToggleCharList();
+        _charList.Toggled += (name, on) => SetProfileChar(_guides.ActiveProfile, name, on);
+        _charList.Removed += ForgetChar;
         _profAdd.Click += (_, _) => { if (_naming) CreateProfile(); else SetNaming(true); };
         _profDel.Click += (_, _) => { if (_naming) SetNaming(false); else DeleteActiveProfile(); };
         _profName.KeyDown += (_, e) =>
@@ -574,6 +579,7 @@ public sealed class MainForm : Form
         _charsPick.Text = CharsLabel(cur);
         _profTip.SetToolTip(_profPick, $"Profil actif : {cur} (aussi utilisé par les onglets Guides et Boss)");
         _profTip.SetToolTip(_profDel, "Supprimer ce profil");
+        if (_charList.Visible) FillCharList();
     }
 
     ContextMenuStrip NewMenu(int minWidth) => new()
@@ -602,27 +608,45 @@ public sealed class MainForm : Form
         menu.Show(_profPick, new Point(0, _profPick.Height + 2));
     }
 
-    /// Cases à cocher des persos connus (tous ceux déjà vus) ; le menu reste ouvert pendant qu'on coche.
-    void ShowCharsMenu()
+    /// Persos connus (tous ceux déjà vus) : carte dépliée sous le bandeau Profil.
+    void ToggleCharList()
+    {
+        _charList.Visible = !_charList.Visible;
+        _charsPick.Highlight = _charList.Visible;
+        if (_charList.Visible) FillCharList();
+    }
+
+    string? _charListSig;
+
+    void FillCharList(List<Account>? all = null)
     {
         string profile = _guides.ActiveProfile;
-        var menu = NewMenu(_charsPick.Width);
-        var online = _core.AllAccounts().ToDictionary(a => a.Name);
+        var online = (all ?? _core.AllAccounts()).GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.First());
         var chosen = ProfileChars(profile);
-        menu.Items.Add(new ToolStripMenuItem("Persos de « " + profile + " » (aucun coché = tous)") { Enabled = false });
-        menu.Items.Add(new ToolStripSeparator());
-        foreach (var name in _cfg.Order.Where(n => n.Length > 0).Distinct().ToList())
-        {
-            string sub = online.TryGetValue(name, out var a) ? $"{a.Class} · {a.Pc ?? "Ce PC"}" : "hors ligne";
-            var it = new ToolStripMenuItem($"{name}   ·   {sub}") { Checked = chosen.Contains(name), CheckOnClick = true, ForeColor = Theme.Text, Tag = name };
-            it.CheckedChanged += (_, _) => SetProfileChar(profile, (string)it.Tag!, it.Checked);
-            menu.Items.Add(it);
-        }
-        if (_cfg.Order.Count == 0)
-            menu.Items.Add(new ToolStripMenuItem("Aucun perso vu pour l'instant : lance Dofus ou l'agent.") { Enabled = false });
-        menu.Closing += (_, e) => { if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true; };
-        menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
-        menu.Show(_charsPick, new Point(0, _charsPick.Height + 2));
+        var rows = _cfg.Order.Where(n => n.Length > 0).Distinct()
+            .Select(n => online.TryGetValue(n, out var a)
+                ? new CharList.Row(n, $"{a.Class} · {a.Pc ?? "Ce PC"}", true, chosen.Contains(n))
+                : new CharList.Row(n, "hors ligne", false, chosen.Contains(n)))
+            .ToList();
+        string sig = profile + "#" + string.Join("|", rows);
+        if (sig == _charListSig) return;
+        _charListSig = sig;
+        _charList.SetRows($"Persos de « {profile} »", rows);
+    }
+
+    /// Oublie un perso hors ligne : retiré de l'ordre, des profils et du rôle de chef. Il revient s'il se reconnecte.
+    void ForgetChar(string name)
+    {
+        if (_core.AllAccounts().Any(a => a.Name == name)) return; // connecté : il serait aussitôt réajouté
+        _cfg.Order.Remove(name);
+        foreach (var key in _cfg.ProfileChars.Keys.ToList())
+            if (_cfg.ProfileChars[key].Remove(name) && _cfg.ProfileChars[key].Count == 0) _cfg.ProfileChars.Remove(key);
+        if (_cfg.Leader == name) _cfg.Leader = "";
+        _cfg.Save();
+        _log.Write($"Perso oublié : {name}.");
+        UpdateProfileCard();
+        _accountSig = null;
+        RefreshView();
     }
 
     void SetProfileChar(string profile, string name, bool on)
@@ -774,7 +798,9 @@ public sealed class MainForm : Form
     {
         // hub caché ou réduit : les listes ne sont pas reconstruites (elles le seront au réaffichage)
         bool shown = Visible && WindowState != FormWindowState.Minimized;
-        var accounts = _core.Accounts();
+        var allAccounts = _core.AllAccounts();
+        var accounts = _core.ForProfile(allAccounts);
+        if (shown && _charList.Visible) FillCharList(allAccounts); // pastilles connecté / hors ligne à jour
         string sig = string.Join("|", accounts.Select(a => $"{a.Name}/{a.Class}/{a.Pc}")) + "#" + _cfg.Leader;
         if (shown && sig != _accountSig)
         {

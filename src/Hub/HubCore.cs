@@ -50,9 +50,11 @@ public sealed class HubCore : IDisposable
     // ---------- Comptes ----------
 
     /// Persos du profil actif (ordre, cycle, roue, chef) : tous si aucun perso n'y est rattaché.
-    public List<Account> Accounts()
+    public List<Account> Accounts() => ForProfile(AllAccounts());
+
+    /// Garde, dans une liste déjà calculée, les persos rattachés au profil actif (tous si aucun).
+    public List<Account> ForProfile(List<Account> all)
     {
-        var all = AllAccounts();
         if (!_cfg.ProfileChars.TryGetValue(_cfg.GuideProfile, out var keep) || keep.Count == 0) return all;
         return all.Where(a => keep.Contains(a.Name)).ToList();
     }
