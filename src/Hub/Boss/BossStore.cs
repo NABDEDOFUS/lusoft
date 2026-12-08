@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -94,7 +94,7 @@ public sealed class BossStore
         return CachedPictos(out _);
     }
 
-    string ListPath => Path.Combine(_dir, "boss.json");
+    string ListPath => Path.Combine(_dir, "boss-v2.json"); // v2 : avec les succès de chaque boss
     public string? LastError { get; private set; }
 
     static string SpellImg(JsonNode sp)
@@ -125,7 +125,7 @@ public sealed class BossStore
             for (int skip = 0; skip < 2000; skip += 50)
             {
                 string q = $"{Api}/monsters?isBoss=true&$limit=50&$skip={skip}" +
-                           "&$select[]=id&$select[]=name&$select[]=img&$select[]=gfxId&$select[]=grades&$select[]=spells&$select[]=spellGrades";
+                           "&$select[]=id&$select[]=name&$select[]=img&$select[]=gfxId&$select[]=grades&$select[]=spells&$select[]=spellGrades&$select[]=achievements";
                 var page = JsonNode.Parse(await Http.GetStringAsync(q)) as JsonObject;
                 var data = page?["data"] as JsonArray;
                 if (data == null) break;
@@ -192,7 +192,67 @@ public sealed class BossStore
                 lv.Add(int.TryParse(part.Split(',')[0], out int n) ? n : 1);
             sg.Add(lv);
         }
-        return new JsonObject { ["id"] = id, ["name"] = name, ["img"] = Img(m, id), ["grades"] = grades, ["spells"] = spells, ["sg"] = sg };
+        var ach = new JsonArray();
+        foreach (var a in (m["achievements"] as JsonArray ?? new JsonArray()).Select(GuideStore.Int).Where(i => i > 0).Distinct().Take(12)) ach.Add(a);
+        return new JsonObject { ["id"] = id, ["name"] = name, ["img"] = Img(m, id), ["grades"] = grades, ["spells"] = spells, ["sg"] = sg, ["ach"] = ach };
+    }
+
+    // ---------- Succès ----------
+
+    string AchNamesPath => Path.Combine(_dir, "succes-noms.json");
+    Dictionary<int, string>? _achNames;
+
+    /// Noms des succès (pour le survol de la liste), gardés sur le disque ; seuls les manquants sont demandés.
+    public async Task<JsonObject> AchNamesAsync(IEnumerable<int> ids)
+    {
+        if (_achNames == null)
+        {
+            try { _achNames = File.Exists(AchNamesPath) ? JsonSerializer.Deserialize<Dictionary<int, string>>(File.ReadAllText(AchNamesPath)) : null; } catch { }
+            _achNames ??= new();
+        }
+        var want = ids.Where(i => i > 0).Distinct().ToList();
+        var missing = want.Where(i => !_achNames.ContainsKey(i)).ToList();
+        bool added = false;
+        for (int i = 0; i < missing.Count; i += 40)
+        {
+            try
+            {
+                string q = $"{Api}/achievements?" + string.Join("&", missing.Skip(i).Take(40).Select(x => $"id[$in][]={x}")) + "&$select[]=id&$select[]=name&$limit=50";
+                var data = (JsonNode.Parse(await Http.GetStringAsync(q)) as JsonObject)?["data"] as JsonArray;
+                foreach (var a in data?.OfType<JsonObject>() ?? Enumerable.Empty<JsonObject>())
+                {
+                    int id = GuideStore.Int(a["id"]); string n = GuideStore.Str(a["name"]?["fr"]);
+                    if (id > 0 && n.Length > 0) { _achNames[id] = n; added = true; }
+                }
+            }
+            catch { break; } // hors ligne : les noms déjà connus servent
+        }
+        if (added) Write(AchNamesPath, JsonSerializer.Serialize(_achNames));
+        var o = new JsonObject();
+        foreach (var id in want) if (_achNames.TryGetValue(id, out var n)) o[id.ToString()] = n;
+        return o;
+    }
+
+    /// Succès accomplis, un fichier par profil (le profil actif du hub, comme pour les guides).
+    string DonePath(string profile) => Path.Combine(_dir, "succes", GuideStore.CleanName(profile) + ".json");
+
+    public HashSet<int> LoadDone(string profile)
+    {
+        try { if (File.Exists(DonePath(profile))) return JsonSerializer.Deserialize<HashSet<int>>(File.ReadAllText(DonePath(profile))) ?? new(); } catch { }
+        return new();
+    }
+
+    public void DeleteDone(string profile)
+    {
+        if (GuideStore.CleanName(profile).Length == 0) return;
+        try { File.Delete(DonePath(profile)); } catch { }
+    }
+
+    public void SaveDone(string profile, HashSet<int> done)
+    {
+        if (GuideStore.CleanName(profile).Length == 0) return;
+        Directory.CreateDirectory(Path.Combine(_dir, "succes"));
+        Write(DonePath(profile), JsonSerializer.Serialize(done.OrderBy(i => i)));
     }
 
     /// Sorts d'un boss : nom, icône et, pour chaque niveau, coût, portée, relance et effets principaux.

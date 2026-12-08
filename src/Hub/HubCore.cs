@@ -49,7 +49,16 @@ public sealed class HubCore : IDisposable
 
     // ---------- Comptes ----------
 
+    /// Persos du profil actif (ordre, cycle, roue, chef) : tous si aucun perso n'y est rattaché.
     public List<Account> Accounts()
+    {
+        var all = AllAccounts();
+        if (!_cfg.ProfileChars.TryGetValue(_cfg.GuideProfile, out var keep) || keep.Count == 0) return all;
+        return all.Where(a => keep.Contains(a.Name)).ToList();
+    }
+
+    /// Tous les persos détectés (ce PC + agents connectés), dans l'ordre d'initiative.
+    public List<Account> AllAccounts()
     {
         var list = DofusWindows.Find().Select(c => new Account(c.Name, c.Class, null, c.Hwnd)).ToList();
         foreach (var a in Agents.Values.Where(a => a.Online))

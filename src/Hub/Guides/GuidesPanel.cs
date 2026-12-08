@@ -155,7 +155,45 @@ public sealed class GuidesPanel : WebTabPanel
         _cfg.GuideProfile = name; _cfg.Save();
         _profileName = name;
         _profile = _store.LoadProfile(name);
-        Log.Write($"Profil de guides : {name}.");
+        Log.Write($"Profil actif : {name}.");
+    }
+
+    // ---------- Profils pilotés depuis l'onglet Comptes ----------
+
+    /// Profils ajoutés, supprimés ou changés depuis la page des guides (argument : profil supprimé, sinon null).
+    public event Action<string?>? ProfilesChanged;
+
+    public string ActiveProfile => CurrentProfile();
+    public List<string> ProfileNames() => _store.Profiles();
+
+    public void UseProfile(string name)
+    {
+        if (!_store.Profiles().Contains(name) || name == CurrentProfile()) return;
+        SelectProfile(name);
+        if (_ready) { PostProfiles(); PostMine(); }
+    }
+
+    /// Crée et active un profil ; renvoie un message d'erreur, ou null si c'est fait.
+    public string? AddProfile(string raw)
+    {
+        string name = GuideStore.CleanName(raw);
+        if (name.Length == 0) return "Donne un nom au profil.";
+        if (!_store.AddProfile(name)) return $"Le profil « {name} » existe déjà.";
+        SelectProfile(name);
+        if (_ready) { PostProfiles(); PostMine(); }
+        return null;
+    }
+
+    /// Supprime un profil (jamais le dernier) ; le premier restant devient actif si c'était l'actif.
+    public bool DeleteProfile(string name)
+    {
+        var all = _store.Profiles();
+        if (!all.Contains(name) || all.Count <= 1) return false;
+        if (name == CurrentProfile()) { _dirty = false; _saveTimer?.Stop(); } // ne pas recréer le profil supprimé
+        _store.DeleteProfile(name);
+        if (name == CurrentProfile()) SelectProfile(_store.Profiles()[0]);
+        if (_ready) { PostProfiles(); PostMine(); }
+        return true;
     }
 
     protected override async Task OnMessage(string t, JsonElement m)
@@ -192,27 +230,20 @@ public sealed class GuidesPanel : WebTabPanel
             case "profile": // choisir le profil actif
             {
                 string name = S(m, "name");
-                if (_store.Profiles().Contains(name) && name != CurrentProfile()) SelectProfile(name);
+                if (_store.Profiles().Contains(name) && name != CurrentProfile()) { SelectProfile(name); ProfilesChanged?.Invoke(null); }
                 PostProfiles(); PostMine();
                 break;
             }
             case "profile-add":
             {
-                string name = GuideStore.CleanName(S(m, "name"));
-                if (!_store.AddProfile(name)) { Post(Error(name.Length == 0 ? "Donne un nom au profil." : $"Le profil « {name} » existe déjà.")); return; }
-                SelectProfile(name);
-                PostProfiles(); PostMine();
+                if (AddProfile(S(m, "name")) is { } err) { Post(Error(err)); return; }
+                ProfilesChanged?.Invoke(null);
                 break;
             }
             case "profile-delete":
             {
                 string name = S(m, "name");
-                var all = _store.Profiles();
-                if (!all.Contains(name) || all.Count <= 1) return; // on garde toujours au moins un profil
-                if (name == CurrentProfile()) { _dirty = false; _saveTimer?.Stop(); } // ne pas recréer le profil supprimé
-                _store.DeleteProfile(name);
-                if (name == CurrentProfile()) SelectProfile(_store.Profiles()[0]);
-                PostProfiles(); PostMine();
+                if (DeleteProfile(name)) ProfilesChanged?.Invoke(name); // on garde toujours au moins un profil
                 break;
             }
             case "list":

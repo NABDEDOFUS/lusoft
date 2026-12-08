@@ -235,6 +235,19 @@ public sealed class GuideStore
 
     string ProfilePath(string name) => Path.Combine(_saves, CleanName(name) + ".json");
 
+    static GuideStore? _shared;
+
+    /// Profil actif du hub (Comptes, Guides et Boss) : celui des réglages s'il existe encore, sinon le premier.
+    public static string ActiveProfile(HubConfig cfg)
+    {
+        var all = (_shared ??= new GuideStore()).Profiles();
+        if (!all.Contains(cfg.GuideProfile)) { cfg.GuideProfile = all[0]; cfg.Save(); }
+        return cfg.GuideProfile;
+    }
+
+    /// Tous les profils (lecture du dossier).
+    public static List<string> AllProfiles() => (_shared ??= new GuideStore()).Profiles();
+
     public List<string> Profiles()
     {
         var list = Directory.EnumerateFiles(_saves, "*.json").Select(Path.GetFileNameWithoutExtension)

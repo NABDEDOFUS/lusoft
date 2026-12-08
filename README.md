@@ -26,6 +26,12 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 4. Onglet **PC distants** : l'agent doit apparaître « Connecté ».
 5. Onglets **Comptes** et **Options** : choisis l'ordre, le chef de groupe, tes raccourcis et le thème.
 
+## Profils
+
+En haut de l'onglet **Comptes**, le bandeau **Profil** permet de choisir le profil actif, d'en créer un (« Nouveau ») ou de supprimer celui en cours.
+Dans **Persos**, coche les persos rattachés au profil : seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
+Le profil actif est partagé avec les onglets Guides (progression) et Boss (succès).
+
 Réseau : UDP 47810 (hub) et 47811 (agent).
 
 ## Thèmes et barre flottante
@@ -76,7 +82,7 @@ au tacle à partir de tes propres stats. Les données viennent de DofusDB et son
 
 La section **Astuces** dit si le boss a une invulnérabilité et comment le délocker, ses attaques dangereuses (one-shot),
 les points bon à savoir et le mode expédition, complétés par les données du jeu quand elles apportent quelque chose.
-Survoler un sort affiche sa définition complète. **Infos** donne les invocations, les particularités du boss et les succès du donjon.
+Survoler un sort affiche sa définition complète. **Succès** liste les succès du donjon avec une case à cocher (enregistrée par profil), puis les invocations et les particularités du boss.
 Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic sur un objet ouvre le calcul prospection
 (combats pour 50 % / 90 %, prospection pour 100 %). Chaque section se replie d'un clic sur son titre.
 
@@ -85,7 +91,7 @@ Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic su
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.5 · à jour » / « AGENT v1.0.5 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.6 · à jour » / « AGENT v1.0.6 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits

@@ -130,7 +130,7 @@ public sealed class BossMechanics
             {
                 string desc = Fr(a["description"]);
                 var ch = Regex.Match(desc, @"\[challenge,(\d+)\]");
-                var row = new JsonObject { ["name"] = Fr(a["name"]) };
+                var row = new JsonObject { ["id"] = I(a["id"]), ["name"] = Fr(a["name"]) };
                 if (ch.Success && challenges.TryGetValue(int.Parse(ch.Groups[1].Value), out var c))
                 {
                     row["challenge"] = c.name;

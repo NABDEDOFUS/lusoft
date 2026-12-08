@@ -67,7 +67,8 @@ public class HubConfig
     public string Token { get; set; } = "";
     public Dictionary<string, string> MoonlightTitleByPc { get; set; } = new();
     public string MoonlightExe { get; set; } = "";     // vide = recherche automatique
-    public string GuideProfile { get; set; } = "";     // profil (perso) utilisé dans l'onglet Guides
+    public string GuideProfile { get; set; } = "";     // profil actif (Comptes, Guides, Boss)
+    public Dictionary<string, List<string>> ProfileChars { get; set; } = new(); // persos rattachés à chaque profil (aucun = tous)
     public string RemoteHost { get; set; } = "";       // dernier PC distant utilisé (nom ou IP connu de Moonlight)
     public string RemoteApp { get; set; } = "Desktop"; // ancien champ, repris dans Remotes
     public List<RemoteTarget> Remotes { get; set; } = new();

@@ -1,4 +1,4 @@
-namespace DofusTurnFocus.Hub;
+﻿namespace DofusTurnFocus.Hub;
 
 public sealed class MainForm : Form
 {
@@ -323,7 +323,11 @@ public sealed class MainForm : Form
         var pAcc = NewPage();
         var accLayout = NewColumn();
         accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        accLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         accLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        accLayout.Controls.Add(new SectionLabel("Profil"));
+        accLayout.Controls.Add(BuildProfileCard());
         accLayout.Controls.Add(new SectionLabel("Ordre d'initiative"));
         accLayout.Controls.Add(_accountList);
         pAcc.Controls.Add(accLayout);
@@ -420,8 +424,219 @@ public sealed class MainForm : Form
 
         // ===== Boss (fiches de combat, données publiques) =====
         var pBoss = NewPage();
-        _boss = new BossPanel(_log);
+        _boss = new BossPanel(_cfg, _log);
         pBoss.Controls.Add(_boss);
+
+        // profil changé depuis la page des guides : bandeau Comptes, liste des persos et succès suivent
+        _guides.ProfilesChanged += deleted => OnProfileSwitched(deleted);
+        UpdateProfileCard();
+    }
+
+    // ---------- Profils (onglet Comptes) ----------
+
+    readonly WoodButton _profPick = new() { Icon = Picto.Down, Size = new Size(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+    readonly WoodButton _profAdd = new() { Text = "Nouveau", Size = new Size(104, 34), Anchor = AnchorStyles.Right, Margin = new Padding(8, 3, 0, 3), Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+    readonly WoodButton _profDel = new() { Icon = Picto.Cross, IconColor = Theme.Red, Size = new Size(34, 34), Anchor = AnchorStyles.Right, Margin = new Padding(6, 3, 0, 3) };
+    readonly WoodButton _charsPick = new() { Icon = Picto.Accounts, Size = new Size(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+    readonly TextBox _profName = InputBox("Nom du nouveau profil");
+    readonly ThemeTip _profTip = new();
+    readonly System.Windows.Forms.Timer _delArm = new() { Interval = 3000 };
+    InputField _profField = null!;
+    bool _naming, _delArmed;
+
+    List<string> ProfileChars(string profile) => _cfg.ProfileChars.TryGetValue(profile, out var l) ? l : new List<string>();
+
+    string CharsLabel(string profile)
+    {
+        int n = ProfileChars(profile).Count;
+        return n == 0 ? "tous les persos" : n == 1 ? "1 perso" : $"{n} persos";
+    }
+
+    CardPanel BuildProfileCard()
+    {
+        var card = new CardPanel { Dock = DockStyle.Top, Height = 112, Padding = new Padding(16, 12, 16, 12), Margin = new Padding(0, 0, 0, 12) };
+        var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2, BackColor = Theme.Card };
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 74));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        Label FieldLabel(string t) => new() { Text = t, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Theme.SubText, BackColor = Theme.Card, Font = Theme.DisplayFont(11) };
+
+        // ligne 1 : profil actif (menu), nouveau profil (champ en place), suppression (deux clics)
+        grid.Controls.Add(FieldLabel("Profil"), 0, 0);
+        var slot = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = Padding.Empty };
+        _profPick.Dock = DockStyle.Fill;
+        _profField = new InputField(_profName) { Dock = DockStyle.Fill, Visible = false };
+        slot.Controls.Add(_profPick);
+        slot.Controls.Add(_profField);
+        grid.Controls.Add(slot, 1, 0);
+        grid.Controls.Add(_profAdd, 2, 0);
+        grid.Controls.Add(_profDel, 3, 0);
+
+        // ligne 2 : persos rattachés au profil
+        grid.Controls.Add(FieldLabel("Persos"), 0, 1);
+        grid.Controls.Add(_charsPick, 1, 1);
+        grid.SetColumnSpan(_charsPick, 3);
+
+        _profPick.Click += (_, _) => ShowProfileMenu();
+        _charsPick.Click += (_, _) => ShowCharsMenu();
+        _profAdd.Click += (_, _) => { if (_naming) CreateProfile(); else SetNaming(true); };
+        _profDel.Click += (_, _) => { if (_naming) SetNaming(false); else DeleteActiveProfile(); };
+        _profName.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; CreateProfile(); }
+            else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; SetNaming(false); }
+        };
+        _delArm.Tick += (_, _) => DisarmDelete();
+        _profTip.SetToolTip(_profAdd, "Créer un profil (un par perso ou par équipe)");
+        _profTip.SetToolTip(_charsPick, "Persos rattachés à ce profil : seuls eux apparaissent dans l'ordre d'initiative,\nle cycle des comptes et la roue. Aucun coché = tous les persos.");
+        card.Controls.Add(grid);
+        return card;
+    }
+
+    void SetNaming(bool on)
+    {
+        _naming = on;
+        DisarmDelete();
+        _profField.Visible = on;
+        _profPick.Visible = !on;
+        _profAdd.Text = on ? "Créer" : "Nouveau";
+        _profAdd.Highlight = on;
+        _profTip.SetToolTip(_profDel, on ? "Annuler" : "Supprimer ce profil");
+        _profDel.IconColor = on ? Theme.SubText : Theme.Red;
+        _profDel.Invalidate();
+        if (on) { _profName.Text = ""; _profName.Focus(); }
+    }
+
+    void CreateProfile()
+    {
+        string raw = _profName.Text.Trim();
+        if (raw.Length == 0) { SetNaming(false); return; }
+        if (_guides.AddProfile(raw) is { } err)
+        {
+            _profName.SelectAll();
+            _profTip.Show(err, _profField, 0, _profField.Height + 2, 2500);
+            return;
+        }
+        SetNaming(false);
+        OnProfileSwitched(null);
+        _log.Write($"Profil créé : {_guides.ActiveProfile}.");
+    }
+
+    void DeleteActiveProfile()
+    {
+        string name = _guides.ActiveProfile;
+        if (_guides.ProfileNames().Count <= 1) { _profTip.Show("Il faut garder au moins un profil.", _profDel, 0, _profDel.Height + 2, 2500); return; }
+        if (!_delArmed)
+        {
+            // premier clic : le bouton s'allume, un second clic dans les 3 s supprime
+            _delArmed = true;
+            _profDel.Highlight = true;
+            _profTip.Show($"Cliquer encore pour supprimer « {name} »\n(progression des guides et succès de ce profil)", _profDel, 0, _profDel.Height + 2, 3000);
+            _delArm.Start();
+            return;
+        }
+        DisarmDelete();
+        if (!_guides.DeleteProfile(name)) return;
+        _log.Write($"Profil supprimé : {name}.");
+        OnProfileSwitched(name);
+    }
+
+    void DisarmDelete()
+    {
+        _delArm.Stop();
+        if (!_delArmed) return;
+        _delArmed = false;
+        _profDel.Highlight = false;
+        _profTip.Hide(_profDel);
+    }
+
+    /// Profil actif changé (ici ou dans l'onglet Guides), ou profil supprimé.
+    void OnProfileSwitched(string? deleted)
+    {
+        if (deleted != null)
+        {
+            if (_cfg.ProfileChars.Remove(deleted)) _cfg.Save();
+            _boss.ProfileDeleted(deleted);
+        }
+        else _boss.ProfileChanged();
+        UpdateProfileCard();
+        _accountSig = null;
+        RefreshView();
+    }
+
+    void UpdateProfileCard()
+    {
+        string cur = _guides.ActiveProfile;
+        _profPick.Text = cur;
+        _charsPick.Text = CharsLabel(cur);
+        _profTip.SetToolTip(_profPick, $"Profil actif : {cur} (aussi utilisé par les onglets Guides et Boss)");
+        _profTip.SetToolTip(_profDel, "Supprimer ce profil");
+    }
+
+    ContextMenuStrip NewMenu(int minWidth) => new()
+    {
+        ShowImageMargin = false, ShowCheckMargin = true, Font = Theme.BodyFont(10), BackColor = Theme.Input,
+        Renderer = new ToolStripProfessionalRenderer(new HostPicker.DarkMenuColors()) { RoundedEdges = false },
+        MinimumSize = new Size(minWidth, 0)
+    };
+
+    void ShowProfileMenu()
+    {
+        var menu = NewMenu(_profPick.Width);
+        string cur = _guides.ActiveProfile;
+        foreach (var name in _guides.ProfileNames())
+        {
+            var it = new ToolStripMenuItem($"{name}   ·   {CharsLabel(name)}") { Checked = name == cur, ForeColor = Theme.Text };
+            it.Click += (_, _) =>
+            {
+                if (name == _guides.ActiveProfile) return;
+                _guides.UseProfile(name);
+                OnProfileSwitched(null);
+            };
+            menu.Items.Add(it);
+        }
+        menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
+        menu.Show(_profPick, new Point(0, _profPick.Height + 2));
+    }
+
+    /// Cases à cocher des persos connus (tous ceux déjà vus) ; le menu reste ouvert pendant qu'on coche.
+    void ShowCharsMenu()
+    {
+        string profile = _guides.ActiveProfile;
+        var menu = NewMenu(_charsPick.Width);
+        var online = _core.AllAccounts().ToDictionary(a => a.Name);
+        var chosen = ProfileChars(profile);
+        menu.Items.Add(new ToolStripMenuItem("Persos de « " + profile + " » (aucun coché = tous)") { Enabled = false });
+        menu.Items.Add(new ToolStripSeparator());
+        foreach (var name in _cfg.Order.Where(n => n.Length > 0).Distinct().ToList())
+        {
+            string sub = online.TryGetValue(name, out var a) ? $"{a.Class} · {a.Pc ?? "Ce PC"}" : "hors ligne";
+            var it = new ToolStripMenuItem($"{name}   ·   {sub}") { Checked = chosen.Contains(name), CheckOnClick = true, ForeColor = Theme.Text, Tag = name };
+            it.CheckedChanged += (_, _) => SetProfileChar(profile, (string)it.Tag!, it.Checked);
+            menu.Items.Add(it);
+        }
+        if (_cfg.Order.Count == 0)
+            menu.Items.Add(new ToolStripMenuItem("Aucun perso vu pour l'instant : lance Dofus ou l'agent.") { Enabled = false });
+        menu.Closing += (_, e) => { if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true; };
+        menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
+        menu.Show(_charsPick, new Point(0, _charsPick.Height + 2));
+    }
+
+    void SetProfileChar(string profile, string name, bool on)
+    {
+        var list = ProfileChars(profile);
+        if (on && !list.Contains(name)) list.Add(name);
+        if (!on) list.Remove(name);
+        // rangés dans l'ordre d'initiative
+        list = list.Distinct().OrderBy(n => { int i = _cfg.Order.IndexOf(n); return i < 0 ? int.MaxValue : i; }).ToList();
+        if (list.Count == 0) _cfg.ProfileChars.Remove(profile); else _cfg.ProfileChars[profile] = list;
+        _cfg.Save();
+        UpdateProfileCard();
+        _accountSig = null;
+        RefreshView();
     }
 
     CardPanel BuildThemeCard()
@@ -567,7 +782,9 @@ public sealed class MainForm : Form
             _accountList.SuspendLayout();
             foreach (Control c in _accountList.Controls.Cast<Control>().ToList()) c.Dispose();
             if (accounts.Count == 0)
-                _accountList.Controls.Add(Hint("Aucun personnage détecté. Lance Dofus (ici) ou LuSoft-Agent (sur l'autre PC)."));
+                _accountList.Controls.Add(Hint(ProfileChars(_cfg.GuideProfile).Count > 0
+                    ? $"Aucun perso du profil « {_cfg.GuideProfile} » n'est connecté. Coche d'autres persos dans « Persos » ci-dessus, ou décoche-les tous pour voir tout le monde."
+                    : "Aucun personnage détecté. Lance Dofus (ici) ou LuSoft-Agent (sur l'autre PC)."));
             for (int i = 0; i < accounts.Count; i++)
             {
                 var a = accounts[i];

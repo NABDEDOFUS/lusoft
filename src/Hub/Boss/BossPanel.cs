@@ -16,8 +16,13 @@ public sealed class BossPanel : WebTabPanel
     readonly WoodButton _back;
     static readonly string[] StatKeys = { "rpa", "rpm", "fui", "tac", "pp" };
 
-    public BossPanel(FileLog log) : base(log, "boss.html", "Boss", "Chargement des boss…")
+    readonly HubConfig _cfg;
+    string _profile = "";            // profil actif (le même que pour les guides)
+    HashSet<int> _done = new();      // succès accomplis par ce profil
+
+    public BossPanel(HubConfig cfg, FileLog log) : base(log, "boss.html", "Boss", "Chargement des boss…")
     {
+        _cfg = cfg;
         _notes = _store.LoadNotes();
         _stats = _store.LoadStats();
         _back = AddTool(Picto.Back, "Retour à la liste des boss", "back", visible: false);
@@ -34,7 +39,9 @@ public sealed class BossPanel : WebTabPanel
                 var notes = new JsonObject();
                 foreach (var (id, text) in _notes) notes[id.ToString()] = text;
                 var pictos = _store.CachedPictos(out bool allPictos);
-                Post(new JsonObject { ["t"] = "init", ["stats"] = stats, ["notes"] = notes, ["closed"] = Arr(_store.LoadClosedSections()), ["pictos"] = pictos });
+                LoadProfile();
+                Post(new JsonObject { ["t"] = "init", ["stats"] = stats, ["notes"] = notes, ["closed"] = Arr(_store.LoadClosedSections()), ["pictos"] = pictos,
+                                      ["done"] = Arr(_done), ["profile"] = _profile });
                 // premier lancement : téléchargement en arrière-plan, sans retarder la liste
                 if (!allPictos) _ = Task.Run(async () => { var p = await _store.DownloadPictosAsync(); Post(new JsonObject { ["t"] = "pictos", ["pictos"] = p }); });
                 await SendList(false);
@@ -84,6 +91,14 @@ public sealed class BossPanel : WebTabPanel
                 if (m.TryGetProperty("closed", out var cl) && cl.ValueKind == JsonValueKind.Array)
                     _store.SaveClosedSections(cl.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Take(20));
                 break;
+            case "ach":
+            {
+                int id = I(m, "id");
+                if (id <= 0) return;
+                if (B(m, "on")) _done.Add(id); else _done.Remove(id);
+                _store.SaveDone(_profile, _done);
+                break;
+            }
             case "note":
             {
                 int id = I(m, "id");
@@ -115,10 +130,40 @@ public sealed class BossPanel : WebTabPanel
             if (!force && ReferenceEquals(json, _sentList)) return;
             _sentList = json;
             PostRaw("{\"t\":\"list\",\"boss\":" + json + "}");
+            // noms des succès pour le survol de la liste (disque d'abord, puis les manquants en ligne)
+            var ids = new List<int>();
+            foreach (var b in (System.Text.Json.Nodes.JsonNode.Parse(json) as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+                foreach (var a in b["ach"] as JsonArray ?? new JsonArray()) ids.Add(GuideStore.Int(a));
+            if (ids.Count > 0) Post(new JsonObject { ["t"] = "achnames", ["names"] = await _store.AchNamesAsync(ids) });
         }
         catch (Exception ex) { Post(Error("Impossible de charger les boss : " + Reason(ex))); }
     }
 
+    void LoadProfile()
+    {
+        _profile = GuideStore.ActiveProfile(_cfg);
+        _done = _store.LoadDone(_profile);
+    }
+
+    /// Le profil actif a changé (onglet Comptes ou Guides) : succès de ce profil.
+    /// Profil supprimé : ses succès cochés partent avec lui (un profil recréé sous ce nom repart de zéro).
+    public void ProfileDeleted(string name)
+    {
+        _store.DeleteDone(name);
+        ProfileChanged();
+    }
+
+    public void ProfileChanged()
+    {
+        if (_profile == GuideStore.ActiveProfile(_cfg)) return;
+        LoadProfile();
+        Post(new JsonObject { ["t"] = "done", ["done"] = Arr(_done), ["profile"] = _profile });
+    }
+
     /// L'onglet vient d'être affiché.
-    public void Activated() => Post(new JsonObject { ["t"] = "activated" });
+    public void Activated()
+    {
+        ProfileChanged();
+        Post(new JsonObject { ["t"] = "activated" });
+    }
 }

@@ -183,9 +183,22 @@ a.db{color:var(--sub);cursor:pointer;text-decoration:underline;font-size:12px}
 .ast-h.red{color:var(--hot)}
 .ast-l div{position:relative;padding:2px 0 2px 14px;font-size:13.5px;user-select:text}
 .ast-l div::before{content:"";position:absolute;left:3px;top:10px;width:5px;height:5px;border-radius:50%;background:var(--golddark)}
-.ach{padding:7px 12px;margin-bottom:6px}
+.ach{padding:8px 12px;margin-bottom:6px;display:flex;align-items:flex-start;gap:11px;cursor:pointer}
+.ach:hover{background:var(--hover)}
 .ach .an{font-family:var(--display);font-size:15px}
 .ach .ar{color:var(--sub);font-size:12.5px}
+.ach .abox{width:20px;height:20px;flex:none;margin-top:1px;border-radius:7px;box-shadow:var(--shin);display:grid;place-items:center;color:var(--onacc)}
+.ach .abox svg{width:14px;height:14px}
+.ach.on .abox{background:var(--green);box-shadow:none}
+.ach.on .an{color:var(--green)}
+.achsum{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12.5px;margin:2px 2px 8px}
+.achsum svg{width:15px;height:15px}
+.achsum.full{color:var(--green)}
+.achb{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub);white-space:nowrap}
+.achb svg.i{width:15px;height:15px}
+.achb.full{color:var(--green)}
+.achb.full svg.i{width:18px;height:18px}
+.achb.none{display:none}
 .kv{display:flex;gap:10px;padding:4px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
 .kv span:first-child{color:var(--sub);min-width:92px}
 /* style commun aux thÃ¨mes : boutons pilule, cartes arrondies Ã  ombre douce */
@@ -283,7 +296,7 @@ function picto(k,fallback){
   return w;
 }
 const EFFECT={96:["Eau",3],97:["Terre",1],98:["Air",4],99:["Feu",2],100:["Neutre",0],91:["Eau",3,1],92:["Terre",1,1],93:["Air",4,1],94:["Feu",2,1],95:["Neutre",0,1]};
-let state={boss:null, filter:"", sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0};
+let state={boss:null, filter:"", sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0, done:new Set(), achNames:{}, profile:""};
 
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 function img(src,cls){ const i=el("img",cls); try{ if(new URL(src).protocol==="https:") i.src=src; }catch{} i.alt=""; i.referrerPolicy="no-referrer"; i.onerror=()=>i.style.visibility="hidden"; return i; }
@@ -294,10 +307,22 @@ function bossRow(b){
   const r=el("div","card row");
   r.append(img(b.img), el("div","name",b.name));
   const lv=b.grades.map(g=>g.lvl); const lo=Math.min(...lv), hi=Math.max(...lv);
-  r.append(el("span","lvl","niv. "+(lo===hi?lo:lo+"–"+hi)));
+  b._badge=el("span","achb"); achBadge(b);
+  r.append(b._badge, el("span","lvl","niv. "+(lo===hi?lo:lo+"–"+hi)));
   r.onclick=()=>openBoss(b.id);
   return r;
 }
+// Succès du boss pour le profil actif : tick vert s'ils sont tous faits, sinon « 3/5 » ; noms au survol.
+function achBadge(b){
+  const s=b._badge; if(!s) return;
+  const ids=b.ach||[]; s.textContent="";
+  if(!ids.length){ s.className="achb none"; delete s.dataset.tip; return; }
+  const n=ids.filter(id=>state.done.has(id)).length, full=n===ids.length;
+  s.className="achb"+(full?" full":"");
+  s.innerHTML=svgHtml(full?"ok":"trophy"); if(!full) s.append(n+"/"+ids.length);
+  s.dataset.tip=(state.profile?"Succès · "+state.profile+"\n":"")+ids.map(id=>(state.done.has(id)?"✓ ":"○ ")+(state.achNames[id]||"Succès "+id)).join("\n");
+}
+function refreshBadges(){ for(const b of state.boss||[]) achBadge(b); }
 // ---------- liste ----------
 function drawList(){
   const box=$("list"); box.textContent="";
@@ -401,7 +426,7 @@ function drawDetail(){
   box.append(top);
 
   const me=el("div"); me.id="meca"; section(box,"astuces","Astuces").append(me);
-  const inf=el("div"); inf.id="infos"; section(box,"infos","Infos").append(inf);
+  const inf=el("div"); inf.id="infos"; section(box,"infos","Succès").append(inf);
   drawInfo();
 
   section(box,"calc","Avec tes stats").append(calcCard(g));
@@ -465,7 +490,8 @@ const SVG={
   dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   shield:'<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/>',
-  sword:'<path d="M14.5 4H20v5.5l-9.5 9.5-5.5-5.5zM4 20l3.5-3.5M8 13l3 3"/>'
+  sword:'<path d="M14.5 4H20v5.5l-9.5 9.5-5.5-5.5zM4 20l3.5-3.5M8 13l3 3"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.5a2.5 2.5 0 0 0 2.6 3.6M16 6h2.5a2.5 2.5 0 0 1-2.6 3.6M12 13v4M8.5 20h7M10 17h4"/>'
 };
 const svgHtml=n=>'<svg class="i" '+SVG_ATTR+'>'+SVG[n]+'</svg>';
 function ico(n){ const s=document.createElement("span"); s.className="ico"; s.innerHTML=svgHtml(n); return s; }
@@ -702,27 +728,44 @@ function drawInfo(){
   const data=state.info[state.cur.id];
   if(!data){ ib.append(el("div","spin","Chargement…")); return; }
   if(data.error){ ib.append(el("div","empty",data.error)); return; }
-  // Infos
-  const info=data.info||{};
-  const kv=(k,v)=>{ if(!v) return; const r=el("div","kv"); r.append(el("span",null,k), el("span",null,v)); ib.append(r); };
-  kv("Invocations",(data.summons||[]).join(", "));
-  if(info.traits && info.traits.length){ const tg=el("div","tags"); info.traits.forEach(x=>tg.append(el("span","tag",x))); tg.style.margin="8px 0 4px"; ib.append(tg); }
-  if(info.achievements && info.achievements.length){
-    ib.append(el("div","hint","Succès du donjon"));
-    info.achievements.forEach(a=>{
-      const c=el("div","card ach"); c.append(el("div","an",a.challenge ? a.name+" — "+a.challenge : a.name));
-      const r=gameText(a.rule); if(r) c.append(el("div","ar",r));
+  const info=data.info||{}, b=state.cur;
+  // Succès du donjon : une case par succès, cochée pour le profil actif
+  const achs=(info.achievements||[]).map((a,i)=>({...a, id:a.id||(b.ach||[])[i]||0})).filter(a=>a.id>0);
+  if(achs.length){
+    const sum=el("div","achsum");
+    const drawSum=()=>{ const n=achs.filter(a=>state.done.has(a.id)).length, full=n===achs.length;
+      sum.className="achsum"+(full?" full":""); sum.innerHTML=svgHtml(full?"ok":"trophy");
+      sum.append(n+" / "+achs.length+" succès"+(full?" : tous accomplis":"")+(state.profile?" · profil « "+state.profile+" »":"")); };
+    drawSum(); ib.append(sum);
+    achs.forEach(a=>{
+      if(a.name && !state.achNames[a.id]) state.achNames[a.id]=a.name;
+      const c=el("div","card ach"+(state.done.has(a.id)?" on":"")), box=el("span","abox"), t=el("div");
+      if(state.done.has(a.id)) box.innerHTML=svgHtml("ok");
+      t.append(el("div","an",a.challenge ? a.name+" — "+a.challenge : a.name));
+      const r=gameText(a.rule); if(r) t.append(el("div","ar",r));
+      c.append(box,t);
+      c.onclick=()=>{
+        const on=!state.done.has(a.id); on?state.done.add(a.id):state.done.delete(a.id);
+        c.classList.toggle("on",on); box.innerHTML=on?svgHtml("ok"):"";
+        send({t:"ach", id:a.id, on}); drawSum(); achBadge(b);
+      };
       ib.append(c);
     });
   }
-  if(!ib.childNodes.length) ib.append(el("div","empty","Pas d'informations supplémentaires."));
+  // autres infos du boss, en dessous
+  const kv=(k,v)=>{ if(!v) return; const r=el("div","kv"); r.append(el("span",null,k), el("span",null,v)); ib.append(r); };
+  kv("Invocations",(data.summons||[]).join(", "));
+  if(info.traits && info.traits.length){ const tg=el("div","tags"); info.traits.forEach(x=>tg.append(el("span","tag",x))); tg.style.margin="8px 0 4px"; ib.append(tg); }
+  if(!ib.childNodes.length) ib.append(el("div","empty","Pas de succès pour ce boss."));
 }
 
 // ---------- messages du hub ----------
 window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   switch(m.t){
-    case "init": state.stats=Object.assign(state.stats,m.stats||{}); state.notes=m.notes||{}; state.closed=Array.isArray(m.closed)?m.closed:[]; state.pictos=m.pictos||{}; drawList(); break;
+    case "init": state.stats=Object.assign(state.stats,m.stats||{}); state.notes=m.notes||{}; state.closed=Array.isArray(m.closed)?m.closed:[]; state.pictos=m.pictos||{}; state.done=new Set(m.done||[]); state.profile=m.profile||""; drawList(); break;
+    case "done": state.done=new Set(m.done||[]); state.profile=m.profile||""; refreshBadges(); if(state.cur) drawInfo(); break;
+    case "achnames": Object.assign(state.achNames, m.names||{}); refreshBadges(); break;
     case "pictos": state.pictos=m.pictos||{}; if(state.cur) drawDetail(); break;
     case "list": state.boss=m.boss; if(state.cur){ const b=m.boss.find(x=>x.id===state.cur.id); if(b){ state.cur=b; drawDetail(); } } else drawList(); break;
     case "spells": state.spells[m.id]= m.error ? {error:m.error} : {list:m.spells}; drawSpells(); break;
