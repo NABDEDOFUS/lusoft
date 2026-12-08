@@ -137,17 +137,11 @@ public sealed class GuidesPanel : WebTabPanel
 
     void PostMine() => Post(new JsonObject { ["t"] = "mine", ["guides"] = _store.Mine(_profile) });
 
-    /// Profils (un par perso, chacun avec sa progression) : liste avec le nombre de guides commencés.
-    void PostProfiles()
-    {
-        var list = new JsonArray();
-        foreach (var name in _store.Profiles())
-        {
-            var p = name == CurrentProfile() ? _profile : _store.LoadProfile(name);
-            list.Add(new JsonObject { ["name"] = name, ["guides"] = p.Progress.Count });
-        }
-        Post(new JsonObject { ["t"] = "profiles", ["list"] = list, ["current"] = CurrentProfile() });
-    }
+    /// Profil actif affiché dans le bandeau de la page (il se gère dans l'onglet Comptes).
+    void PostProfiles() => Post(new JsonObject { ["t"] = "profiles", ["current"] = CurrentProfile() });
+
+    /// Nombre de guides commencés dans un profil (menu des profils de l'onglet Comptes).
+    public int GuideCount(string name) => (name == CurrentProfile() ? _profile : _store.LoadProfile(name)).Progress.Count;
 
     void SelectProfile(string name)
     {
@@ -160,8 +154,8 @@ public sealed class GuidesPanel : WebTabPanel
 
     // ---------- Profils pilotés depuis l'onglet Comptes ----------
 
-    /// Profils ajoutés, supprimés ou changés depuis la page des guides (argument : profil supprimé, sinon null).
-    public event Action<string?>? ProfilesChanged;
+    /// Clic sur le profil dans le bandeau de la page : ouvrir l'onglet Comptes.
+    public event Action? OpenAccounts;
 
     public string ActiveProfile => CurrentProfile();
     public List<string> ProfileNames() => _store.Profiles();
@@ -224,28 +218,9 @@ public sealed class GuidesPanel : WebTabPanel
             case "mine":
                 PostMine();
                 break;
-            case "profiles":
-                PostProfiles();
+            case "accounts":
+                OpenAccounts?.Invoke();
                 break;
-            case "profile": // choisir le profil actif
-            {
-                string name = S(m, "name");
-                if (_store.Profiles().Contains(name) && name != CurrentProfile()) { SelectProfile(name); ProfilesChanged?.Invoke(null); }
-                PostProfiles(); PostMine();
-                break;
-            }
-            case "profile-add":
-            {
-                if (AddProfile(S(m, "name")) is { } err) { Post(Error(err)); return; }
-                ProfilesChanged?.Invoke(null);
-                break;
-            }
-            case "profile-delete":
-            {
-                string name = S(m, "name");
-                if (DeleteProfile(name)) ProfilesChanged?.Invoke(name); // on garde toujours au moins un profil
-                break;
-            }
             case "list":
             {
                 string section = S(m, "section");

@@ -169,13 +169,6 @@ input:focus,select:focus,textarea:focus{box-shadow:var(--shin),0 0 0 2px var(--p
 .toast{box-shadow:var(--sh)!important;border-color:transparent!important}
 .tipbox{box-shadow:var(--sh)!important;border-color:transparent!important}
 svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.wood.icon svg.i{width:17px;height:17px;flex:none;vertical-align:middle}.ico{display:inline-flex;align-items:center}
-/* onglet Profil : un bloc par profil, pastille ronde pour le profil actif */
-.phint{color:var(--sub);font-size:12.5px;margin:2px 4px 10px}
-.g.prof{cursor:pointer}
-.g.prof.on{cursor:default;box-shadow:var(--sh),inset 0 0 0 1.5px var(--gold)!important}
-.g.prof .radio{width:18px;height:18px;border-radius:50%;box-shadow:var(--shin);flex:none;display:grid;place-items:center}
-.g.prof .radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:var(--accglow)}
-.g.prof .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:999px;background:var(--posbg);color:var(--pos);font-weight:600;font-size:12px}
 .tab svg.i{width:15px;height:15px;vertical-align:-.2em}
 /* quêtes de l'étape : ligne de pastilles sous la position, et un bloc par quête dans le texte */
 .qline{display:flex;flex-wrap:wrap;gap:6px;padding:7px 14px;border-bottom:1px solid var(--border);background:var(--head)}
@@ -233,12 +226,12 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
 "use strict";
 const $ = id => document.getElementById(id);
 const send = m => window.chrome.webview.postMessage(m);
-const SECTIONS = [["mine","Mes guides"],["gp","Officiels (GP)"],["certified","Certifiés"],["profile","Profil"]];
+const SECTIONS = [["mine","Mes guides"],["gp","Officiels (GP)"],["certified","Certifiés"]];
 
 const PAGE = 40;
 
 let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"",
-             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profiles:null, profile:""};
+             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profile:""};
 
 // ---------- utilitaires ----------
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -251,9 +244,14 @@ function fmt(n){ return n>=1000 ? (n/1000).toFixed(n>=10000?0:1).replace(".",","
 function drawTabs(){
   const box=$("tabs"); box.textContent="";
   for(const [k,label] of SECTIONS){
-    const b=el("button","tab"+(state.section===k?" on":"")+(k==="profile"?" right":""),label);
-    if(k==="profile" && state.profile){ b.textContent=""; b.append(ico("user")," "+state.profile); b.title="Profil actif (chaque profil a sa propre progression)"; }
+    const b=el("button","tab"+(state.section===k?" on":""),label);
     b.onclick=()=>openSection(k); box.append(b);
+  }
+  // profil actif (chaque profil a sa propre progression) : il se gère dans l'onglet Comptes
+  if(state.profile){
+    const p=el("button","tab right"); p.append(ico("user")," "+state.profile);
+    p.title="Profil actif : chaque profil garde sa propre progression.\nClic : changer ou créer un profil (onglet Comptes)";
+    p.onclick=()=>send({t:"accounts"}); box.append(p);
   }
 }
 
@@ -263,7 +261,6 @@ function openSection(k){
   showList();
   // rechargée à chaque changement d'onglet (la liste déjà connue reste affichée en attendant)
   if(k==="mine") send({t:"mine"});
-  else if(k==="profile") send({t:"profiles"});
   else send({t:"list", section:k});
 }
 
@@ -277,7 +274,7 @@ function showList(){
 function drawList(){
   const box=$("list"); const keepScroll=box.scrollTop; box.textContent="";
   const k=state.section;
-  if(k==="profile"){ drawProfiles(box); box.scrollTop=keepScroll; return; }
+
   const tools=el("div","tools");
   const q=el("input"); q.placeholder = k==="mine" ? "Rechercher dans mes guides…" : "Rechercher un guide, un auteur ou un numéro…";
   q.value=state.filter; q.oninput=()=>{ state.filter=q.value; state.shown=PAGE; drawRows(); };
@@ -305,37 +302,6 @@ function drawList(){
   drawRows();
   box.scrollTop=keepScroll;
   if(document.activeElement===document.body) {}
-}
-
-// ---------- profils (un par perso : chacun garde sa propre progression dans les guides) ----------
-function drawProfiles(box){
-  const tools=el("div","tools");
-  const q=el("input"); q.placeholder="Nom du nouveau profil (ex. ton perso)…"; q.maxLength=32;
-  const add=el("button","wood gold","Créer");
-  const create=()=>{ const n=q.value.trim(); if(n) send({t:"profile-add", name:n}); else q.focus(); };
-  add.onclick=create; q.onkeydown=e=>{ if(e.key==="Enter") create(); };
-  tools.append(q,add); box.append(tools);
-  box.append(el("div","phint","Choisis le profil actif : les étapes et les cases cochées sont gardées séparément pour chaque profil."));
-  const list=state.profiles;
-  if(list==null){ box.append(el("div","spin","Chargement des profils…")); return; }
-  for(const p of list){
-    const on=p.name===state.profile;
-    const r=el("div","g prof"+(on?" on":""));
-    const dot=el("span","radio"+(on?" on":""));
-    const main=el("div","main"); main.append(el("div","name",p.name));
-    const meta=el("div","meta"); meta.append(el("span",null, p.guides ? p.guides+(p.guides>1?" guides commencés":" guide commencé") : "aucun guide commencé"));
-    if(on){ const c=el("span","chip"); c.append(ico("ok")," Actif"); meta.append(c); }
-    main.append(meta);
-    r.append(dot,main);
-    const acts=el("div","acts");
-    if(list.length>1){ const del=el("button","wood icon"); del.append(ico("x")); del.title="Supprimer ce profil";
-      del.onclick=e=>{ e.stopPropagation(); confirmBox("Supprimer « "+p.name+" » ?","Sa progression dans les guides sera effacée. Les guides téléchargés restent sur le PC.","Supprimer",()=>send({t:"profile-delete", name:p.name})); };
-      acts.append(del); }
-    if(!on){ const sel=el("button","wood","Choisir"); sel.onclick=e=>{ e.stopPropagation(); send({t:"profile", name:p.name}); }; acts.append(sel); }
-    r.append(acts);
-    if(!on) r.onclick=()=>send({t:"profile", name:p.name});
-    box.append(r);
-  }
 }
 
 function metaLine(g, extra){
@@ -770,9 +736,8 @@ window.chrome.webview.addEventListener("message", ev=>{
       if(!state.guide) drawList();
       break;
     case "profiles":
-      { const changed=state.profile!==m.current; state.profiles=m.list; state.profile=m.current; drawTabs();
-        if(changed) toast("Profil actif : "+m.current);
-        if(state.section==="profile" && !state.guide) drawList(); }
+      { const changed=state.profile!==m.current; state.profile=m.current; drawTabs();
+        if(changed) toast("Profil actif : "+m.current); }
       break;
     case "guide": openGuide(m.guide, m.step, m.checks, m.note); break;
     case "refresh":

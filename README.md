@@ -28,7 +28,7 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 
 ## Profils
 
-En haut de l'onglet **Comptes**, le bandeau **Profil** permet de choisir le profil actif, d'en créer un (« Nouveau ») ou de supprimer celui en cours.
+En haut de l'onglet **Comptes**, le bandeau **Profil** gère les profils : le bouton du profil déplie leur liste (clic pour activer, croix pour supprimer), « Nouveau » en crée un.
 Le bouton **Persos** déplie la liste des persos déjà vus : coche ceux rattachés au profil. Seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
 La croix à droite d'un perso hors ligne l'oublie (il revient s'il se reconnecte).
 Le profil actif est partagé avec les onglets Guides (progression) et Boss (succès).
@@ -68,7 +68,7 @@ guides officiels (GP) et certifiés. Télécharge un guide pour le garder sur le
 un clic sur une position [x,y] copie « /travel x,y » (ou « /zaap X Y; /travel x y » quand le guide indique un zaap pour y aller), un clic sur une quête ouvre sa page sur Dofus pour les Noobs, les cases cochées et l'étape en cours sont sauvegardées
 automatiquement. Dans **Options → Guides**, tu peux choisir des touches pour l'étape précédente,
 l'étape suivante et copier la position (/travel), utilisables en jeu.
-L'onglet **Profil** (à droite) permet d'avoir un profil par perso : chacun garde sa propre progression dans les guides.
+Chaque profil garde sa propre progression dans les guides : le profil actif est affiché à droite du bandeau, et se change dans l'onglet **Comptes**.
 
 Pour chaque étape, le lecteur affiche la ou les quêtes concernées (à lancer, en cours, à rendre, préparation) : un clic sur leur nom ouvre la page de la quête sur Dofus pour les Noobs.
 Les guides officiels (GP) sont préchargés en arrière-plan à chaque ouverture du hub : ils s'ouvrent tout de suite, même hors ligne, et n'arrivent dans « Mes guides » qu'une fois ouverts.
@@ -92,7 +92,7 @@ Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic su
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.7 · à jour » / « AGENT v1.0.7 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.8 · à jour » / « AGENT v1.0.8 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
