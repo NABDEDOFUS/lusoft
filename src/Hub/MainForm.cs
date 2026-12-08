@@ -295,8 +295,9 @@ public sealed class MainForm : Form
         _nav.PinButton.Click += (_, _) => SetFloatBar(!_cfg.FloatBar);
         _nav.PinButton.Highlight = _cfg.FloatBar;
         _side.Visible = !_cfg.FloatBar;
+        TopMost = _cfg.FloatBar; // avec la barre flottante, le hub reste au-dessus du jeu (lire un guide en jouant)
         _pinTip.SetToolTip(_nav.PinButton, PinTipText());
-        Shown += (_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
+        Shown +=(_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
         _side.SelectedChanged += i =>
         {
             // à chaque clic sur un onglet : sections d'Options et liste des persos refermées
@@ -1149,7 +1150,7 @@ public sealed class MainForm : Form
     // ---------- Barre flottante ----------
 
     string PinTipText() => _cfg.FloatBar
-        ? "Barre flottante activée (toujours au premier plan). Clic : la retirer"
+        ? "Barre flottante activée : la barre et le hub restent au-dessus du jeu. Clic : la retirer"
         : "Afficher une barre flottante toujours au premier plan pour ouvrir le hub d'un clic";
 
     void SetFloatBar(bool on)
@@ -1161,6 +1162,8 @@ public sealed class MainForm : Form
         if (on) ShowFloatBar();
         else { _float?.Close(); _float?.Dispose(); _float = null; }
         _side.Visible = !on; // la barre flottante sert de menu : pas de doublon des onglets dans le hub
+        TopMost = on;        // au-dessus du jeu tant que la barre flottante est là ; se ferme par re-clic sur l'onglet
+        _frame?.Sync();
         _log.Write(on ? "Barre flottante activée." : "Barre flottante retirée.");
     }
 
@@ -1204,7 +1207,8 @@ public sealed class MainForm : Form
     /// Clic dans la barre flottante : ouvre le hub sur cet onglet ; re-clic sur l'onglet déjà au premier plan : réduit le hub.
     void OnFloatPicked(int i)
     {
-        bool front = Visible && WindowState != FormWindowState.Minimized && Native.GetForegroundWindow() == Handle;
+        // au-dessus du jeu (TopMost), le hub est visible même quand le jeu a le focus : un re-clic le ferme quand même
+        bool front = Visible && WindowState != FormWindowState.Minimized && (TopMost || Native.GetForegroundWindow() == Handle);
         if (front && _side.Selected == i) { _slide.Stop(); Hide(); SyncFloatBar(); return; } // masqué tout de suite (pas d'animation de réduction)
         if (_side.Selected != i) _side.Selected = i;
         BringUp(front);

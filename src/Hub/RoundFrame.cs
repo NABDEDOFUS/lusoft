@@ -21,6 +21,7 @@ public sealed class RoundFrame : Form
     /// Pendant un redimensionnement : caché (redessiner toute l'ombre à chaque pas ralentit), réaffiché à la fin.
     public bool Paused { get; set; }
     Size _drawn;
+    bool _onTop;
 
     public RoundFrame(Form host)
     {
@@ -71,7 +72,13 @@ public sealed class RoundFrame : Form
             using var bmp = Render(b.Size);
             Theme.PresentLayered(Handle, bmp, want.Location);
         }
-        SetWindowPos(Handle, _host.Handle, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); // juste derrière le hub
+        // même rang que le hub (toujours au premier plan ou non), puis juste derrière lui
+        if (_onTop != _host.TopMost)
+        {
+            _onTop = _host.TopMost;
+            SetWindowPos(Handle, _onTop ? new IntPtr(-1) : new IntPtr(-2), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        SetWindowPos(Handle, _host.Handle, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     Bitmap Render(Size host)

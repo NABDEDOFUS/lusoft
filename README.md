@@ -41,7 +41,7 @@ Réseau : UDP 47810 (hub) et 47811 (agent).
 Dans **Options → Thème**, choisis l'apparence du hub : **Calm** (clair, par défaut), **Gold** (sombre et doré) ou **Galaxy** (bleu nuit et or).
 Le thème s'applique partout : fenêtre, menu radial, infobulles, onglets Guides, Route et Boss.
 
-Avec la barre flottante, un clic sur un pictogramme ouvre le hub collé à côté de la barre ; re-cliquer sur le même pictogramme le referme.
+Avec la barre flottante, un clic sur un pictogramme ouvre le hub collé à côté de la barre ; re-cliquer sur le même pictogramme le referme. Tant que la barre flottante est active, le hub reste au-dessus du jeu : tu peux lire un guide et jouer en même temps.
 La fenêtre se redimensionne par ses bords ou par le point en bas à droite.
 
 ## Connexion Moonlight et lancement de Dofus
@@ -106,7 +106,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.13 · à jour » / « AGENT v1.0.13 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.14 · à jour » / « AGENT v1.0.14 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
