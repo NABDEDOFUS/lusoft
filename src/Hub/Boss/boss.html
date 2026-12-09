@@ -194,6 +194,12 @@ a.db{color:var(--sub);cursor:pointer;text-decoration:underline;font-size:12px}
 .achsum{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12.5px;margin:2px 2px 8px}
 .achsum svg{width:15px;height:15px}
 .achsum.full{color:var(--green)}
+.achsum .achall{margin-left:auto;font:inherit;font-size:12px;font-weight:600;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 10px;cursor:pointer}
+.achsum .achall:hover{border-color:var(--gold)}
+.achb .aall{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:4px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--sub);cursor:pointer;box-shadow:var(--shs)}
+.achb .aall svg, .achb .aall svg.i, .achb.full .aall svg.i{width:13px;height:13px}
+.achb .aall:hover{color:var(--green);border-color:var(--green)}
+.achb.full .aall{color:var(--green)}
 .achb{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub);white-space:nowrap}
 .achb svg.i{width:15px;height:15px}
 .achb.full{color:var(--green)}
@@ -321,6 +327,21 @@ function achBadge(b){
   s.className="achb"+(full?" full":"");
   s.innerHTML=svgHtml(full?"ok":"trophy"); if(!full) s.append(n+"/"+ids.length);
   s.dataset.tip=(state.profile?"Succès · "+state.profile+"\n":"")+ids.map(id=>(state.done.has(id)?"✓ ":"○ ")+(state.achNames[id]||"Succès "+id)).join("\n");
+  // bouton à côté du trophée : tous les succès du boss cochés d'un coup (ou décochés s'ils l'étaient tous)
+  const all=el("button","aall"); all.innerHTML=svgHtml("ok");
+  all.dataset.tip=full?"Tout décocher":"Tout cocher";
+  all.onclick=e=>{ e.stopPropagation(); setAllAch(b, ids, !full); };
+  s.append(all);
+}
+// Coche (ou décoche) tous les succès d'un boss pour le profil actif.
+function setAllAch(b, ids, on){
+  for(const id of ids){
+    if(state.done.has(id)===on) continue;
+    on?state.done.add(id):state.done.delete(id);
+    send({t:"ach", id, on});
+  }
+  achBadge(b);
+  if(state.cur && state.cur.id===b.id) drawInfo();
 }
 function refreshBadges(){ for(const b of state.boss||[]) achBadge(b); }
 // ---------- liste ----------
@@ -735,7 +756,10 @@ function drawInfo(){
     const sum=el("div","achsum");
     const drawSum=()=>{ const n=achs.filter(a=>state.done.has(a.id)).length, full=n===achs.length;
       sum.className="achsum"+(full?" full":""); sum.innerHTML=svgHtml(full?"ok":"trophy");
-      sum.append(n+" / "+achs.length+" succès"+(full?" : tous accomplis":"")+(state.profile?" · profil « "+state.profile+" »":"")); };
+      sum.append(n+" / "+achs.length+" succès"+(full?" : tous accomplis":"")+(state.profile?" · profil « "+state.profile+" »":""));
+      const all=el("button","achall",full?"Tout décocher":"Tout cocher");
+      all.onclick=()=>setAllAch(b, achs.map(a=>a.id), !full);
+      sum.append(all); };
     drawSum(); ib.append(sum);
     achs.forEach(a=>{
       if(a.name && !state.achNames[a.id]) state.achNames[a.id]=a.name;
