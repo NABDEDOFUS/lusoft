@@ -65,8 +65,10 @@ public static class Updater
             {
                 string url = a.GetProperty("browser_download_url").GetString() ?? "";
                 if (!IsReleaseUrl(url)) return null; // jamais d'exe venant d'ailleurs que les Releases du dépôt
-                string? sha = a.TryGetProperty("digest", out var d) && d.GetString() is { } s && s.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                string? sha = a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String && d.GetString() is { } s
+                              && s.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && s.Length == 7 + 64
                     ? s[7..].ToLowerInvariant() : null;
+                if (sha == null) return null; // sans empreinte SHA-256 publiée, le fichier ne peut pas être vérifié : pas de mise à jour
                 return new UpdateInfo(v, tag, url, a.GetProperty("size").GetInt64(), sha);
             }
         return null;
@@ -110,7 +112,7 @@ public static class Updater
         using (var f = File.OpenRead(tmp))
         {
             bool bad = f.Length != info.Size || f.Read(head, 0, 2) != 2 || head[0] != 'M' || head[1] != 'Z'
-                       || (info.Sha256 != null && hash != info.Sha256);
+                       || info.Sha256 == null || hash != info.Sha256;
             if (bad)
             {
                 f.Close();

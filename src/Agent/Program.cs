@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace DofusTurnFocus.Agent;
@@ -30,6 +31,8 @@ class AgentConfig
     public string HubIp { get; set; } = "";   // vide = découverte automatique (broadcast)
     public string Token { get; set; } = "";   // optionnel, doit être identique sur le hub
     public string DofusPath { get; set; } = ""; // programme lancé par « Lancer Dofus » (vide = Ankama Launcher)
+    public string HubName { get; set; } = "";   // PC du hub appairé
+    public string HubKey { get; set; } = "";    // clé d'appairage (base64) : messages signés, copier-coller et interfaces chiffrés
 
     static string FilePath => Path.Combine(AppPaths.Dir, "agent.json");
 
@@ -136,6 +139,7 @@ class AgentContext : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add(_status);
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Appairer avec le hub...", null, (_, _) => AskPairCode());
         menu.Items.Add("IP du hub...", null, (_, _) => AskHubIp());
         menu.Items.Add("Programme Dofus...", null, (_, _) => AskDofusPath());
         var startup = new ToolStripMenuItem("Démarrer avec Windows") { Checked = StartupEnabled(), CheckOnClick = true };
@@ -158,9 +162,11 @@ class AgentContext : ApplicationContext
         // texte copié ici (Ctrl+C dans le stream) : envoyé au hub tant qu'il répond
         _clip.Copied += text =>
         {
-            if (_hub == null || DateTime.Now - _lastHubContact > TimeSpan.FromSeconds(10)) return;
+            // seulement vers le hub appairé, chiffré (sinon un appareil du réseau pourrait le lire)
+            if (_hub == null || HubKey is not { } key || DateTime.Now - _lastHubContact > TimeSpan.FromSeconds(10)) return;
             var cm = NewMsg("clip");
-            cm.Text = text;
+            cm.Text = Secure.Seal(key, text);
+            Secure.Sign(cm, key);
             _ = Protocol.SendAsync(_udp, cm, _hub, repeat: 2);
         };
 
@@ -220,6 +226,95 @@ class AgentContext : ApplicationContext
 
     Msg NewMsg(string type) => new() { T = type, Pc = Environment.MachineName, Token = _cfg.Token };
 
+    /// Clé d'appairage avec le hub, ou null si l'agent n'est pas appairé.
+    byte[]? HubKey
+    {
+        get
+        {
+            try { var b = Convert.FromBase64String(_cfg.HubKey); return b.Length == 32 ? b : null; } catch { return null; }
+        }
+    }
+
+    /// Envoie au hub (signé si appairé) : à son adresse connue, sinon sur tout le réseau local.
+    void SendToHub(Msg m, int repeat, bool alsoBroadcast)
+    {
+        if (HubKey is { } key) Secure.Sign(m, key);
+        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat);
+        if (_hub == null || alsoBroadcast) _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort, repeat);
+    }
+
+    // ---------- Appairage ----------
+
+    ECDiffieHellman? _pairKeys;
+    string? _pairCode, _pairPub, _pairId;
+    DateTime _pairUntil;
+
+    void AskPairCode()
+    {
+        string value = Microsoft.VisualBasic.Interaction.InputBox(
+            "Sur le PC du hub : onglet PC distants → bouton « Appairer » sur la carte de ce PC.\nTape ici le code à 6 chiffres affiché.",
+            "LuSoft - Appairer avec le hub", "");
+        if (value.Trim().Length == 0) return;
+        if (Secure.CleanCode(value) is not { } code) { MessageBox.Show("Le code doit faire 6 chiffres.", "LuSoft"); return; }
+        StartPairing(code);
+    }
+
+    internal void StartPairing(string code)
+    {
+        _pairKeys?.Dispose();
+        _pairKeys = Secure.NewKeyPair();
+        _pairCode = code;
+        _pairPub = Secure.PublicKey(_pairKeys);
+        _pairUntil = DateTime.Now.AddSeconds(30);
+        var m = NewMsg("pair1");
+        _pairId = m.Id;
+        m.Text = _pairPub;
+        m.Port = Protocol.AgentPort;
+        m.Char = Secure.Proof(code, "pair1", m.Pc, _pairPub, m.Id);
+        // envoyé à l'adresse du hub connue et sur le réseau local : le hub qui affiche ce code répond
+        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat: 3);
+        _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort, repeat: 3);
+        _log.Write("Appairage : code envoyé au hub, en attente de sa réponse...");
+        var t = new System.Windows.Forms.Timer { Interval = 30_000 };
+        t.Tick += (_, _) =>
+        {
+            t.Dispose();
+            if (_pairCode != code) return;
+            ClearPairing();
+            _log.Write("Appairage : pas de réponse du hub (code faux ou expiré ?).");
+            _tray.ShowBalloonTip(5000, "LuSoft", "Appairage échoué : vérifie le code affiché par le hub et recommence.", ToolTipIcon.Warning);
+        };
+        t.Start();
+    }
+
+    void ClearPairing()
+    {
+        _pairKeys?.Dispose();
+        _pairKeys = null;
+        _pairCode = _pairPub = _pairId = null;
+    }
+
+    /// Réponse du hub : sa clé publique + preuve qu'il connaît le même code.
+    void HandlePair2(Msg m, IPAddress from)
+    {
+        if (_pairKeys == null || _pairCode == null || _pairPub == null || DateTime.Now > _pairUntil) return;
+        string hubPub = m.Text ?? "";
+        if (hubPub.Length is 0 or > 400 || string.IsNullOrEmpty(m.Pc)) return;
+        if (!Secure.ProofOk(m.Char, _pairCode, "pair2", m.Pc, hubPub, _pairPub)) return;
+        var key = Secure.SharedKey(_pairKeys, hubPub, _pairCode);
+        if (key == null) return;
+        _cfg.HubKey = Convert.ToBase64String(key);
+        _cfg.HubName = m.Pc.Length > 64 ? m.Pc[..64] : m.Pc;
+        _cfg.Save();
+        ClearPairing();
+        if (string.IsNullOrEmpty(_cfg.HubIp)) _hub = new IPEndPoint(from, Protocol.HubPort);
+        _log.Write($"Appairé avec le hub {_cfg.HubName} ({from}) : échanges signés, copier-coller et interfaces chiffrés.");
+        _tray.ShowBalloonTip(4000, "LuSoft", $"Appairé avec le hub {_cfg.HubName}.", ToolTipIcon.Info);
+        SendHello();
+    }
+
+    DateTime _lastRefusedLog = DateTime.MinValue;
+
     void SendHello()
     {
         var chars = DofusWindows.Find().Select(c => new CharInfo { Name = c.Name, Class = c.Class }).ToList();
@@ -228,8 +323,7 @@ class AgentContext : ApplicationContext
         m.Port = Protocol.AgentPort;
         m.Ver = Updater.Short;
         m.Upd = Updater.Status.Length > 0 ? Updater.Status : "à jour";
-        _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort);
-        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub);
+        SendToHub(m, 1, alsoBroadcast: true);
         _charCount = chars.Count;
         UpdateStatus();
     }
@@ -256,11 +350,38 @@ class AgentContext : ApplicationContext
             catch { await Task.Delay(500); continue; }
             var m = Protocol.Decode(r.Buffer);
             if (m == null || m.Token != _cfg.Token || !_dedup.IsNew(m.Id)) continue;
-            if (m.T is not ("arm" or "disarm" or "launch" or "update" or "ack" or "clip")) continue;
+            var from = r.RemoteEndPoint.Address;
+            if (m.T == "pair2") { _ui.BeginInvoke(() => HandlePair2(m, from)); continue; }
+            if (m.T is not ("arm" or "disarm" or "launch" or "update" or "ack" or "clip" or "presets")) continue;
+
+            // Appairé : seuls les messages signés par le hub appairé comptent (sinon un appareil du réseau
+            // pourrait se faire passer pour lui : détourner le copier-coller, écraser les interfaces...).
+            var key = HubKey;
+            string? refused = key == null ? null : m.Pc != _cfg.HubName ? "ce n'est pas le hub appairé" : Secure.Check(m, key);
+            if (refused != null)
+            {
+                if (DateTime.Now - _lastRefusedLog > TimeSpan.FromSeconds(60))
+                {
+                    _lastRefusedLog = DateTime.Now;
+                    _ui.BeginInvoke(() => _log.Write($"Message refusé de {from} : {refused}. S'il s'agit bien de ton hub, réappaire l'agent."));
+                }
+                continue;
+            }
+            if (m.T == "presets")
+            {
+                // dispositions d'interface Dofus du PC du hub : posées ici (Dofus fermé), réponse dans le journal du hub.
+                // Seulement d'un hub appairé, chiffrées.
+                if (key != null && m.Text is { Length: > 0 and <= 64_000 } sealedPresets && Secure.Open(key, sealedPresets) is { } packed)
+                    _ui.BeginInvoke(() => Info(DofusPresets.Install(packed)));
+                else if (key == null)
+                    _ui.BeginInvoke(() => Info("Interfaces Dofus refusées : appaire d'abord l'agent avec le hub."));
+                continue;
+            }
             if (m.T == "clip")
             {
-                // texte copié sur le PC du hub : posé ici, Ctrl+V dans le stream le colle
-                if (m.Text is { Length: > 0 and <= ClipWatcher.MaxChars } text)
+                // texte copié sur le PC du hub : posé ici, Ctrl+V dans le stream le colle. Seulement d'un hub appairé, chiffré.
+                if (key != null && m.Text is { Length: > 0 and <= 16_000 } sealedClip
+                    && Secure.Open(key, sealedClip) is { Length: > 0 and <= ClipWatcher.MaxChars } text)
                     _ui.BeginInvoke(() => _clip.Write(text));
                 continue;
             }
@@ -315,8 +436,7 @@ class AgentContext : ApplicationContext
         _log.Write(text);
         var m = NewMsg("info");
         m.Text = text;
-        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat: 2);
-        else _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort);
+        SendToHub(m, 2, alsoBroadcast: false);
     }
 
     static string? FindDofusProgram(string configured)
@@ -439,8 +559,7 @@ class AgentContext : ApplicationContext
         var m = NewMsg("turn");
         m.Char = name;
         // Envoi direct au hub d'abord (plus rapide), diffusion ensuite au cas où.
-        if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat: 3);
-        _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort, repeat: 2);
+        SendToHub(m, 3, alsoBroadcast: true);
     }
 
     protected override void ExitThreadCore()

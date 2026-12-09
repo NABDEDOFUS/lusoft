@@ -16,6 +16,7 @@ public class AgentState
     public string? LastChar;
     public string? Version, UpdateStatus; // envoyés par l'agent (null = agent trop ancien)
     public string? ClipSent;              // dernier texte du presse-papiers que ce PC a déjà (envoyé ou reçu)
+    public bool ClipWarned;               // « appaire d'abord ce PC » déjà écrit dans le journal
     public bool Online => DateTime.Now - LastSeen < TimeSpan.FromSeconds(8);
 }
 
@@ -62,13 +63,98 @@ public sealed class HubCore : IDisposable
     // ---------- Presse-papiers partagé ----------
 
     /// Envoie le texte copié sur ce PC à l'agent, s'il ne l'a pas déjà (Ctrl+V dans Moonlight le collera là-bas).
+    /// Seulement vers un PC appairé, et chiffré : sinon un appareil du réseau pourrait le lire.
     void SendClip(AgentState agent, string? text)
     {
         if (!_cfg.ShareClipboard || text == null || text == agent.ClipSent) return;
+        var key = KeyOf(agent.Pc);
+        if (key == null)
+        {
+            if (!agent.ClipWarned) { agent.ClipWarned = true; _log.Write($"Copier-coller avec {agent.Pc} bloqué : appaire d'abord ce PC (bouton « Appairer un PC »)."); }
+            return;
+        }
         agent.ClipSent = text;
-        var m = new Msg { T = "clip", Pc = Environment.MachineName, Text = text, Token = _cfg.Token };
+        SendTo(agent, new Msg { T = "clip", Text = Secure.Seal(key, text) });
+    }
+
+    // ---------- Appairage et signature ----------
+
+    /// Clé d'appairage d'un PC distant, ou null s'il n'est pas appairé.
+    public byte[]? KeyOf(string pc)
+    {
+        if (!_cfg.AgentKeys.TryGetValue(pc, out var k)) return null;
+        try { var b = Convert.FromBase64String(k); return b.Length == 32 ? b : null; } catch { return null; }
+    }
+
+    public bool IsPaired(string pc) => KeyOf(pc) != null;
+
+    /// Complète, signe (si le PC est appairé) et envoie un message à l'agent.
+    void SendTo(AgentState agent, Msg m)
+    {
+        m.Pc = Environment.MachineName;
+        m.Token = _cfg.Token;
+        if (KeyOf(agent.Pc) is { } key) Secure.Sign(m, key);
         _ = Protocol.SendAsync(_udp, m, agent.Endpoint, repeat: 2);
     }
+
+    string? _pairCode;
+    DateTime _pairUntil;
+    int _pairFails;
+
+    /// Prévient l'interface : code affiché (ou null quand il n'est plus valable), puis PC appairé.
+    public event Action<string?>? PairCodeChanged;
+    public event Action<string>? Paired;
+
+    /// Nouveau code d'appairage valable 2 minutes, pour un seul PC.
+    public string StartPairing()
+    {
+        _pairCode = Secure.NewCode();
+        _pairUntil = DateTime.Now.AddMinutes(2);
+        _pairFails = 0;
+        _log.Write("Appairage : code affiché, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → « Appairer avec le hub... ».");
+        PairCodeChanged?.Invoke(_pairCode);
+        return _pairCode;
+    }
+
+    public void StopPairing()
+    {
+        if (_pairCode == null) return;
+        _pairCode = null;
+        PairCodeChanged?.Invoke(null);
+    }
+
+    /// Demande d'appairage d'un agent : clé publique + preuve qu'il connaît le code.
+    void HandlePair(Msg m, IPAddress from)
+    {
+        if (_pairCode == null) return;
+        if (DateTime.Now > _pairUntil) { _log.Write("Appairage : code expiré, recommence."); StopPairing(); return; }
+        string pc = Cap(m.Pc, MaxName) ?? "";
+        string agentPub = m.Text ?? "";
+        if (pc.Length == 0 || agentPub.Length is 0 or > 400) return;
+        string code = _pairCode;
+        if (!Secure.ProofOk(m.Char, code, "pair1", pc, agentPub, m.Id))
+        {
+            // code faux : 3 essais au plus, puis le code est annulé (pas de devinette)
+            _log.Write($"Appairage : code faux reçu de {pc} ({from}).");
+            if (++_pairFails >= 3) { _log.Write("Appairage annulé après 3 codes faux."); StopPairing(); }
+            return;
+        }
+        using var mine = Secure.NewKeyPair();
+        var key = Secure.SharedKey(mine, agentPub, code);
+        if (key == null) return;
+        string hubPub = Secure.PublicKey(mine);
+        _cfg.AgentKeys[pc] = Convert.ToBase64String(key);
+        _cfg.Save();
+        StopPairing();
+        var reply = new Msg { T = "pair2", Pc = Environment.MachineName, Text = hubPub, Token = _cfg.Token };
+        reply.Char = Secure.Proof(code, "pair2", reply.Pc, hubPub, agentPub);
+        _ = Protocol.SendAsync(_udp, reply, new IPEndPoint(from, m.Port > 0 ? m.Port : Protocol.AgentPort), repeat: 3);
+        if (Agents.TryGetValue(pc, out var a)) { a.Endpoint = new IPEndPoint(from, m.Port > 0 ? m.Port : Protocol.AgentPort); a.ClipWarned = false; }
+        _log.Write($"Appairage réussi avec {pc} : leurs échanges sont maintenant signés, le copier-coller et les interfaces sont chiffrés.");
+        Paired?.Invoke(pc);
+    }
+
+    DateTime _lastRefusedLog = DateTime.MinValue;
 
     // ---------- Comptes ----------
 
@@ -265,16 +351,26 @@ public sealed class HubCore : IDisposable
 
     public void LaunchDofus(AgentState agent) => SendToAgent(agent, "launch", null);
 
+    /// Copie les dispositions d'interface Dofus de ce PC sur le PC de l'agent (il répond dans le journal).
+    public void SendPresets(AgentState agent)
+    {
+        if (!agent.Online) { _log.Write($"Interfaces Dofus : {agent.Pc} n'est pas connecté."); return; }
+        var key = KeyOf(agent.Pc);
+        if (key == null) { _log.Write($"Interfaces Dofus : appaire d'abord {agent.Pc} (bouton « Appairer un PC »)."); return; }
+        var (packed, count, error) = DofusPresets.Pack();
+        if (packed == null) { _log.Write("Interfaces Dofus : " + error + "."); return; }
+        var sealedText = Secure.Seal(key, packed);
+        if (sealedText.Length > 48_000) { _log.Write("Interfaces Dofus : fichier trop gros pour être envoyé."); return; }
+        SendTo(agent, new Msg { T = "presets", Text = sealedText });
+        _log.Write($"Interfaces Dofus : {count} disposition(s) envoyée(s) à {agent.Pc}…");
+    }
+
     /// Demande à l'agent de chercher (et installer) une mise à jour.
     public void RequestUpdate(AgentState agent) => SendToAgent(agent, "update", null);
 
     // ---------- Réseau ----------
 
-    void SendToAgent(AgentState agent, string type, string? charName)
-    {
-        var m = new Msg { T = type, Pc = Environment.MachineName, Char = charName, Token = _cfg.Token };
-        _ = Protocol.SendAsync(_udp, m, agent.Endpoint, repeat: 2);
-    }
+    void SendToAgent(AgentState agent, string type, string? charName) => SendTo(agent, new Msg { T = type, Char = charName });
 
     async Task ReceiveLoop()
     {
@@ -300,14 +396,30 @@ public sealed class HubCore : IDisposable
 
     void Handle(Msg m, IPAddress from)
     {
+        if (m.T == "pair1") { HandlePair(m, from); return; }
+
+        // PC appairé : seuls ses messages signés comptent (sinon un appareil du réseau pourrait se faire passer
+        // pour lui et détourner son adresse). Vérifié avant toute retouche du message (la signature porte dessus).
+        var key = m.Pc != null ? KeyOf(m.Pc) : null;
+        if (key != null && Secure.Check(m, key) is { } why)
+        {
+            if (DateTime.Now - _lastRefusedLog > TimeSpan.FromSeconds(60))
+            {
+                _lastRefusedLog = DateTime.Now;
+                _log.Write($"Message refusé « {Cap(m.Pc, MaxName)} » ({from}) : {why}. S'il s'agit bien de ce PC, réappaire-le.");
+            }
+            return;
+        }
+
         // Messages venus du réseau : tailles et nombres bornés (un appareil du réseau ne peut pas gonfler
         // la liste des agents en mémoire ni l'ordre des persos enregistré dans hub.json).
         m.Pc = Cap(m.Pc, MaxName)!; m.Char = Cap(m.Char, MaxName);
         m.Ver = Cap(m.Ver, 20); m.Upd = Cap(m.Upd, 80);
         if (m.T == "clip")
         {
-            // copié sur un PC distant (Ctrl+C dans Moonlight) : seulement d'un agent déjà connu et en ligne
-            if (!_cfg.ShareClipboard || m.Text is not { Length: > 0 and <= ClipWatcher.MaxChars } text
+            // copié sur un PC distant (Ctrl+C dans Moonlight) : seulement d'un agent appairé, connu et en ligne
+            if (key == null || !_cfg.ShareClipboard || m.Text is not { Length: > 0 and <= 16_000 } sealedText
+                || Secure.Open(key, sealedText) is not { Length: > 0 and <= ClipWatcher.MaxChars } text
                 || !Agents.TryGetValue(m.Pc, out var src) || !src.Online) return;
             src.LastSeen = DateTime.Now;
             src.ClipSent = text;   // il l'a déjà : inutile de le lui renvoyer

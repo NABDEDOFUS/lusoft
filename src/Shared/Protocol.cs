@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -22,6 +22,8 @@ public class Msg
     public string? Upd { get; set; }             // hello : état de mise à jour de l'agent
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..12];
     public string Token { get; set; } = "";
+    public long Ts { get; set; }                 // heure d'envoi (ms depuis 1970, UTC) : messages signés
+    public string? Mac { get; set; }             // signature (après appairage), voir Secure
 }
 
 public class CharInfo
@@ -124,7 +126,7 @@ public class Dedup
     {
         if (!_set.Add(id)) return false;
         _order.Enqueue(id);
-        if (_order.Count > 200) _set.Remove(_order.Dequeue());
+        if (_order.Count > 2000) _set.Remove(_order.Dequeue());
         return true;
     }
 }

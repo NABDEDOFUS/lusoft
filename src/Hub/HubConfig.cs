@@ -65,6 +65,7 @@ public class HubConfig
     public string Leader { get; set; } = "";
     public bool AutoFocus { get; set; } = true;
     public bool ShareClipboard { get; set; } = true; // texte copié partagé avec les agents (Moonlight ne le fait pas)
+    public Dictionary<string, string> AgentKeys { get; set; } = new(); // clé d'appairage de chaque PC distant (base64)
     public string Token { get; set; } = "";
     public Dictionary<string, string> MoonlightTitleByPc { get; set; } = new();
     public string MoonlightExe { get; set; } = "";     // vide = recherche automatique

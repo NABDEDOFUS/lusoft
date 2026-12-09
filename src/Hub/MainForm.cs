@@ -901,7 +901,7 @@ public sealed class MainForm : Form
         }
         if (!shown) return;
         var linked = agents.ToDictionary(a => a, a => _core.ResolveMoonlight(a) != IntPtr.Zero); // une seule recherche de fenêtre par agent
-        string asig = string.Join("|", agents.Select(a => $"{a.Pc}/{a.Online}/{a.Endpoint.Address}/{string.Join(",", a.Chars.Select(c => c.Name))}/{linked[a]}"));
+        string asig = string.Join("|", agents.Select(a => $"{a.Pc}/{a.Online}/{a.Endpoint.Address}/{string.Join(",", a.Chars.Select(c => c.Name))}/{linked[a]}/{_core.IsPaired(a.Pc)}"));
         if (asig != _agentSig)
         {
             _agentSig = asig;
@@ -913,13 +913,33 @@ public sealed class MainForm : Form
                                              "• S'il tourne déjà : vérifie son IP du hub (clic droit sur son icône) et le pare-feu."));
             foreach (var a in agents)
             {
-                var cardCtl = new AgentCard(a, linked[a]);
+                var cardCtl = new AgentCard(a, linked[a], _core.IsPaired(a.Pc));
                 cardCtl.AssignButton.Click += (_, _) => AssignMoonlight(a.Pc);
+                cardCtl.PairButton.Click += (_, _) => ShowPairing(a.Pc);
+                _pinTip.SetToolTip(cardCtl.PairButton, "Relie ce PC au hub avec un code : personne d'autre sur le réseau ne peut alors se faire passer pour lui, ni lire le copier-coller");
+                cardCtl.PresetsButton.Click += (_, _) => _core.SendPresets(a);
+                _pinTip.SetToolTip(cardCtl.PresetsButton, "Copie tes dispositions d'interface Dofus de ce PC sur ce PC distant (Dofus doit y être fermé ; l'ancien fichier est gardé)");
                 _agentList.Controls.Add(cardCtl);
             }
             FitChildren(_agentList);
             _agentList.ResumeLayout();
         }
+    }
+
+    // ---------- Appairage ----------
+
+    PairForm? _pairForm;
+
+    void ShowPairing(string pc)
+    {
+        _pairForm?.Close();
+        string code = _core.StartPairing();
+        var f = new PairForm(code, pc);
+        _pairForm = f;
+        void OnPaired(string who) { if (!f.IsDisposed) f.Done(); _agentSig = null; RefreshView(); }
+        _core.Paired += OnPaired;
+        f.FormClosed += (_, _) => { _core.Paired -= OnPaired; _core.StopPairing(); if (_pairForm == f) _pairForm = null; };
+        f.Show(this);
     }
 
     // ---------- Raccourcis ----------

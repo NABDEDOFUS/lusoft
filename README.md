@@ -23,7 +23,7 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 2. Lance `LuSoft-Agent.exe` sur le PC distant (icône dans la barre système, pas de fenêtre).
    Si les deux PC ne sont pas sur le même réseau local (ex. VPN) : clic droit sur l'icône → **IP du hub...**
 3. Lance `LuSoft-Hub.exe` sur le PC principal. Si Windows demande l'accès réseau, autorise les **réseaux privés**.
-4. Onglet **PC distants** : l'agent doit apparaître « Connecté ».
+4. Onglet **PC distants** : l'agent doit apparaître « Connecté ». Clique **Appairer** sur sa carte et tape le code affiché sur le PC distant (clic droit sur l'icône de l'agent → **Appairer avec le hub...**).
 5. Onglets **Comptes** et **Options** : choisis l'ordre, le chef de groupe, tes raccourcis et le thème.
 
 ## Profils
@@ -61,10 +61,22 @@ Dans l'interface web de Vibeshine du PC distant → **Applications** → ajoute 
 
 Dans le hub, mets cette application dans le champ **Application**.
 
+### Appairage
+
+Le bouton **Appairer** d'une carte de PC distant affiche un code à 6 chiffres, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → **Appairer avec le hub...**, puis tape le code. À faire une seule fois.
+Le code ne circule jamais sur le réseau : il sert seulement à prouver que les deux PC le connaissent, puis ils créent ensemble une clé secrète gardée chez eux.
+Une fois appairés, chaque message entre le hub et l'agent est signé (un autre appareil du réseau ne peut ni se faire passer pour l'un d'eux, ni rejouer un ancien message), et le copier-coller et les interfaces sont chiffrés.
+Le copier-coller et « Copier interfaces » ne marchent qu'entre PC appairés. Les deux PC doivent être à l'heure (heure automatique de Windows).
+
+### Copier les interfaces Dofus
+
+Le bouton **Copier interfaces** d'une carte de PC distant copie les dispositions d'interface Dofus du PC du hub sur ce PC distant.
+Dofus doit être fermé sur le PC distant ; l'ancien fichier y est gardé à côté (`preset.json.avant-lusoft-<date>`).
+
 ### Copier-coller à travers Moonlight
 
 Moonlight ne transmet pas le presse-papiers : le hub et l'agent le partagent eux-mêmes (texte seulement). Ctrl+C / Ctrl+V marchent alors normalement dans le stream, dans les deux sens : ce que tu copies sur le PC principal se colle sur le PC distant, et inversement.
-Les touches ne sont pas interceptées. Le texte marqué privé par un gestionnaire de mots de passe n'est jamais envoyé. Case **Copier-coller partagé avec les PC distants** dans l'onglet PC distants pour le couper.
+Les touches ne sont pas interceptées. Le texte marqué privé par un gestionnaire de mots de passe n'est jamais envoyé, et le texte voyage chiffré entre PC appairés. Case **Copier-coller partagé avec les PC distants** dans l'onglet PC distants pour le couper.
 Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Windows**.
 
 ## Onglet Guides
@@ -111,7 +123,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.16 · à jour » / « AGENT v1.0.16 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.17 · à jour » / « AGENT v1.0.17 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits

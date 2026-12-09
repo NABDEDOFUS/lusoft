@@ -88,24 +88,32 @@ public sealed class AccountCard : Control
 public sealed class AgentCard : Control
 {
     readonly AgentState _agent;
-    readonly bool _moonlightOk;
-    public readonly WoodButton AssignButton;
+    readonly bool _moonlightOk, _paired;
+    public readonly WoodButton AssignButton, PresetsButton, PairButton;
 
-    public AgentCard(AgentState agent, bool moonlightOk)
+    public AgentCard(AgentState agent, bool moonlightOk, bool paired)
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        _agent = agent; _moonlightOk = moonlightOk;
+        _agent = agent; _moonlightOk = moonlightOk; _paired = paired;
         Height = 104;
         Margin = new Padding(0, 0, 0, 8);
         BackColor = Theme.Bg;
         AssignButton = new WoodButton { Text = "Associer Moonlight", Icon = Picto.Link, Size = new Size(170, 30), Font = Theme.DisplayFont(10) };
+        // dispositions d'interface Dofus de ce PC copiées sur le PC distant
+        PresetsButton = new WoodButton { Text = "Copier interfaces", Icon = Picto.Menu, Size = new Size(170, 30), Font = Theme.DisplayFont(10) };
+        // appairage : échanges signés, copier-coller et interfaces chiffrés
+        PairButton = new WoodButton { Text = paired ? "Réappairer" : "Appairer", Icon = Picto.Link, Size = new Size(130, 30), Font = Theme.DisplayFont(10), Highlight = !paired };
         Controls.Add(AssignButton);
+        Controls.Add(PresetsButton);
+        Controls.Add(PairButton);
     }
 
     protected override void OnLayout(LayoutEventArgs e)
     {
-        if (AssignButton == null) { base.OnLayout(e); return; } // appelé pendant le constructeur
+        if (AssignButton == null || PresetsButton == null || PairButton == null) { base.OnLayout(e); return; } // appelé pendant le constructeur
         AssignButton.Location = new Point(Width - AssignButton.Width - 14, Height - AssignButton.Height - 12);
+        PresetsButton.Location = new Point(Width - PresetsButton.Width - 14, 12);
+        PairButton.Location = new Point(AssignButton.Left - PairButton.Width - 8, AssignButton.Top);
         base.OnLayout(e);
     }
 
@@ -117,19 +125,81 @@ public sealed class AgentCard : Control
 
         Pictos.Draw(g, Picto.Monitor, new RectangleF(16, 14, 30, 30), Theme.Gold);
         const TextFormatFlags clip = TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
-        int full = Width - 70, beside = Math.Max(20, AssignButton.Left - 26);
-        TextRenderer.DrawText(g, _agent.Pc, Theme.DisplayFont(14), new Rectangle(56, 12, full, 24), Theme.Text, clip);
+        int beside = Math.Max(20, PairButton.Left - 26), top = Math.Max(20, PresetsButton.Left - 80);
+        TextRenderer.DrawText(g, _agent.Pc, Theme.DisplayFont(14), new Rectangle(56, 12, Math.Max(20, PresetsButton.Left - 66), 24), Theme.Text, clip);
 
         bool online = _agent.Online;
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         using (var dot = new SolidBrush(online ? Theme.Green : Theme.Red)) g.FillEllipse(dot, 57, 41, 8, 8);
         var sub = Theme.BodyFont(8.5f);
-        TextRenderer.DrawText(g, (online ? "Connecté" : "Hors ligne") + $"  ·  {_agent.Endpoint.Address}", sub, new Rectangle(70, 37, Width - 84, 18), Theme.SubText, clip);
+        string st = (online ? "Connecté" : "Hors ligne") + $"  ·  {_agent.Endpoint.Address}  ·  ";
+        TextRenderer.DrawText(g, st, sub, new Rectangle(70, 37, top, 18), Theme.SubText, clip);
+        int px = 70 + TextRenderer.MeasureText(g, st, sub, Size.Empty, TextFormatFlags.NoPadding).Width;
+        if (px < 70 + top - 20)
+            TextRenderer.DrawText(g, _paired ? "Appairé" : "Non appairé", sub, new Rectangle(px, 37, 70 + top - px, 18), _paired ? Theme.Green : Theme.Gold, clip);
 
         string chars = _agent.Chars.Count > 0 ? string.Join(", ", _agent.Chars.Select(c => c.Name)) : "aucun personnage";
         TextRenderer.DrawText(g, chars, sub, new Rectangle(16, 60, Width - 30, 18), Theme.Text, clip);
         TextRenderer.DrawText(g, _moonlightOk ? "Moonlight OK" : "Moonlight non associée", sub, new Rectangle(16, 78, beside, 18),
             _moonlightOk ? Theme.Green : Theme.Red, clip);
+    }
+}
+
+/// Fenêtre du code d'appairage : le code à taper sur le PC distant, valable 2 minutes.
+public sealed class PairForm : Form
+{
+    readonly Label _code = new() { Dock = DockStyle.Top, Height = 70, TextAlign = ContentAlignment.MiddleCenter };
+    readonly Label _info = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopCenter, Padding = new Padding(16, 4, 16, 0) };
+    readonly System.Windows.Forms.Timer _tick = new() { Interval = 1000 };
+    readonly DateTime _until = DateTime.Now.AddMinutes(2);
+
+    readonly string _pc;
+
+    public PairForm(string code, string pc)
+    {
+        _pc = pc;
+        Text = "Appairer " + pc;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = MinimizeBox = false;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.CenterParent;
+        ClientSize = new Size(440, 230);
+        BackColor = Theme.Bg;
+        _code.Text = code[..3] + " " + code[3..];
+        _code.Font = Theme.DisplayFont(30);
+        _code.ForeColor = Theme.Gold;
+        _info.Font = Theme.BodyFont(9.5f);
+        _info.ForeColor = Theme.Text;
+        var close = new WoodButton { Text = "Annuler", Size = new Size(120, 32), Font = Theme.DisplayFont(10), Anchor = AnchorStyles.Bottom };
+        close.Location = new Point((ClientSize.Width - close.Width) / 2, ClientSize.Height - close.Height - 14);
+        close.Click += (_, _) => Close();
+        Controls.Add(close);
+        Controls.Add(_info);
+        Controls.Add(_code);
+        _tick.Tick += (_, _) => Refresh2();
+        _tick.Start();
+        Refresh2();
+        FormClosed += (_, _) => _tick.Dispose();
+    }
+
+    void Refresh2()
+    {
+        int left = (int)Math.Ceiling((_until - DateTime.Now).TotalSeconds);
+        if (left <= 0) { Close(); return; }
+        _info.Text = $"Sur {_pc} : clic droit sur l'icône de LuSoft-Agent → « Appairer avec le hub... », puis tape ce code.\n\n" +
+                     $"Valable encore {left / 60}:{left % 60:00}. Une fois appairés, les échanges sont signés et le copier-coller et les interfaces sont chiffrés.";
+    }
+
+    /// Appairage réussi : affiche la confirmation puis se ferme.
+    public void Done()
+    {
+        _tick.Stop();
+        _code.Text = "✓";
+        _code.ForeColor = Theme.Green;
+        _info.Text = "Appairage réussi.";
+        var t = new System.Windows.Forms.Timer { Interval = 1200 };
+        t.Tick += (_, _) => { t.Dispose(); Close(); };
+        t.Start();
     }
 }
 
