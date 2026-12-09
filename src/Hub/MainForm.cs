@@ -22,6 +22,7 @@ public sealed class MainForm : Form
     readonly FlowLayoutPanel _agentList = NewStack();
     readonly GoldCheck _chkAuto = new("Focus auto au début du tour (PC distants)");
     readonly GoldCheck _chkClip = new("Copier-coller partagé avec les PC distants");
+    readonly GoldCheck _chkSound = new("Son seulement sur la fenêtre Dofus au premier plan");
     readonly TextBox _logBox = new()
     {
         Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
@@ -355,6 +356,13 @@ public sealed class MainForm : Form
             bindsLayout.Controls.Add(head);
             bindsLayout.Controls.Add(body);
         }
+        // son : les autres clients Dofus (et les autres streams Moonlight) sont coupés dans le mélangeur de Windows
+        bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _chkSound.Checked = _cfg.SoundFocus;
+        _chkSound.Dock = DockStyle.Fill;
+        _chkSound.Margin = new Padding(0, 0, 0, 10);
+        _chkSound.CheckedChanged += () => _core.SetSoundFocus(_chkSound.Checked);
+        bindsLayout.Controls.Add(_chkSound);
         foreach (var (title, items) in BindNames.Groups)
         {
             var card = new CardPanel { Dock = DockStyle.Top, Height = 40 + items.Length * 46, Padding = new Padding(16, 14, 16, 14), Margin = new Padding(0, 0, 0, 12) };

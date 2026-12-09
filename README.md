@@ -36,6 +36,12 @@ Le profil actif est partagé avec les onglets Guides (progression), Route (étap
 
 Réseau : UDP 47810 (hub) et 47811 (agent).
 
+## Son
+
+Case **Son seulement sur la fenêtre Dofus au premier plan** en haut de l'onglet **Options** (cochée par défaut) : seule la fenêtre de jeu devant toi garde le son, les autres clients Dofus sont coupés dans le mélangeur de volume de Windows.
+Quand la fenêtre Moonlight est devant, c'est le son du PC distant qui passe et tes Dofus locaux sont coupés ; quand un Dofus local est devant, Moonlight est coupé. L'agent fait de même entre les Dofus du PC distant.
+Si une autre fenêtre passe devant (hub, navigateur, Discord...), le dernier jeu garde le son. Décocher la case ou fermer LuSoft rend le son à tous les jeux. LuSoft n'envoie rien au jeu : c'est Windows qui coupe le son de chaque programme.
+
 ## Thèmes et barre flottante
 
 Dans **Options → Thème**, choisis l'apparence du hub : **Calm** (clair, par défaut), **Gold** (sombre et doré) ou **Galaxy** (bleu nuit et or).
@@ -123,7 +129,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.17 · à jour » / « AGENT v1.0.17 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.18 · à jour » / « AGENT v1.0.18 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits

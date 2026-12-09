@@ -48,6 +48,8 @@ public sealed class HubCore : IDisposable
         _fgHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND,
                                          IntPtr.Zero, _fgProc, 0, 0, Native.WINEVENT_OUTOFCONTEXT);
 
+        AudioFocus.SetEnabled(_cfg.SoundFocus, withMoonlight: true);
+
         _clip = new ClipWatcher();
         _clip.Copied += text =>
         {
@@ -145,6 +147,7 @@ public sealed class HubCore : IDisposable
         string hubPub = Secure.PublicKey(mine);
         _cfg.AgentKeys[pc] = Convert.ToBase64String(key);
         _cfg.Save();
+        _keyMissingWarned.Remove(pc);
         StopPairing();
         var reply = new Msg { T = "pair2", Pc = Environment.MachineName, Text = hubPub, Token = _cfg.Token };
         reply.Char = Secure.Proof(code, "pair2", reply.Pc, hubPub, agentPub);
@@ -155,6 +158,7 @@ public sealed class HubCore : IDisposable
     }
 
     DateTime _lastRefusedLog = DateTime.MinValue;
+    readonly HashSet<string> _keyMissingWarned = new();
 
     // ---------- Comptes ----------
 
@@ -318,6 +322,7 @@ public sealed class HubCore : IDisposable
         var prev = _lastFg;
         _lastFg = hwnd;
         if (prev == hwnd) return;
+        AudioFocus.OnForeground(hwnd); // son : seulement la fenêtre Dofus (ou le stream Moonlight) au premier plan
 
         foreach (var agent in Agents.Values.Where(a => a.Online))
         {
@@ -411,6 +416,11 @@ public sealed class HubCore : IDisposable
             return;
         }
 
+        // Agent appairé, mais ce hub n'a pas (ou plus) sa clé : l'agent refusera nos ordres tant qu'on ne réappaire pas
+        if (key == null && !string.IsNullOrEmpty(m.Mac) && m.T == "hello" && m.Pc is { Length: > 0 and <= MaxName } signedPc
+            && _keyMissingWarned.Add(signedPc))
+            _log.Write($"{signedPc} est appairé avec un autre hub (ou ce hub a perdu la clé) : clique « Appairer » sur sa carte, sinon le focus auto, le copier-coller et les interfaces ne marcheront pas.");
+
         // Messages venus du réseau : tailles et nombres bornés (un appareil du réseau ne peut pas gonfler
         // la liste des agents en mémoire ni l'ordre des persos enregistré dans hub.json).
         m.Pc = Cap(m.Pc, MaxName)!; m.Char = Cap(m.Char, MaxName);
@@ -453,7 +463,8 @@ public sealed class HubCore : IDisposable
             if (m.Chars != null) agent.Chars = m.Chars;
             agent.Version = m.Ver;
             agent.UpdateStatus = m.Upd;
-            SendToAgent(agent, "ack", null); // l'agent sait ainsi qu'il est bien relié au hub
+            // l'agent sait ainsi qu'il est bien relié au hub ; « son » : il ne laisse le son qu'au Dofus au premier plan
+            SendTo(agent, new Msg { T = "ack", Text = _cfg.SoundFocus ? "son" : null });
         }
         else if (m.T == "info" && m.Text != null)
         {
@@ -472,7 +483,17 @@ public sealed class HubCore : IDisposable
     public void Dispose()
     {
         if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);
+        AudioFocus.SetEnabled(false, withMoonlight: true); // hub fermé : chaque jeu retrouve son son
         _clip.Dispose();
         _udp.Dispose();
+    }
+
+    /// Option « son seulement sur la fenêtre au premier plan » (les agents la reçoivent avec leur prochain accusé).
+    public void SetSoundFocus(bool on)
+    {
+        _cfg.SoundFocus = on;
+        _cfg.Save();
+        AudioFocus.SetEnabled(on, withMoonlight: true);
+        _log.Write(on ? "Son : seulement la fenêtre Dofus (ou Moonlight) au premier plan." : "Son : toutes les fenêtres Dofus rétablies.");
     }
 }

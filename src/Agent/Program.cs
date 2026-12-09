@@ -391,6 +391,8 @@ class AgentContext : ApplicationContext
             _lastHubContact = DateTime.Now;
             if (m.T == "ack")
             {
+                bool sound = m.Text == "son"; // option du hub : son seulement pour le Dofus au premier plan
+                if (sound != AudioFocus.Enabled) _ui.BeginInvoke(() => AudioFocus.SetEnabled(sound, withMoonlight: false));
                 if (!wasConnected) _ui.BeginInvoke(() => { _log.Write($"Relié au hub ({r.RemoteEndPoint.Address})."); UpdateStatus(); });
                 continue;
             }
@@ -532,6 +534,7 @@ class AgentContext : ApplicationContext
 
     void OnForeground(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
     {
+        AudioFocus.OnForeground(hwnd); // son : seulement le Dofus au premier plan (si le hub l'a demandé)
         if (!_armed || hwnd == _decoy.Handle) return;
         var name = DofusName(hwnd);
         if (name == null)
@@ -565,6 +568,7 @@ class AgentContext : ApplicationContext
     protected override void ExitThreadCore()
     {
         if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);
+        AudioFocus.SetEnabled(false, withMoonlight: false); // agent fermé : chaque Dofus retrouve son son
         _shell.Dispose();
         _tray.Visible = false;
         _tray.Dispose();

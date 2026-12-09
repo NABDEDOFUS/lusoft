@@ -65,6 +65,7 @@ public class HubConfig
     public string Leader { get; set; } = "";
     public bool AutoFocus { get; set; } = true;
     public bool ShareClipboard { get; set; } = true; // texte copié partagé avec les agents (Moonlight ne le fait pas)
+    public bool SoundFocus { get; set; } = true;     // son seulement pour la fenêtre de jeu au premier plan (ici et sur les PC distants)
     public Dictionary<string, string> AgentKeys { get; set; } = new(); // clé d'appairage de chaque PC distant (base64)
     public string Token { get; set; } = "";
     public Dictionary<string, string> MoonlightTitleByPc { get; set; } = new();
