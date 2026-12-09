@@ -1080,6 +1080,7 @@ public sealed class MainForm : Form
         {
             var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
             psi.ArgumentList.Add("stream");
+            psi.ArgumentList.Add("--no-audio-on-host"); // son du PC distant coupé là-bas, il ne sort que sur ce PC
             psi.ArgumentList.Add(host);
             psi.ArgumentList.Add(app);
             System.Diagnostics.Process.Start(psi);

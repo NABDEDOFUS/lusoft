@@ -67,6 +67,8 @@ Dans l'interface web de Vibeshine du PC distant → **Applications** → ajoute 
 
 Dans le hub, mets cette application dans le champ **Application**.
 
+**Son** : « Se connecter » demande à Moonlight de ne pas jouer le son sur le PC distant : il sort seulement sur le PC principal. Pour que les haut-parleurs du PC distant restent vraiment muets, il lui faut une sortie audio virtuelle (Steam Streaming Speakers, installée avec Steam, ou VB-CABLE) choisie dans Vibeshine → **Configuration** → **Audio/Video** → **Virtual Sink**.
+
 ### Appairage
 
 Le bouton **Appairer** d'une carte de PC distant affiche un code à 6 chiffres, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → **Appairer avec le hub...**, puis tape le code. À faire une seule fois.
@@ -129,7 +131,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.18 · à jour » / « AGENT v1.0.18 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.19 · à jour » / « AGENT v1.0.19 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
