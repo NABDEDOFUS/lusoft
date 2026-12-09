@@ -454,7 +454,7 @@ function drawDetail(){
 
   const sp=el("div"); sp.id="spells"; section(box,"sorts","Sorts").append(sp); drawSpells();
 
-  // Butin : taux du grade affiché × prospection / 100 (formule du jeu, plafonnée à 100 %)
+  // Butin : taux du grade affiché × multiplicateur de prospection (ppMult, plafonné à 100 %)
   const pl=el("label",null,"Prospection"); const pi=el("input"); pi.type="number"; pi.min=1; pi.max=9999; pi.value=state.stats.pp||100;
   pi.oninput=()=>{ state.stats.pp=Math.max(1,Math.min(9999,parseInt(pi.value,10)||100)); drawDrops(); clearTimeout(calcCard.t); calcCard.t=setTimeout(()=>send({t:"stats", stats:state.stats}),400); };
   pi.onfocus=()=>pi.select();
@@ -587,7 +587,13 @@ function drawSpells(){
 }
 
 // ---------- butin ----------
-function finalRate(base){ return Math.min(100,base*(state.stats.pp||100)/100); }
+// Multiplicateur de prospection du jeu : 0,74 + 1,755 / (1 + e^((250 − PP) / 85)) — ≈ ×1 à 100 PP, plafond ×2,495.
+const PP_MIN=0.74, PP_AMP=1.755, PP_MAX=PP_MIN+PP_AMP;
+function ppMult(pp){ return PP_MIN+PP_AMP/(1+Math.exp((250-pp)/85)); }
+function finalRate(base){ return Math.min(100,base*ppMult(state.stats.pp||100)); }
+// Prospection nécessaire pour atteindre un multiplicateur m (null si au-delà du plafond).
+function ppFor(m){ if(m<=PP_MIN) return 1; if(m>=PP_MAX) return null; return Math.max(1,Math.ceil(250-85*Math.log(PP_AMP/(m-PP_MIN)-1))); }
+function fmtMult(m){ return "×"+m.toFixed(2).replace(".",","); }
 function dropRate(d){ return finalRate(baseRate(d)); }
 function fmtRate(v){ if(v<=0) return "—"; if(v<0.1) return "< 0,1 %"; if(v>=100) return "100 %"; return v.toFixed(v<1?2:1).replace(/\.?0+$/,"").replace(".",",")+" %"; }
 function baseRate(d){ const g=state.cur.grades[state.grade]; return d.p[Math.max(0,Math.min(4,(g.g||state.grade+1)-1))]||0; }
@@ -616,7 +622,7 @@ function drawDrops(){
     box.append(b);
     if(state.showCond) cond.forEach(d=>box.append(dropRow(d)));
   }
-  box.append(el("div","hint","Taux avec ta prospection : taux de base × prospection / 100, plafonné à 100 %. Clic sur un objet : calcul détaillé."));
+  box.append(el("div","hint","Taux avec ta prospection : taux de base × multiplicateur (0,74 + 1,755 / (1 + e^((250 − PP) / 85)), de ×0,74 à ×2,5 max), plafonné à 100 %. Clic sur un objet : calcul détaillé."));
 }
 
 // Calcul prospection : chance par combat, combats nécessaires, prospection pour 100 %.
@@ -641,11 +647,13 @@ function probaCard(){
     out.textContent="";
     const base=Math.max(0,Math.min(100,parseFloat(String(ib.value).replace(",","."))||0)); state.base=base;
     const v=finalRate(base), p=v/100;
+    line("Multiplicateur de prospection",fmtMult(ppMult(state.stats.pp||100)));
     line("Chance par combat",fmtRate(v),v>=50?"good":v>=10?"mid":"bad");
     line("Au moins un en 10 combats",p>0?fmtRate(100*(1-Math.pow(1-p,10))):"—");
     line("Combats pour 50 % de chance",nf(fights(.5,p)));
     line("Combats pour 90 % de chance",nf(fights(.9,p)));
-    line("Prospection pour 100 % par combat",base>0?Math.ceil(10000/base).toLocaleString("fr-FR"):"—");
+    const need=base>0?ppFor(100/base):undefined;
+    line("Prospection pour 100 % par combat",need===undefined?"—":need===null?"impossible (max ×2,5 → "+fmtRate(Math.min(100,base*PP_MAX))+")":need.toLocaleString("fr-FR"));
   }
   ib.oninput=results;
   ip.oninput=()=>{ state.stats.pp=Math.max(1,Math.min(9999,parseInt(ip.value,10)||100)); const h=document.querySelector(".dhead input"); if(h) h.value=state.stats.pp;

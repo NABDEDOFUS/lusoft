@@ -118,7 +118,7 @@ au tacle à partir de tes propres stats. Les données viennent de DofusDB et son
 La section **Astuces** dit si le boss a une invulnérabilité et comment le délocker, ses attaques dangereuses (one-shot),
 les points bon à savoir et le mode expédition, complétés par les données du jeu quand elles apportent quelque chose.
 Survoler un sort affiche sa définition complète. **Succès** liste les succès du donjon avec une case à cocher (enregistrée par profil) et un bouton « Tout cocher » ; dans la liste des boss, le petit bouton ✓ à côté du trophée coche (ou décoche) tous les succès d'un boss d'un coup, puis les invocations et les particularités du boss.
-Le **Butin** liste les objets avec leur taux selon ta prospection, et un clic sur un objet ouvre le calcul prospection
+Le **Butin** liste les objets avec leur taux selon ta prospection (multiplicateur du jeu : 0,74 + 1,755 / (1 + e^((250 − PP) / 85)), ×1 à 100 PP, ×2,5 au maximum), et un clic sur un objet ouvre le calcul prospection
 (combats pour 50 % / 90 %, prospection pour 100 %). Chaque section se replie d'un clic sur son titre.
 
 ## Hors ligne
@@ -131,7 +131,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.20 · à jour » / « AGENT v1.0.20 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.21 · à jour » / « AGENT v1.0.21 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
