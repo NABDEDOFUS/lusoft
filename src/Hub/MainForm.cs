@@ -58,6 +58,7 @@ public sealed class MainForm : Form
         Font = Theme.BodyFont(9);
 
         _core = new HubCore(_cfg, _log, this);
+        WebTabPanel.Copied += _core.PushClip; // copie depuis le guide : toujours renvoyée au PC distant
         _hooks = new InputHooks(() => _cfg.Binds);
         _hooks.Down += OnBindDown;
         _hooks.Up += OnBindUp;

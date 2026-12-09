@@ -12,6 +12,9 @@ namespace DofusTurnFocus.Hub;
 public abstract class WebTabPanel : Panel
 {
     protected readonly FileLog Log;
+
+    /// Texte copié depuis un onglet (guide, boss…) : le hub le renvoie au PC distant même s'il l'avait déjà.
+    public static event Action<string>? Copied;
     readonly string _page, _name;
     readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Theme.Bg, Visible = false };
     readonly Label _status = new() { Dock = DockStyle.Fill, ForeColor = Theme.SubText, BackColor = Theme.Bg, Font = Theme.BodyFont(10f), TextAlign = ContentAlignment.MiddleCenter, Padding = new Padding(30) };
@@ -138,7 +141,13 @@ public abstract class WebTabPanel : Panel
                 case "copy":
                 {
                     string text = S(m, "text");
-                    if (text.Length is > 0 and <= 300) try { Clipboard.SetText(text); } catch { }
+                    if (text.Length is 0 or > 300) return;
+                    if (ClipWatcher.Set(text)) Copied?.Invoke(text);
+                    else
+                    {
+                        Log.Write($"{_name} : presse-papiers occupé par une autre appli, copie impossible.");
+                        PostRaw("{\"t\":\"copyFailed\"}");
+                    }
                     return;
                 }
                 case "url": OpenExternal(S(m, "url")); return;

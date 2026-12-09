@@ -382,7 +382,7 @@ class AgentContext : ApplicationContext
                 // texte copié sur le PC du hub : posé ici, Ctrl+V dans le stream le colle. Seulement d'un hub appairé, chiffré.
                 if (key != null && m.Text is { Length: > 0 and <= 16_000 } sealedClip
                     && Secure.Open(key, sealedClip) is { Length: > 0 and <= ClipWatcher.MaxChars } text)
-                    _ui.BeginInvoke(() => _clip.Write(text));
+                    _ui.BeginInvoke(() => { if (!_clip.Write(text)) _log.Write("Copier-coller : presse-papiers occupé par une autre appli, texte du hub non posé (recopie-le)."); });
                 continue;
             }
 

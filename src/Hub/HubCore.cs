@@ -62,6 +62,19 @@ public sealed class HubCore : IDisposable
 
     readonly ClipWatcher _clip;
 
+    /// Copie explicite depuis un onglet du hub : on oublie ce que chaque PC distant est censé avoir
+    /// (le texte a pu s'y perdre, ou y être écrasé), puis envoi tout de suite si son stream Moonlight est devant.
+    /// Sinon il partira au retour sur Moonlight.
+    public void PushClip(string text)
+    {
+        var fg = Native.GetForegroundWindow();
+        foreach (var agent in Agents.Values.Where(a => a.Online))
+        {
+            agent.ClipSent = null;
+            if (ResolveMoonlight(agent) == fg) SendClip(agent, text);
+        }
+    }
+
     // ---------- Presse-papiers partagé ----------
 
     /// Envoie le texte copié sur ce PC à l'agent, s'il ne l'a pas déjà (Ctrl+V dans Moonlight le collera là-bas).

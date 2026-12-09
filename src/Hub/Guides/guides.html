@@ -214,7 +214,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
       </div>
     </div>
     <div class="place">
-      <span class="pos hidden" id="pos" title="Clic : copier le trajet vers la prochaine position de l'étape"></span>
+      <span class="pos hidden" id="pos" title="Clic : copier le trajet vers cette position"></span>
       <span class="map" id="map"></span>
       <div class="prog"><div class="bar"><i id="progBar"></i></div></div>
     </div>
@@ -392,7 +392,7 @@ function goStep(n, initial){
   $("progBar").style.width=(100*n/max)+"%";
   const hasPos = s.map && s.map!=="Nomap";
   $("pos").classList.toggle("hidden",!hasPos);
-  if(hasPos){ $("pos").textContent="["+s.pos_x+","+s.pos_y+"]"; $("pos").onclick=()=>copyStepTrip(s); }
+  if(hasPos){ $("pos").textContent="["+s.pos_x+","+s.pos_y+"]"; $("pos").onclick=()=>copyPos(s.pos_x,s.pos_y); } // la position affichée, telle quelle
   $("map").textContent = hasPos ? s.map : (s.name||"");
   renderStep(s.text||"");
   $("step").scrollTop=0;
@@ -411,7 +411,7 @@ function runCmd(c){
     else toast("Pas de position à cette étape");
   }
 }
-/// Bouton de position / raccourci : on copie le trajet vers la PROCHAINE destination citée dans l'étape
+/// Raccourci clavier : on copie le trajet vers la PROCHAINE destination citée dans l'étape
 /// (« allez en [22,22] »), avec son zaap s'il y en a un ; la position de l'étape seulement s'il n'y en a pas.
 function copyStepTrip(s){
   const d=stepDest(s);
@@ -767,6 +767,7 @@ window.chrome.webview.addEventListener("message", ev=>{
       break;
     case "back": if(state.guide) openSection("mine"); break;
     case "cmd": runCmd(m.cmd); break;
+    case "copyFailed": toast("Copie impossible : presse-papiers occupé, réessaie"); break;
     case "activated": if(!state.guide) openSection(state.section); break;
     case "reload": if(state.guide){ send({t:"update", id:state.guide.id}); } else if(state.section==="mine") send({t:"mine"}); else { delete state.lists[state.section]; drawList(); send({t:"list",section:state.section}); } break;
   }

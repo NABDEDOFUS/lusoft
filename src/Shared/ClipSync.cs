@@ -34,29 +34,39 @@ public sealed class ClipWatcher : NativeWindow, IDisposable
     /// Texte du presse-papiers, ou null (vide, pas du texte, trop long, ou marqué privé).
     public static string? Read()
     {
-        try
+        // presse-papiers occupé par une autre appli (Moonlight, historique Windows…) : quelques essais avant d'abandonner
+        for (int i = 0; ; i++)
         {
-            if (!Clipboard.ContainsText()) return null;
-            var data = Clipboard.GetDataObject();
-            if (data != null && (data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")
-                                 || data.GetDataPresent("Clipboard Viewer Ignore"))) return null;
-            var text = Clipboard.GetText();
-            return text.Length is > 0 and <= MaxChars ? text : null;
+            try
+            {
+                if (!Clipboard.ContainsText()) return null;
+                var data = Clipboard.GetDataObject();
+                if (data != null && (data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")
+                                     || data.GetDataPresent("Clipboard Viewer Ignore"))) return null;
+                var text = Clipboard.GetText();
+                return text.Length is > 0 and <= MaxChars ? text : null;
+            }
+            catch { if (i >= 4) return null; Thread.Sleep(30); }
         }
-        catch { return null; } // presse-papiers occupé par une autre appli
     }
 
-    /// Pose le texte reçu de l'autre PC (sans le renvoyer). Quelques essais : le presse-papiers peut être occupé.
-    public void Write(string text)
+    /// Pose un texte dans le presse-papiers, avec des essais si une autre appli l'occupe. Vrai si c'est fait.
+    public static bool Set(string text)
     {
-        if (text.Length is 0 or > MaxChars) return;
-        _mine = text; _told = null; // recopier ensuite ce même texte ici sera de nouveau annoncé
-        if (Read() == text) return;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 12; i++)
         {
-            try { Clipboard.SetText(text); return; }
-            catch { Thread.Sleep(40); }
+            try { Clipboard.SetDataObject(text, true, 1, 0); return true; }
+            catch { Thread.Sleep(50); }
         }
+        return false;
+    }
+
+    /// Pose le texte reçu de l'autre PC (sans le renvoyer). Vrai s'il est bien dans le presse-papiers.
+    public bool Write(string text)
+    {
+        if (text.Length is 0 or > MaxChars) return false;
+        _mine = text; _told = null; // recopier ensuite ce même texte ici sera de nouveau annoncé
+        return Read() == text || Set(text);
     }
 
     public void Dispose()
