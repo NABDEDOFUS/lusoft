@@ -110,8 +110,8 @@ En haut : la progression, la prochaine étape (« Aller à l'étape »), la rech
 
 ## Onglet Metamob
 
-L'onglet **Metamob** (icône cible, sous Route) regroupe deux suivis, sans compte :
-la **quête Ocre** (archimonstres et boss de capture, rangés par étape, à cocher) et la checklist **Tour du Monde et captures** (donjons rangés par palier, avec les pierres d'âme nécessaires).
+L'onglet **Metamob** (icône cible, sous Route) affiche une seule liste, sans compte, rangée comme Bworkshop : les donjons Tour du Monde par palier, avec leurs captures et les pierres d'âme nécessaires.
+Les archimonstres de la **quête Ocre** qui ne sont pas dans ces paliers sont ajoutés en bas, par étape. Un boss présent dans les deux est coché une seule fois.
 Chaque profil garde sa propre progression. Les données sont téléchargées une fois, puis l'onglet marche sans internet.
 
 ## Onglet Outils
@@ -142,7 +142,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.23 · à jour » / « AGENT v1.0.23 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.24 · à jour » / « AGENT v1.0.24 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits

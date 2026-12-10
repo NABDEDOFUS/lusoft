@@ -393,7 +393,7 @@ function goStep(n, initial){
   const hasPos = s.map && s.map!=="Nomap";
   $("pos").classList.toggle("hidden",!hasPos);
   if(hasPos){ $("pos").textContent="["+s.pos_x+","+s.pos_y+"]"; $("pos").onclick=()=>copyPos(s.pos_x,s.pos_y); } // la position affichée, telle quelle
-  $("map").textContent = hasPos ? s.map : (s.name||"");
+  $("map").textContent = hasPos ? "" : (s.name||""); // nom du monde (« Douze ») retiré : seules les coordonnées restent
   renderStep(s.text||"");
   $("step").scrollTop=0;
   send({t:"step", id:state.guide.id, step:n});

@@ -65,7 +65,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .pct{font-family:var(--display);font-size:26px;color:var(--gold);white-space:nowrap}
 .bar{height:10px;border-radius:999px;background:var(--bdark);box-shadow:var(--shin);margin:12px 0;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--prog);border-radius:999px;transition:width .25s}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .stats div{background:var(--input);border-radius:12px;padding:8px 10px;box-shadow:var(--shin);text-align:center}
 .stats b{display:block;font-family:var(--display);font-size:18px;color:var(--gold)}
 .stats span{color:var(--sub);font-size:12px}
@@ -106,315 +106,299 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .nxt{padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
 .nxt:last-child{border-bottom:none}
 .nxt .meta{color:var(--sub);font-size:12.5px}
+.egg{display:inline-flex;margin-right:6px;vertical-align:-2px}
 .h2{font-family:var(--display);font-size:15px;color:var(--h2);margin:0 0 6px}
 .hint{color:var(--sub);font-size:12.5px;margin:6px 2px 0}
 .inline{display:flex;gap:8px;align-items:center;color:var(--sub);font-size:13px}
+.mon.sub{margin-left:16px;border-left:2px solid var(--line);border-radius:0 12px 12px 0}
+.mon.sub img{width:32px;height:32px}
 </style>
 </head>
 <body>
 <div class="view"><div class="wrap">
-  <section class="card tabsw">
-    <div class="seg" id="tabs"><button data-v="m" class="on">Quête Metamob</button><button data-v="b">Tour du Monde et captures</button></div>
+  <section class="card hero">
+    <div class="hero-top">
+      <div><h1>Metamob</h1></div>
+      <div class="pct" id="pct">0 %</div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="stats">
+      <div><b id="s-dun">0 / 0</b><span>donjons TDM</span></div>
+      <div><b id="s-caps">0</b><span>captures à faire</span></div>
+      <div><b id="s-souls">0 / 0</b><span>âmes obtenues</span></div>
+      <div><b id="s-boss">0 / 0</b><span>boss de la quête</span></div>
+      <div><b id="s-q">0 / 0</b><span>archimonstres de la quête</span></div>
+    </div>
   </section>
-
-  <div id="vm">
-    <section class="card hero">
-      <div class="hero-top">
-        <div><h1>Quête Metamob</h1><p class="sub">Archimonstres et boss de capture, étape par étape (Ocre)</p></div>
-        <div class="pct" id="pct">0 %</div>
-      </div>
-      <div class="bar"><i id="bar"></i></div>
-      <div class="stats">
-        <div><b id="s-done">0</b><span>monstres faits</span></div>
-        <div><b id="s-left">0</b><span>restants</span></div>
-        <div><b id="s-steps">0</b><span>étapes terminées</span></div>
-        <div><b id="s-total">0</b><span>monstres au total</span></div>
-      </div>
-      <p class="note" id="note"></p>
-    </section>
-    <section class="card filters">
-      <input id="q" type="search" placeholder="Rechercher un monstre ou une zone">
-      <select id="step"><option value="">Toutes les étapes</option></select>
-      <div class="seg" id="seg">
-        <button data-f="all" class="on">Tout</button><button data-f="todo">À faire</button><button data-f="done">Fait</button>
-      </div>
-    </section>
-    <div id="list"></div>
-    <div id="msg" class="empty hidden"></div>
-  </div>
-
-  <div id="vb" class="hidden">
-    <section class="card hero">
-      <div class="hero-top">
-        <div><h1>Tour du Monde et captures</h1><p class="sub">Donjons TDM Metag et Emma, captures Ocre et Émeraude, pierres d’âme</p></div>
-        <div class="pct" id="bpct">0 %</div>
-      </div>
-      <div class="bar"><i id="bbar"></i></div>
-      <div class="stats">
-        <div><b id="b-obj">0 / 113</b><span>objectifs</span></div>
-        <div><b id="b-caps">0</b><span>captures à faire</span></div>
-        <div><b id="b-souls">0 / 57</b><span>âmes obtenues</span></div>
-        <div><b id="b-dun">0 / 56</b><span>donjons TDM</span></div>
-      </div>
-      <p class="note" id="bnote"></p>
-    </section>
-    <section class="card">
-      <h2 class="h2">Pierres d’âme</h2>
-      <table class="stn" id="stones"></table>
-    </section>
-    <section class="card">
-      <h2 class="h2">Prochaines captures</h2>
-      <div id="next"></div>
-    </section>
-    <section class="card filters">
-      <input id="bq" type="search" placeholder="Rechercher un donjon ou une zone">
-      <div class="seg" id="bseg">
-        <button data-f="all" class="on">Tout</button><button data-f="todo">À faire</button><button data-f="done">Fait</button>
-      </div>
-      <label class="inline"><input type="checkbox" id="bnocap" checked> donjons sans capture</label>
-    </section>
-    <div id="blist"></div>
-    <div id="bmsg" class="empty hidden"></div>
-  </div>
+  <section class="card">
+    <h2 class="h2">Pierres d’âme</h2>
+    <table class="stn" id="stones"></table>
+    <h3 class="hint">Dofus Émeraude</h3>
+    <table class="stn" id="stones-emer"></table>
+  </section>
+  <section class="card">
+    <h2 class="h2">Prochaines captures</h2>
+    <div id="next"></div>
+  </section>
+  <section class="card filters">
+    <input id="q" type="search" placeholder="Rechercher un monstre, un donjon ou une zone">
+    <div class="seg" id="seg">
+      <button data-f="all" class="on">Tout</button><button data-f="todo">À faire</button><button data-f="done">Fait</button>
+    </div>
+    <label class="inline"><input type="checkbox" id="bnocap" checked> donjons sans capture</label>
+  </section>
+  <div id="list"></div>
+  <div id="msg" class="empty hidden"></div>
 </div></div>
 <script>
 "use strict";
 const send=m=>window.chrome.webview.postMessage(m);
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; };
-const plain=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/['’]/g,"").toLowerCase();
+const plain=s=>(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/['’]/g,"").toLowerCase();
 window.setTheme=name=>{ document.documentElement.className="t-"+name; };
 
-// ----- Quête Metamob -----
-let D=null, done=new Set(), profile="", filter="all";
-let secs=[], mons=[];
+// Une seule liste : les donjons Tour du Monde rangés par palier (comme Bworkshop), et les archimonstres
+// de la quête Ocre non présents dans ces paliers, rangés par étape. Un boss présent dans les deux est coché une fois.
+let D=null, BW=null;
+let done=new Set(), bwDone=new Set(), bwStones={}, profile="", filter="all";
+let rows=[], secs=[], links=new Map(), revLinks=new Map(), stepOf=new Map();
 
-function build(){
-  const list=$("list"); list.textContent=""; secs=[]; mons=[];
-  const sel=$("step"); sel.length=1;
+const tierOf=()=>Object.fromEntries(BW.tiers.map(t=>[t.id,t]));
+const stoneOf=(it,T)=> it.quest ? 0 : T[it.tier].stone;
+const stoneName=v=>{ const s=BW.stones.find(x=>x.v===v); return s? s.name+" "+v : ""; };
+
+// Boss de capture de la quête Ocre qui forment une seule capture Bworkshop (un combat, des âmes groupées)
+const GROUPS={
+  "Blop Multicolore Royal":"blop-multicolore", "Blop Coco Royal":"blop-multicolore", "Blop Griotte Royal":"blop-multicolore",
+  "Blop Indigo Royal":"blop-multicolore", "Blop Reinette Royal":"blop-multicolore",
+  "Gelée Royale Bleuet":"gelees-royales", "Gelée Royale Menthe":"gelees-royales", "Gelée Royale Fraise":"gelees-royales", "Gelée Royale Citron":"gelees-royales",
+  "Tynril Ahuri":"les-4-tynrils", "Tynril Consterné":"les-4-tynrils", "Tynril Déconcerté":"les-4-tynrils", "Tynril Perfide":"les-4-tynrils",
+  "Sphincter Cell":"sphincter-cell", "Rat Blanc":"sphincter-cell", "Rat Noir":"sphincter-cell",
+  "Minotot":"minotot", "Minotoror":"minotot",
+};
+
+// Une capture Bworkshop = une ou plusieurs fiches Metamob (même nom, ou groupe ci-dessus) ; elles partagent la case.
+function linkData(){
+  links=new Map(); revLinks=new Map(); stepOf=new Map();
+  if (!D || !BW) return;
+  const byName=new Map();
+  for (const s of D.steps) for (const m of s.m){ stepOf.set(m.id, s.n); byName.set(plain(m.n), m.id); }
+  const add=(bid,mid)=>{ if (!links.has(bid)) links.set(bid,[]); links.get(bid).push(mid); revLinks.set(mid,bid); };
+  for (const it of BW.items){ const mid=byName.get(plain(it.name)); if (mid!=null) add(it.id, mid); }
+  for (const [name,bid] of Object.entries(GROUPS)){ const mid=byName.get(plain(name)); if (mid!=null && !revLinks.has(mid)) add(bid, mid); }
+  for (const [bid,mids] of links){
+    if (bwDone.has(bid)) mids.forEach(m=>done.add(m));
+    else if (mids.every(m=>done.has(m))) bwDone.add(bid);
+  }
+}
+
+function rebuild(){
+  const list=$("list"); list.textContent=""; rows=[]; secs=[];
+  linkData();
+  if (BW) for (const t of BW.tiers) buildTier(list, t);
+  if (D) buildQuest(list);
+  refresh();
+}
+
+function section(list, title, kind){
+  const sec=el("section","card sec");
+  const cnt=el("span","sec-c","");
+  const head=el("button","sec-h");
+  head.append(el("span","sec-n",title));
+  if (kind) head.append(el("span","sec-k",kind));
+  head.append(cnt);
+  head.onclick=()=>sec.classList.toggle("open");
+  const body=el("div","sec-b");
+  sec.append(head, body); list.append(sec);
+  const rec={sec, cnt, rows:[]}; secs.push(rec);
+  return {rec, body};
+}
+
+function addRow(rec, body, o){
+  const cb=el("input"); cb.type="checkbox";
+  const row=el("label","mon sub"+(o.nocap?" nocap":""));
+  const info=el("div","info");
+  info.append(el("div","nm",o.name), el("div","meta",o.meta));
+  if (o.tags) info.append(el("div","meta2",o.tags));
+  if (o.img){ const img=el("img"); img.loading="lazy"; img.alt=""; img.src=o.img; row.append(cb,img,info); }
+  else row.append(cb,info);
+  const r={kind:o.kind, key:o.key, row, cb, rec, nocap:!!o.nocap, text:plain(o.name+" "+o.meta+" "+(o.tags||""))};
+  cb.onchange=()=>setDone(r, cb.checked);
+  body.append(row); rec.rows.push(r); rows.push(r);
+}
+
+function buildTier(list, t){
+  const T=tierOf();
+  const {rec, body}=section(list, t.name, "");
+  for (const it of BW.items.filter(i=>i.tier===t.id)){
+    const tags=[];
+    if (it.tdm) tags.push("TDM "+(it.tdm==="metag"?"Metag":"Emma"));
+    if (it.cap) tags.push("Capture "+(it.dofus==="ocre"?"Ocre":"Émeraude")+(it.souls>1?" · "+it.souls+" âmes":""));
+    if (it.quest) tags.push("Pierre de la quête");
+    else if (it.cap) tags.push("Pierre "+stoneName(stoneOf(it,T)));
+    if (!it.cap) tags.push("sans capture");
+    if (links.has(it.id)) tags.push("Quête Ocre · Étape "+[...new Set(links.get(it.id).map(m=>stepOf.get(m)))].join(", "));
+    addRow(rec, body, {kind:"bw", key:it.id, name:it.name, meta:(it.lvl?"Niv. "+it.lvl:"")+(it.zone?" · "+it.zone:""), tags:tags.join(" · "), nocap:!it.cap});
+  }
+}
+
+// Quête Ocre : chaque étape est une section avec tous ses monstres ; un boss déjà listé dans un palier partage sa case.
+function buildQuest(list){
   for (const s of D.steps){
-    const sec=el("section","card sec");
-    const head=el("button","sec-h");
-    const cnt=el("span","sec-c","");
-    head.append(el("span","sec-n","Étape "+s.n));
-    if (s.k) head.append(el("span","sec-k",s.k));
-    head.append(cnt);
-    head.onclick=()=>sec.classList.toggle("open");
-    const body=el("div","sec-b");
-    const rec={sec, cnt, rows:[], n:s.n};
+    if (!s.m.length) continue;
+    const {rec, body}=section(list, "Étape "+s.n, s.k);
     for (const m of s.m){
-      const cb=el("input"); cb.type="checkbox";
-      const row=el("label","mon");
-      const img=el("img"); img.loading="lazy"; img.alt=""; img.src="https://www.metamob.fr/img/monsters/"+m.id+".png";
-      const info=el("div","info");
       const lv="Niv. "+m.a+(m.b!==m.a?"-"+m.b:"");
       const more=m.m?" · +"+m.m+" lieu"+(m.m>1?"x":""):"";
-      info.append(el("div","nm",m.n), el("div","meta",lv+(m.z?" · "+m.z:"")+more));
-      row.append(cb,img,info);
-      cb.onchange=()=>{ if(cb.checked) done.add(m.id); else done.delete(m.id); save(); refresh(); };
-      body.append(row);
-      const it={m, row, cb, text:plain(m.n+" "+m.z), sec:rec};
-      rec.rows.push(it); mons.push(it);
+      const bid=revLinks.get(m.id), cap=bid!=null ? BW.items.find(i=>i.id===bid) : null;
+      addRow(rec, body, {kind:"q", key:m.id, name:m.n, meta:lv+(m.z?" · "+m.z:"")+more, tags:cap?"Capture : "+cap.name:"", img:"https://www.metamob.fr/img/monsters/"+m.id+".png"});
     }
-    sec.append(head, body);
-    list.append(sec);
-    secs.push(rec);
-    sel.append(new Option("Étape "+s.n, String(s.n)));
   }
+}
+
+function setDone(r, v){
+  if (r.kind==="bw"){
+    v ? bwDone.add(r.key) : bwDone.delete(r.key);
+    const mids=links.get(r.key)||[];
+    if (mids.length){ mids.forEach(m=>{ v ? done.add(m) : done.delete(m); }); save(); }
+    bwSave();
+  } else {
+    v ? done.add(r.key) : done.delete(r.key);
+    save();
+    const bid=revLinks.get(r.key);
+    if (bid!=null){ links.get(bid).every(m=>done.has(m)) ? bwDone.add(bid) : bwDone.delete(bid); bwSave(); }
+  }
+  refresh();
+}
+
+function refresh(){
+  const q=plain($("q").value.trim()), showNo=$("bnocap").checked;
+  const isDone=r=>r.kind==="bw" ? bwDone.has(r.key) : done.has(r.key);
+  for (const r of rows){ const d=isDone(r); r.cb.checked=d; r.row.classList.toggle("done", d); }
+  for (const r of rows){
+    const okF = filter==="all" || (filter==="done")===isDone(r);
+    const okQ = !q || r.text.includes(q);
+    const okN = showNo || !r.nocap;
+    r.row.classList.toggle("hidden", !(okF && okQ && okN));
+  }
+  for (const r of secs){
+    const shown=r.rows.filter(x=>!x.row.classList.contains("hidden")).length;
+    const rd=r.rows.filter(x=>isDone(x)).length;
+    r.cnt.textContent=rd+" / "+r.rows.length;
+    r.cnt.classList.toggle("full", r.rows.length>0 && rd===r.rows.length);
+    r.sec.classList.toggle("hidden", shown===0 && (q || filter!=="all" || !showNo));
+    if ((q || !showNo) && shown>0) r.sec.classList.add("open");
+  }
+  stats();
+  stonesAndNext();
+}
+
+function stats(){
+  const items=BW ? BW.items : [];
+  const tdm=items.filter(i=>i.tdm), caps=items.filter(i=>i.cap);
+  const souls=caps.reduce((a,i)=>a+i.souls,0);
+  const soulsDone=caps.filter(i=>bwDone.has(i.id)).reduce((a,i)=>a+i.souls,0);
+  const dunDone=tdm.filter(i=>bwDone.has(i.id)).length;
+  const quest=D ? D.steps.flatMap(s=>s.m).filter(m=>!revLinks.has(m.id)) : [];
+  const qDone=quest.filter(m=>done.has(m.id)).length;
+  const total=tdm.length+souls+quest.length, dn=dunDone+soulsDone+qDone;
+  const pct=total ? Math.round(dn*1000/total)/10 : 0;
+  $("pct").textContent=Math.round(pct)+" %";
+  $("bar").style.width=pct+"%";
+  $("s-dun").textContent=dunDone+" / "+tdm.length;
+  $("s-caps").textContent=caps.filter(i=>!bwDone.has(i.id)).length;
+  $("s-souls").textContent=soulsDone+" / "+souls;
+  $("s-q").textContent=qDone+" / "+quest.length;
+  const bossIds=D ? D.steps.filter(s=>s.k==="boss").flatMap(s=>s.m).map(m=>m.id) : [];
+  $("s-boss").textContent=bossIds.filter(id=>done.has(id)).length+" / "+bossIds.length;
+}
+
+// pierres d'âme : nécessaires (captures hors quête) et possédées ; prochaines captures non faites
+// Palier de pierre d'après le niveau : même découpage que les captures Bworkshop (≤50, ≤100, ≤150, au-delà 190)
+const stoneFor=lvl=> lvl<=50 ? 50 : lvl<=100 ? 100 : lvl<=150 ? 150 : 190;
+
+function stonesAndNext(){
+  if (!BW) return;
+  const T=tierOf(), caps=BW.items.filter(i=>i.cap && i.dofus!=="emeraude"); // Ocre seulement ; Émeraude à part plus bas
+  const emer=BW.items.filter(i=>i.cap && i.dofus==="emeraude");
+  // archimonstres de la quête sans capture Bworkshop : une pierre de leur palier (niveau max de la fiche)
+  const quest=D ? D.steps.flatMap(s=>s.m).filter(m=>!revLinks.has(m.id)) : [];
+  const out=["<tr><th>Puissance</th><th>Nécessaires</th><th>Possédées</th><th>Manquantes</th></tr>"];
+  let needT=0, ownT=0, missT=0;
+  for (const s of BW.stones){
+    const need=caps.filter(i=>!i.quest && stoneOf(i,T)===s.v).length + quest.filter(m=>stoneFor(m.b)===s.v).length;
+    const own=bwStones[s.v]||0;
+    const miss=Math.max(0,need-own);
+    needT+=need; ownT+=Math.min(own,need); missT+=miss;
+    out.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td><button class="mini" data-d="-1" data-v="${s.v}">−</button> <b>${own}</b> <button class="mini" data-d="1" data-v="${s.v}">+</button></td><td>${miss}</td></tr>`);
+  }
+  out.push(`<tr><td><b>Total</b></td><td>${needT}</td><td>${ownT}</td><td>${missT}</td></tr>`);
+  $("stones").innerHTML=out.join("");
+  // Dofus Émeraude : mêmes pierres, comptées à part (besoin seulement ; les possédées sont partagées avec l'Ocre)
+  const eo=["<tr><th>Puissance</th><th>Nécessaires</th><th>Possédées</th><th>Manquantes</th></tr>"];
+  let eNeed=0;
+  for (const s of BW.stones){
+    const need=emer.filter(i=>!i.quest && stoneOf(i,T)===s.v).length;
+    eNeed+=need;
+    eo.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td>${bwStones[s.v]||0}</td><td>${Math.max(0,need-(bwStones[s.v]||0))}</td></tr>`);
+  }
+  eo.push(`<tr><td><b>Total</b></td><td>${eNeed}</td><td></td><td></td></tr>`);
+  $("stones-emer").innerHTML=eo.join("");
+  const nxt=$("next"); nxt.textContent="";
+  const todo=caps.filter(i=>!bwDone.has(i.id)).slice(0,6);
+  if (!todo.length) nxt.append(el("div","hint","Toutes les captures sont faites."));
+  for (const i of todo){
+    const line=el("div","nxt");
+    const nm=el("span","nm"); const g=egg(i.dofus); if (g) nm.append(g); nm.append(i.name);
+    line.append(nm, el("span","meta",(i.quest?"Pierre de la quête":stoneName(stoneOf(i,T)))+(i.souls>1?" · "+i.souls+" âmes":"")));
+    nxt.append(line);
+  }
+}
+
+// Pictogramme du Dofus de la capture : un œuf coloré par Dofus (ocre ou émeraude)
+const EGG={ocre:"#C98A3A", emeraude:"#3FA56A"};
+function egg(d){
+  if (!EGG[d]) return null;
+  const s=el("span","egg"); s.title=d==="ocre" ? "Dofus Ocre" : "Dofus Émeraude";
+  s.innerHTML='<svg viewBox="0 0 12 16" width="11" height="15"><ellipse cx="6" cy="9" rx="5" ry="6.5" fill="'+EGG[d]+'"/></svg>';
+  return s;
 }
 
 function save(){ send({t:"save", done:[...done]}); }
-
-function refresh(){
-  if(!D) return;
-  const q=plain($("q").value.trim()), st=$("step").value;
-  let total=mons.length, dn=0;
-  for (const it of mons){ if(done.has(it.m.id)) dn++; }
-  for (const it of mons){
-    const isDone=done.has(it.m.id);
-    it.cb.checked=isDone; it.row.classList.toggle("done",isDone);
-  }
-  let stepsDone=0;
-  for (const r of secs){
-    let shown=0, rd=0;
-    for (const it of r.rows){
-      const isDone=done.has(it.m.id);
-      if (isDone) rd++;
-      const okF = filter==="all" || (filter==="done")===isDone;
-      const okQ = !q || it.text.includes(q);
-      const okS = !st || st===String(r.n);
-      const ok = okF && okQ && okS;
-      it.row.classList.toggle("hidden", !ok);
-      if (ok) shown++;
-    }
-    if (r.rows.length && rd===r.rows.length) stepsDone++;
-    r.cnt.textContent = rd+" / "+r.rows.length;
-    r.cnt.classList.toggle("full", rd===r.rows.length && r.rows.length>0);
-    const hide = shown===0 && (q || st || filter!=="all");
-    r.sec.classList.toggle("hidden", hide);
-    if ((q || st) && shown>0) r.sec.classList.add("open");
-  }
-  const pct= total ? Math.round(dn*1000/total)/10 : 0;
-  $("pct").textContent=Math.round(pct)+" %";
-  $("bar").style.width=pct+"%";
-  $("s-done").textContent=dn;
-  $("s-left").textContent=total-dn;
-  $("s-steps").textContent=stepsDone+" / "+secs.length;
-  $("s-total").textContent=total;
-  $("note").textContent=profile ? "Progression enregistrée pour le profil « "+profile+" » sur ce PC." : "";
-}
+function bwSave(){ send({t:"savebw", state:{done:[...bwDone], stones:bwStones}}); }
 
 function showMsg(text){
   const m=$("msg"); m.textContent=""; m.append(text); const b=el("button","chip","Réessayer"); b.onclick=()=>send({t:"reload"}); m.append(el("br"), b); m.classList.remove("hidden");
 }
 
+function applyState(m){
+  profile=m.profile||""; done=new Set(m.done||[]);
+  const st=m.bw||{}; bwStones=st.stones||{}; bwDone=new Set(st.done||[]);
+  rebuild();
+}
+
 $("q").addEventListener("input",refresh);
-$("step").addEventListener("change",refresh);
+$("bnocap").addEventListener("change",refresh);
 $("seg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   filter=b.dataset.f;
   for (const x of $("seg").children) x.classList.toggle("on", x===b);
   refresh();
 });
-
-// ----- Tour du Monde et captures -----
-let BW=null, bwDone=new Set(), bwStones={}, bwProfile="", bwFilter="all";
-let bwRows=[], bwSecs=[];
-const tierOf=()=>Object.fromEntries(BW.tiers.map(t=>[t.id,t]));
-const stoneOf=(it,T)=> it.quest ? 0 : T[it.tier].stone;
-const stoneName=v=>{ const s=BW.stones.find(x=>x.v===v); return s? s.name+" "+v : ""; };
-
-function bwBuild(){
-  const list=$("blist"); list.textContent=""; bwRows=[]; bwSecs=[];
-  const T=tierOf();
-  for (const t of BW.tiers){
-    const items=BW.items.filter(i=>i.tier===t.id);
-    const sec=el("section","card sec");
-    const cnt=el("span","sec-c","");
-    const head=el("button","sec-h");
-    head.append(el("span","sec-n",t.name), cnt);
-    head.onclick=()=>sec.classList.toggle("open");
-    const body=el("div","sec-b");
-    const rec={sec, cnt, rows:[]};
-    for (const it of items){
-      const cb=el("input"); cb.type="checkbox";
-      const row=el("label","mon"+(it.cap?"":" nocap"));
-      const info=el("div","info");
-      const tags=[];
-      if (it.tdm) tags.push("TDM "+(it.tdm==="metag"?"Metag":"Emma"));
-      if (it.cap) tags.push("Capture "+(it.dofus==="ocre"?"Ocre":"Émeraude")+(it.souls>1?" · "+it.souls+" âmes":""));
-      if (it.quest) tags.push("Pierre de la quête");
-      else if (it.cap) tags.push("Pierre "+stoneName(stoneOf(it,T)));
-      if (!it.cap) tags.push("sans capture");
-      info.append(el("div","nm",it.name), el("div","meta",(it.lvl?"Niv. "+it.lvl:"")+(it.zone?" · "+it.zone:"")), el("div","meta2",tags.join(" · ")));
-      row.append(cb,info);
-      cb.onchange=()=>{ if(cb.checked) bwDone.add(it.id); else bwDone.delete(it.id); bwSave(); bwRefresh(); };
-      body.append(row);
-      const r={it, row, cb, text:plain(it.name+" "+it.zone+" "+t.name), sec:rec};
-      rec.rows.push(r); bwRows.push(r);
-    }
-    sec.append(head, body);
-    list.append(sec);
-    bwSecs.push(rec);
-  }
-}
-
-function bwSave(){ send({t:"savebw", state:{done:[...bwDone], stones:bwStones}}); }
-
-function bwRefresh(){
-  if(!BW) return;
-  const T=tierOf(), q=plain($("bq").value.trim()), showNo=$("bnocap").checked;
-  const isDone=it=>bwDone.has(it.id);
-  const tdm=BW.items.filter(i=>i.tdm), caps=BW.items.filter(i=>i.cap);
-  const dunDone=tdm.filter(isDone).length;
-  const souls=caps.reduce((a,i)=>a+i.souls,0);
-  const soulsDone=caps.filter(isDone).reduce((a,i)=>a+i.souls,0);
-  const total=tdm.length+souls, dn=dunDone+soulsDone;
-  const pct=total?Math.round(dn*1000/total)/10:0;
-  $("bpct").textContent=Math.round(pct)+" %";
-  $("bbar").style.width=pct+"%";
-  $("b-obj").textContent=dn+" / "+total;
-  $("b-caps").textContent=caps.filter(i=>!isDone(i)).length;
-  $("b-souls").textContent=soulsDone+" / "+souls;
-  $("b-dun").textContent=dunDone+" / "+tdm.length;
-  $("bnote").textContent=bwProfile ? "Progression enregistrée pour le profil « "+bwProfile+" » sur ce PC." : "";
-
-  for (const r of bwRows){
-    r.cb.checked=isDone(r.it); r.row.classList.toggle("done", isDone(r.it));
-  }
-  for (const r of bwRows){
-    const okF = bwFilter==="all" || (bwFilter==="done")===isDone(r.it);
-    const okQ = !q || r.text.includes(q);
-    const okN = showNo || r.it.cap;
-    r.row.classList.toggle("hidden", !(okF && okQ && okN));
-  }
-  for (const r of bwSecs){
-    const shown=r.rows.filter(x=>!x.row.classList.contains("hidden")).length;
-    const rd=r.rows.filter(x=>isDone(x.it)).length;
-    r.cnt.textContent=rd+" / "+r.rows.length;
-    r.sec.classList.toggle("hidden", shown===0 && (q || bwFilter!=="all" || !showNo));
-    if ((q || !showNo) && shown>0) r.sec.classList.add("open");
-  }
-
-  // pierres d'âme : nécessaires (captures à stone, hors quête) et possédées
-  const rows=[];
-  rows.push("<tr><th>Puissance</th><th>Nécessaires</th><th>Possédées</th><th>Manquantes</th></tr>");
-  let needT=0, ownT=0, missT=0;
-  for (const s of BW.stones){
-    const need=caps.filter(i=>!i.quest && stoneOf(i,T)===s.v).length;
-    const own=bwStones[s.v]||0;
-    const miss=Math.max(0,need-own);
-    needT+=need; ownT+=Math.min(own,need); missT+=miss;
-    rows.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td><button class="mini" data-d="-1" data-v="${s.v}">−</button> <b>${own}</b> <button class="mini" data-d="1" data-v="${s.v}">+</button></td><td>${miss}</td></tr>`);
-  }
-  rows.push(`<tr><td><b>Total</b></td><td>${needT}</td><td>${ownT}</td><td>${missT}</td></tr>`);
-  $("stones").innerHTML=rows.join("");
-
-  // prochaines captures : les premières non faites, dans l'ordre de la liste
-  const nxt=$("next"); nxt.textContent="";
-  const todo=caps.filter(i=>!isDone(i)).slice(0,6);
-  if (!todo.length) nxt.append(el("div","hint","Toutes les captures sont faites."));
-  for (const i of todo){
-    const line=el("div","nxt");
-    line.append(el("span","nm",i.name), el("span","meta",(i.quest?"Pierre de la quête":stoneName(stoneOf(i,T)))+(i.souls>1?" · "+i.souls+" âmes":"")));
-    nxt.append(line);
-  }
-}
-
 $("stones").addEventListener("click",e=>{
   const b=e.target.closest("button[data-v]"); if(!b) return;
-  const v=+b.dataset.v; const cur=bwStones[v]||0;
-  bwStones[v]=Math.max(0, cur + (+b.dataset.d));
-  bwSave(); bwRefresh();
+  const v=+b.dataset.v;
+  bwStones[v]=Math.max(0,(bwStones[v]||0)+(+b.dataset.d));
+  bwSave(); refresh();
 });
-$("bq").addEventListener("input",bwRefresh);
-$("bnocap").addEventListener("change",bwRefresh);
-$("bseg").addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b) return;
-  bwFilter=b.dataset.f;
-  for (const x of $("bseg").children) x.classList.toggle("on", x===b);
-  bwRefresh();
-});
-
-$("tabs").addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b) return;
-  for (const x of $("tabs").children) x.classList.toggle("on", x===b);
-  $("vm").classList.toggle("hidden", b.dataset.v!=="m");
-  $("vb").classList.toggle("hidden", b.dataset.v!=="b");
-});
-
-function applyBw(st, prof){
-  bwProfile=prof||""; bwStones=(st&&st.stones)||{}; bwDone=new Set((st&&st.done)||[]);
-  bwRefresh();
-}
 
 window.chrome.webview.addEventListener("message", ev=>{
   const m=ev.data;
   switch(m.t){
-    case "init": profile=m.profile||""; done=new Set(m.done||[]); applyBw(m.bw, profile); refresh(); break;
-    case "data": D=m.data; $("msg").classList.add("hidden"); build(); refresh(); break;
-    case "bw": BW=m.data; bwBuild(); bwRefresh(); break;
-    case "done": profile=m.profile||""; done=new Set(m.done||[]); applyBw(m.bw, profile); refresh(); break;
+    case "init": case "done": applyState(m); break;
+    case "data": D=m.data; $("msg").classList.add("hidden"); rebuild(); break;
+    case "bw": BW=m.data; rebuild(); break;
     case "error": if(!D) showMsg(m.text); break;
     case "reload": send({t:"reload"}); break;
     case "activated": break;

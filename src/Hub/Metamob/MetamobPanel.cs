@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace DofusTurnFocus.Hub;
 
-/// Onglet Metamob : deux suivis locaux (sans compte). La quête Ocre de metamob.fr (archimonstres et boss)
-/// et la checklist Tour du Monde et captures (donnée embarquée). Page : metamob.html.
+/// Onglet Metamob : une seule liste locale (sans compte) : la checklist Tour du Monde et captures (Bworkshop,
+/// rangée par palier) et les archimonstres de la quête Ocre de metamob.fr hors de ces paliers. Page : metamob.html.
 /// Les données de metamob.fr sont gardées sur le PC ; la progression est gardée par profil.
 public sealed class MetamobPanel : WebTabPanel
 {

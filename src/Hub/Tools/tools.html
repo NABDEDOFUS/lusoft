@@ -603,7 +603,11 @@ window.chrome.webview.addEventListener("message",ev=>{
     }
     case "progress": if(!D){ prog="Téléchargement des données des métiers ("+Math.min(99,Math.floor(m.n/m.total*100))+" %)… Une seule fois : ensuite tout marche sans internet."; draw(); } break;
     case "data":
-      D=m.data; byResult=new Map(); D.recipes.forEach(r=>{ if(!byResult.has(r[0])) byResult.set(r[0],rec(r)); });
+      D=m.data;
+      // métiers sans aucune recette (ex. Forgemage, Bestiologue) : retirés de l'onglet
+      const CRAFTS=new Set(D.recipes.map(r=>r[2]));
+      D.jobs=D.jobs.filter(j=>CRAFTS.has(j.id));
+      byResult=new Map(); D.recipes.forEach(r=>{ if(!byResult.has(r[0])) byResult.set(r[0],rec(r)); });
       draw(); prefetchIcons(); break;
     case "error": if(!D){ const b=$("body"); b.textContent=""; const e=el("div","empty",m.text); const r=el("button","wood","Réessayer"); r.onclick=()=>{ prog=""; draw(); send({t:"reload"}); }; e.append(el("br"),el("br"),r); b.append(e); } else toast(m.text); break;
     case "activated": break;
