@@ -68,6 +68,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .row img{width:42px;height:42px;object-fit:contain;flex:none}
 .row .name{font-family:var(--display);font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .lvl{font-family:var(--display);color:var(--gold);font-size:15px;white-space:nowrap}
+.egg{display:inline-flex;vertical-align:-2px;margin-right:5px;border-radius:6px;padding:1px 2px}
+.egg.btn{cursor:pointer}
+.egg.btn:hover{background:var(--hover)}
+.egg.on{box-shadow:0 0 0 2px var(--gold)}
 .row .note{color:var(--sub);font-size:13px}
 .empty,.spin{color:var(--sub);text-align:center;padding:36px 20px}
 .credit{color:var(--muted);font-size:11px;text-align:center;margin-top:16px}
@@ -302,16 +306,27 @@ function picto(k,fallback){
   return w;
 }
 const EFFECT={96:["Eau",3],97:["Terre",1],98:["Air",4],99:["Feu",2],100:["Neutre",0],91:["Eau",3,1],92:["Terre",1,1],93:["Air",4,1],94:["Feu",2,1],95:["Neutre",0,1]};
-let state={boss:null, filter:"", sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0, done:new Set(), achNames:{}, profile:""};
+let state={boss:null, filter:"", dofus:{}, dofusF:null, sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0, done:new Set(), achNames:{}, profile:""};
 
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 function img(src,cls){ const i=el("img",cls); try{ if(new URL(src).protocol==="https:") i.src=src; }catch{} i.alt=""; i.referrerPolicy="no-referrer"; i.onerror=()=>i.style.visibility="hidden"; return i; }
 function n(v){ return (v||0).toLocaleString("fr-FR"); }
 function plain(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
 
+// Pictogramme du Dofus de la capture de ce boss (ocre / émeraude) ; cliquable : ne montre que les boss de ce Dofus
+const EGG={ocre:"#C98A3A", emeraude:"#3FA56A"};
+function dkey(s){ return plain(s).replace(/[’']/g," ").replace(/\s+/g," ").trim(); }
+function dofusOf(b){ return state.dofus[dkey(b.name)]||null; }
+function egg(d){
+  const s=el("span","egg btn"); s.dataset.d=d; s.title=(d==="ocre"?"Dofus Ocre":"Dofus Émeraude")+" — cliquer pour ne voir que ce Dofus";
+  s.innerHTML='<svg viewBox="0 0 12 16" width="11" height="15"><ellipse cx="6" cy="9" rx="5" ry="6.5" fill="'+EGG[d]+'"/></svg>';
+  s.onclick=e=>{ e.stopPropagation(); state.dofusF = state.dofusF===d ? null : d; drawList(); };
+  return s;
+}
 function bossRow(b){
   const r=el("div","card row");
-  r.append(img(b.img), el("div","name",b.name));
+  const nm=el("div","name"); const d=dofusOf(b); if(d) nm.append(egg(d)); nm.append(b.name);
+  r.append(img(b.img), nm);
   const lv=b.grades.map(g=>g.lvl); const lo=Math.min(...lv), hi=Math.max(...lv);
   b._badge=el("span","achb"); achBadge(b);
   r.append(b._badge, el("span","lvl","niv. "+(lo===hi?lo:lo+"–"+hi)));
@@ -361,7 +376,7 @@ function drawList(){
     const f=plain(state.filter.trim());
     // nom de recherche et ligne préparés une seule fois par boss : taper dans la recherche ne recrée plus
     // toutes les lignes (ni ne recharge leurs images) à chaque lettre
-    let items=state.boss.filter(b=>!f || (b._key??=plain(b.name)).includes(f) || String(b.grades[0].lvl)===f);
+    let items=state.boss.filter(b=>(!f || (b._key??=plain(b.name)).includes(f) || String(b.grades[0].lvl)===f) && (!state.dofusF || dofusOf(b)===state.dofusF));
     items.sort(state.sort==="name" ? (a,b)=>a.name.localeCompare(b.name,"fr") : (a,b)=>a.grades[0].lvl-b.grades[0].lvl || a.name.localeCompare(b.name,"fr"));
     count.textContent=items.length+" boss";
     if(!items.length) list.append(el("div","empty","Aucun boss ne correspond."));
@@ -370,8 +385,8 @@ function drawList(){
     list.append(frag);
  }
   rows();
+  box.querySelectorAll(".egg").forEach(e=>e.classList.toggle("on", e.dataset.d===state.dofusF));
   box.scrollTop=state.scroll;
-  if(!state.filter) {}
 }
 
 // ---------- fiche ----------
@@ -795,7 +810,7 @@ function drawInfo(){
 window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   switch(m.t){
-    case "init": state.stats=Object.assign(state.stats,m.stats||{}); state.notes=m.notes||{}; state.closed=Array.isArray(m.closed)?m.closed:[]; state.pictos=m.pictos||{}; state.done=new Set(m.done||[]); state.profile=m.profile||""; drawList(); break;
+    case "init": state.stats=Object.assign(state.stats,m.stats||{}); state.notes=m.notes||{}; state.closed=Array.isArray(m.closed)?m.closed:[]; state.pictos=m.pictos||{}; state.done=new Set(m.done||[]); state.profile=m.profile||""; state.dofus=Object.fromEntries(Object.entries(m.dofus||{}).map(([k,v])=>[dkey(k),v])); drawList(); break;
     case "done": state.done=new Set(m.done||[]); state.profile=m.profile||""; refreshBadges(); if(state.cur) drawInfo(); break;
     case "achnames": Object.assign(state.achNames, m.names||{}); refreshBadges(); break;
     case "pictos": state.pictos=m.pictos||{}; if(state.cur) drawDetail(); break;

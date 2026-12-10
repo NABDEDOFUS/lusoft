@@ -1376,7 +1376,6 @@ public sealed class MainForm : Form
         using var path = Theme.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), RoundFrame.Radius - .5f);
         using var pen = new Pen(Theme.Outline, 1f);
         e.Graphics.DrawPath(pen, path);
-        Theme.PaintCornerGrip(e.Graphics, new RectangleF(.5f, .5f, Width - 1, Height - 1), RoundFrame.Radius - .5f);
     }
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); SyncFloatBar(); if (Visible && IsHandleCreated) RefreshView(); }
 

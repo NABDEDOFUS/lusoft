@@ -42,7 +42,7 @@ public sealed class BossPanel : WebTabPanel
                 var pictos = _store.CachedPictos(out bool allPictos);
                 LoadProfile();
                 Post(new JsonObject { ["t"] = "init", ["stats"] = stats, ["notes"] = notes, ["closed"] = Arr(_store.LoadClosedSections()), ["pictos"] = pictos,
-                                      ["done"] = Arr(_done), ["profile"] = _profile });
+                                      ["done"] = Arr(_done), ["profile"] = _profile, ["dofus"] = DofusMap() });
                 // premier lancement : téléchargement en arrière-plan, sans retarder la liste
                 if (!allPictos) _ = Task.Run(async () => { var p = await _store.DownloadPictosAsync(); Post(new JsonObject { ["t"] = "pictos", ["pictos"] = p }); });
                 await SendList(false);
@@ -119,6 +119,17 @@ public sealed class BossPanel : WebTabPanel
                 }
                 break;
         }
+    }
+
+    /// Nom de capture → Dofus (ocre / émeraude), d'après les données Bworkshop embarquées : pictogramme dans la liste des boss.
+    static JsonObject DofusMap()
+    {
+        var map = new JsonObject();
+        if (JsonNode.Parse(ReadResource("bworkshop.json"))?["items"] is not JsonArray items) return map;
+        foreach (var it in items.OfType<JsonObject>())
+            if (it["cap"]?.GetValue<bool>() == true && it["dofus"]?.GetValue<string>() is string d && it["name"]?.GetValue<string>() is string n)
+                map[n] = d;
+        return map;
     }
 
     bool _prefetching;

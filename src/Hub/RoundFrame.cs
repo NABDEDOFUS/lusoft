@@ -96,7 +96,6 @@ public sealed class RoundFrame : Form
         using var edge = Theme.Rounded(new RectangleF(body.X + .5f, body.Y + .5f, body.Width - 1, body.Height - 1), Radius - .5f);
         using var pen = new Pen(Theme.Outline, 1f);
         g.DrawPath(pen, edge);
-        Theme.PaintCornerGrip(g, new RectangleF(body.X + .5f, body.Y + .5f, body.Width - 1, body.Height - 1), Radius - .5f);
         return bmp;
     }
 }

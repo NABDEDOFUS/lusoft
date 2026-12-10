@@ -93,14 +93,6 @@ public static class Theme
     /// Contour fin des fenêtres (barre flottante, hub) : accent translucide, plus discret sur le thème clair.
     public static Color Outline => Color.FromArgb(Light ? 60 : 80, P.Gold);
 
-    /// Repère de redimensionnement : le contour s'épaissit sur l'arrondi du coin bas droit (rect et radius = ceux du contour).
-    public static void PaintCornerGrip(Graphics g, RectangleF rect, float radius)
-    {
-        float cx = rect.Right - radius, cy = rect.Bottom - radius, r = radius - 1.5f; // même centre que le contour, juste à l'intérieur
-        using var pen = new Pen(P.Gold, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        g.DrawArc(pen, cx - r, cy - r, r * 2, r * 2, 6, 78);
-    }
-
     /// Contour et détails des pictogrammes : teinte foncée de leur couleur.
     public static Color PictoOutline(Color c) => ControlPaint.Dark(c, Light ? 0.25f : 0.55f);
     public static Color PictoDetail(Color c) => Light ? Card : ControlPaint.Dark(c, 0.75f);
@@ -1131,7 +1123,28 @@ public class NavBar : Control
             int xl = right - ws - gap - wd - gap - wv - gap - wl;
             // fenêtre étroite : pas assez de place à droite du titre (et des boutons de l'onglet) → lignes masquées
             int leftLimit = Math.Max(TitleRight(), _tools is { Visible: true } ? _tools.Right : 0) + 14;
-            if (xl < leftLimit) goto skipLines;
+            if (xl < leftLimit)
+            {
+                // fenêtre étroite : « ● HUB v1.0.24 » puis « ● AGENT v1.0.24 » ; la pastille donne l'état (vert, rouge, gris)
+                var cf = Theme.DisplayFont(7.5f);
+                var cv = Theme.BodyFont(7.5f);
+                const int dot = 7;
+                int cw = _lines.Max(l => dot + 5 + TextRenderer.MeasureText(g, l.Label, cf, Size.Empty, F).Width + 4 + TextRenderer.MeasureText(g, l.Version, cv, Size.Empty, F).Width);
+                if (right - cw < leftLimit) goto skipLines;
+                int cx0 = right - cw, crow = TextRenderer.MeasureText(g, "Hg", cv, Size.Empty, F).Height + 2;
+                int cy0 = textY - crow * _lines.Count / 2;
+                for (int i = 0; i < _lines.Count; i++)
+                {
+                    var l = _lines[i];
+                    int y = cy0 + i * crow;
+                    using (var brush = new SolidBrush(l.StatusColor)) g.FillEllipse(brush, cx0, y + (crow - dot) / 2, dot, dot);
+                    int tx = cx0 + dot + 5;
+                    TextRenderer.DrawText(g, l.Label, cf, new Point(tx, y + 1), Theme.GoldDark, F);
+                    tx += TextRenderer.MeasureText(g, l.Label, cf, Size.Empty, F).Width + 4;
+                    TextRenderer.DrawText(g, l.Version, cv, new Point(tx, y), Theme.SubText, F);
+                }
+                goto skipLines;
+            }
             int xv = xl + wl + gap, xd = xv + wv + gap, xs = xd + wd + gap;
             int y0 = textY - rowH * _lines.Count / 2;
             for (int i = 0; i < _lines.Count; i++)

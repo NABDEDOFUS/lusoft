@@ -66,9 +66,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .bar{height:10px;border-radius:999px;background:var(--bdark);box-shadow:var(--shin);margin:12px 0;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--prog);border-radius:999px;transition:width .25s}
 .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.stats div{background:var(--input);border-radius:12px;padding:8px 10px;box-shadow:var(--shin);text-align:center}
-.stats b{display:block;font-family:var(--display);font-size:18px;color:var(--gold)}
-.stats span{color:var(--sub);font-size:12px}
+.stat{background:var(--input);border:none;border-radius:12px;padding:8px 4px;box-shadow:var(--shin);text-align:center;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.stat:hover{background:var(--hover)}
+.stat.on{box-shadow:0 0 0 2px var(--gold)}
+.stat b{display:block;font-family:var(--display);font-size:15px;color:var(--gold);white-space:nowrap}
+.stat span{display:block;color:var(--sub);font-size:11px;line-height:1.25}
 .note{color:var(--sub);font-size:12.5px;margin:10px 2px 0}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .filters input[type=search]{flex:1;min-width:180px}
@@ -123,11 +125,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
     </div>
     <div class="bar"><i id="bar"></i></div>
     <div class="stats">
-      <div><b id="s-dun">0 / 0</b><span>donjons TDM</span></div>
-      <div><b id="s-caps">0</b><span>captures à faire</span></div>
-      <div><b id="s-souls">0 / 0</b><span>âmes obtenues</span></div>
-      <div><b id="s-boss">0 / 0</b><span>boss de la quête</span></div>
-      <div><b id="s-q">0 / 0</b><span>archimonstres de la quête</span></div>
+      <button class="stat" data-s="dun"><b id="s-dun">0 / 0</b><span>donjons TDM</span></button>
+      <button class="stat" data-s="caps"><b id="s-caps">0</b><span>captures à faire</span></button>
+      <button class="stat" data-s="souls"><b id="s-souls">0 / 0</b><span>âmes obtenues</span></button>
+      <button class="stat" data-s="boss"><b id="s-boss">0 / 0</b><span>boss de la quête</span></button>
+      <button class="stat" data-s="q"><b id="s-q">0 / 0</b><span>archimonstres de la quête</span></button>
     </div>
   </section>
   <section class="card">
@@ -161,7 +163,7 @@ window.setTheme=name=>{ document.documentElement.className="t-"+name; };
 // Une seule liste : les donjons Tour du Monde rangés par palier (comme Bworkshop), et les archimonstres
 // de la quête Ocre non présents dans ces paliers, rangés par étape. Un boss présent dans les deux est coché une fois.
 let D=null, BW=null;
-let done=new Set(), bwDone=new Set(), bwStones={}, profile="", filter="all";
+let done=new Set(), bwDone=new Set(), bwStones={}, profile="", filter="all", statF=null;
 let rows=[], secs=[], links=new Map(), revLinks=new Map(), stepOf=new Map();
 
 const tierOf=()=>Object.fromEntries(BW.tiers.map(t=>[t.id,t]));
@@ -219,11 +221,12 @@ function addRow(rec, body, o){
   const cb=el("input"); cb.type="checkbox";
   const row=el("label","mon sub"+(o.nocap?" nocap":""));
   const info=el("div","info");
-  info.append(el("div","nm",o.name), el("div","meta",o.meta));
+  const nm=el("div","nm"); const g=egg(o.dofus); if(g) nm.append(g); nm.append(o.name);
+  info.append(nm, el("div","meta",o.meta));
   if (o.tags) info.append(el("div","meta2",o.tags));
   if (o.img){ const img=el("img"); img.loading="lazy"; img.alt=""; img.src=o.img; row.append(cb,img,info); }
   else row.append(cb,info);
-  const r={kind:o.kind, key:o.key, row, cb, rec, nocap:!!o.nocap, text:plain(o.name+" "+o.meta+" "+(o.tags||""))};
+  const r={kind:o.kind, key:o.key, row, cb, rec, nocap:!!o.nocap, item:o.item||null, step:o.step||"", text:plain(o.name+" "+o.meta+" "+(o.tags||""))};
   cb.onchange=()=>setDone(r, cb.checked);
   body.append(row); rec.rows.push(r); rows.push(r);
 }
@@ -239,7 +242,7 @@ function buildTier(list, t){
     else if (it.cap) tags.push("Pierre "+stoneName(stoneOf(it,T)));
     if (!it.cap) tags.push("sans capture");
     if (links.has(it.id)) tags.push("Quête Ocre · Étape "+[...new Set(links.get(it.id).map(m=>stepOf.get(m)))].join(", "));
-    addRow(rec, body, {kind:"bw", key:it.id, name:it.name, meta:(it.lvl?"Niv. "+it.lvl:"")+(it.zone?" · "+it.zone:""), tags:tags.join(" · "), nocap:!it.cap});
+    addRow(rec, body, {item:it, dofus:it.dofus, kind:"bw", key:it.id, name:it.name, meta:(it.lvl?"Niv. "+it.lvl:"")+(it.zone?" · "+it.zone:""), tags:tags.join(" · "), nocap:!it.cap});
   }
 }
 
@@ -252,7 +255,8 @@ function buildQuest(list){
       const lv="Niv. "+m.a+(m.b!==m.a?"-"+m.b:"");
       const more=m.m?" · +"+m.m+" lieu"+(m.m>1?"x":""):"";
       const bid=revLinks.get(m.id), cap=bid!=null ? BW.items.find(i=>i.id===bid) : null;
-      addRow(rec, body, {kind:"q", key:m.id, name:m.n, meta:lv+(m.z?" · "+m.z:"")+more, tags:cap?"Capture : "+cap.name:"", img:"https://www.metamob.fr/img/monsters/"+m.id+".png"});
+      const dofus = cap ? cap.dofus : (BW.items.find(i=>i.cap && i.dofus && plain(i.name)===plain(m.n))||{}).dofus||null;
+      addRow(rec, body, {dofus, step:s.k, kind:"q", key:m.id, name:m.n, meta:lv+(m.z?" · "+m.z:"")+more, tags:cap?"Capture : "+cap.name:"", img:"https://www.metamob.fr/img/monsters/"+m.id+".png"});
     }
   }
 }
@@ -280,15 +284,21 @@ function refresh(){
     const okF = filter==="all" || (filter==="done")===isDone(r);
     const okQ = !q || r.text.includes(q);
     const okN = showNo || !r.nocap;
-    r.row.classList.toggle("hidden", !(okF && okQ && okN));
+    // gros carré cliqué : ne garde que les lignes correspondantes
+    const okS = !statF || (statF==="dun" ? !!(r.item&&r.item.tdm)
+      : statF==="caps" ? !!(r.item&&r.item.cap)&&!isDone(r)
+      : statF==="souls" ? !!(r.item&&r.item.cap)
+      : statF==="boss" ? r.step==="boss"
+      : r.kind==="q"&&r.step!=="boss"&&!revLinks.has(r.key));
+    r.row.classList.toggle("hidden", !(okF && okQ && okN && okS));
   }
   for (const r of secs){
     const shown=r.rows.filter(x=>!x.row.classList.contains("hidden")).length;
     const rd=r.rows.filter(x=>isDone(x)).length;
     r.cnt.textContent=rd+" / "+r.rows.length;
     r.cnt.classList.toggle("full", r.rows.length>0 && rd===r.rows.length);
-    r.sec.classList.toggle("hidden", shown===0 && (q || filter!=="all" || !showNo));
-    if ((q || !showNo) && shown>0) r.sec.classList.add("open");
+    r.sec.classList.toggle("hidden", shown===0 && (q || statF || filter!=="all" || !showNo));
+    if ((q || statF) && shown>0) r.sec.classList.add("open"); // ouvre seulement en cherchant ou en cliquant un carré
   }
   stats();
   stonesAndNext();
@@ -380,6 +390,11 @@ function applyState(m){
 
 $("q").addEventListener("input",refresh);
 $("bnocap").addEventListener("change",refresh);
+document.querySelectorAll(".stat").forEach(b=>b.onclick=()=>{
+  const s=b.dataset.s; statF = statF===s ? null : s; // second clic = retire le filtre
+  document.querySelectorAll(".stat").forEach(x=>x.classList.toggle("on", x.dataset.s===statF));
+  refresh();
+});
 $("seg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   filter=b.dataset.f;
