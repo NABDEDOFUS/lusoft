@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Outils</title>
+<style>
+:root,html.t-calm{
+  --bg:#EFE9E1; --card:#F8F4EE; --hover:#E9E2D8; --bdark:#D6CCBF; --border:#E0D8CC; --blight:#C9BDAF;
+  --gold:#687F6E; --golddark:#8C9C90; --lime:#7E857F; --text:#2F3A33; --sub:#7E847F; --green:#5E9563; --red:#C0604C;
+  --input:#FBF9F5; --head:#F4EFE8; --onacc:#fff; --shadow:rgba(165,148,126,.30); --accsh:rgba(86,105,91,.35);
+  --quest:#A0527F; --object:#9C6B2E; --monster:#B04848; --dungeon:#3E8A5A; --link:#4D6B9A; --glossary:#6E5A9E; --info:#3F74A0;
+  --pos:#56695B; --posbg:#E3EBE3; --posbd:#A7B8A7; --posbgh:#D9E1D9; --cpos:#56695B; --cposh:#3F5245; --zp:#3F74A0; --zph:#2C5C85;
+  --donebd:#B9CDB9; --donebg:#EEF3EC; --donebgh:#E3EBE3; --h2:#9C7B5B; --tagbg:#EDE6DC; --tagfg:#6E5E45; --hot:#B5523F; --hotbd:#E2B5AA;
+  --muted:#9A958E; --line:#E2DBD1; --warn:#9C7B5B; --sel:#E3EBE3; --toast:#E7EEE7; --toastfg:#56695B; --modal:rgba(60,55,48,.35);
+  --tip:#FBF9F5; --prog:linear-gradient(90deg,#A7B8A7,#687F6E);
+  --sh:6px 6px 16px rgba(165,148,126,.28),-6px -6px 14px rgba(255,255,255,.85); --shs:3px 3px 8px rgba(165,148,126,.30),-3px -3px 7px rgba(255,255,255,.9);
+  --shin:inset 3px 3px 7px rgba(165,148,126,.28),inset -3px -3px 7px rgba(255,255,255,.9); --accglow:4px 4px 12px rgba(86,105,91,.35);
+  --e0:#7d7668; --e1:#9a6a34; --e2:#c4532f; --e3:#3a7fc0; --e4:#4f9a3e; --heal:#4f9a3e; --ap:#a87a1e; --push:#7d7668;
+}
+html.t-gold{
+  --bg:#19171B; --card:#252628; --hover:#2E2F33; --bdark:#0F0E10; --border:#3A3B40; --blight:#55565C;
+  --gold:#D29F22; --golddark:#9C7A26; --lime:#B8923A; --text:#EEE6D3; --sub:#958E83; --green:#8FBF6A; --red:#D9566E;
+  --input:#1D1D20; --head:#1D1C20; --onacc:#19171B; --shadow:rgba(0,0,0,.45); --accsh:rgba(210,159,34,.28);
+  --quest:#f0a8dd; --object:#f7cd9c; --monster:#e38485; --dungeon:#7ede9d; --link:#cfdcfa; --glossary:#c7bce6; --info:#87cefa;
+  --pos:#E2B445; --posbg:rgba(210,159,34,.12); --posbd:rgba(210,159,34,.4); --posbgh:rgba(210,159,34,.2); --cpos:#F3D58A; --cposh:#FFE7A8; --zp:#9fd8ff; --zph:#c8e9ff;
+  --donebd:#3f5a2c; --donebg:#1f261b; --donebgh:#263020; --h2:#E2B445; --tagbg:rgba(93,0,24,.45); --tagfg:#EEE6D3; --hot:#de7389; --hotbd:#5d0018;
+  --muted:#6f6a63; --line:#2e2f34; --warn:#c9a46a; --sel:rgba(210,159,34,.12); --toast:rgba(29,28,32,.96); --toastfg:#E2B445; --modal:rgba(0,0,0,.6);
+  --tip:#252628; --prog:linear-gradient(90deg,#5d0018,#d29f22);
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(255,255,255,.035); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(255,255,255,.03);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.6),inset -2px -2px 6px rgba(255,255,255,.04); --accglow:0 4px 14px rgba(210,159,34,.28);
+  --e0:#c9c0ad; --e1:#c9915a; --e2:#e8664a; --e3:#5aa9e8; --e4:#7fcf6a; --heal:#9ee08a; --ap:#e0b45a; --push:#c9c0ad;
+}
+html.t-galaxy{
+  --bg:#0A1026; --card:#142B52; --hover:#1B3766; --bdark:#070B1C; --border:#254A7A; --blight:#5D7EA8;
+  --gold:#D4B06A; --golddark:#A88A4E; --lime:#7F9BC2; --text:#F8F6EE; --sub:#9FB0C8; --green:#8FCB9B; --red:#E07A7A;
+  --input:#101C3C; --head:#0D1530; --onacc:#0A1026; --shadow:rgba(0,0,0,.5); --accsh:rgba(212,176,106,.3);
+  --quest:#E9B8E0; --object:#F0D79A; --monster:#F0A0A0; --dungeon:#8FDDB0; --link:#C7D2E0; --glossary:#B9C3F0; --info:#9CC3F0;
+  --pos:#F0D79A; --posbg:rgba(212,176,106,.12); --posbd:rgba(212,176,106,.4); --posbgh:rgba(212,176,106,.2); --cpos:#F0D79A; --cposh:#FFF0C4; --zp:#9CC3F0; --zph:#C8DEFA;
+  --donebd:#2E5A4A; --donebg:#10283A; --donebgh:#153246; --h2:#F0D79A; --tagbg:rgba(37,74,122,.6); --tagfg:#F8F6EE; --hot:#E9A0A0; --hotbd:#6A2A3A;
+  --muted:#6B7C98; --line:#1E3560; --warn:#F0D79A; --sel:rgba(212,176,106,.12); --toast:rgba(20,43,82,.97); --toastfg:#F0D79A; --modal:rgba(0,0,0,.6);
+  --tip:#142B52; --prog:linear-gradient(90deg,#254A7A,#D4B06A);
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(93,126,168,.08); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(93,126,168,.07);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.55),inset -2px -2px 6px rgba(93,126,168,.08); --accglow:0 4px 14px rgba(212,176,106,.3);
+  --e0:#C7D2E0; --e1:#D9A46A; --e2:#F07A5A; --e3:#7FB8F0; --e4:#8FDB7A; --heal:#9EE08A; --ap:#F0D79A; --push:#C7D2E0;
+}
+:root{ --display:"Segoe UI Semibold","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",sans-serif;overflow:hidden;user-select:none}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--bdark)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;border:2px solid var(--bdark)}::-webkit-scrollbar-thumb:hover{background:var(--blight)}
+button{font:inherit;color:inherit}
+button:focus,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+.hidden{display:none!important}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:12px 14px 18px;scrollbar-gutter:stable} /* place de la barre réservée : rien ne bouge quand elle apparaît */
+input,select,textarea{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font:13px "Segoe UI",sans-serif;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
+.wood{background:linear-gradient(var(--woodtop),var(--woodbot));border:1px solid var(--bdark);box-shadow:inset 0 1px 0 rgba(255,220,160,.25);
+  color:var(--text);border-radius:6px;padding:5px 12px;cursor:pointer;font-family:var(--display);font-size:14px;white-space:nowrap}
+.wood:hover{filter:brightness(1.15)}.wood.on{color:var(--gold);border-color:var(--golddark)}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.tools input{flex:1}
+.count{color:var(--sub);font-size:12px;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 2px 8px var(--shadow)}
+.row{display:flex;align-items:center;gap:12px;padding:7px 12px;margin-bottom:7px;cursor:pointer}
+.row:hover{background:var(--hover)}
+.row img{width:42px;height:42px;object-fit:contain;flex:none}
+.row .name{font-family:var(--display);font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .lvl{font-family:var(--display);color:var(--gold);font-size:15px;white-space:nowrap}
+.row .note{color:var(--sub);font-size:13px}
+.empty,.spin{color:var(--sub);text-align:center;padding:36px 20px}
+.credit{color:var(--muted);font-size:11px;text-align:center;margin-top:16px}
+
+/* fiche */
+.top{display:flex;gap:14px;align-items:center;padding:12px 14px;margin-bottom:10px}
+.top img{width:72px;height:72px;object-fit:contain;flex:none}
+.top h1{margin:0;font-family:var(--display);font-weight:normal;font-size:22px;color:var(--gold);line-height:1.1}
+.top .sub{color:var(--sub);font-size:13px;margin-top:3px}
+.top>div:last-child{flex:1;min-width:0}
+.top .res{margin-top:8px;gap:5px}
+.top .re{padding:3px 2px}
+.top .re .v{font-size:16px}
+.top .re .k{font-size:11px}
+.top .extra{text-align:left;margin-top:4px}
+.thead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.thead>div:first-child{min-width:0}
+.chars{display:flex;flex-wrap:nowrap;flex:none;justify-content:flex-end;align-items:center;gap:12px;margin-top:4px}
+.ch{display:inline-flex;align-items:center;gap:5px;height:18px;font-size:14px;line-height:18px;color:var(--text);white-space:nowrap}
+.ch .pic{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;flex:none}
+.ch svg,.ch .pic img{width:16px;height:16px;display:block;object-fit:contain}
+.ch b{font-variant-numeric:tabular-nums;display:block;line-height:18px}
+.re .k{display:flex;align-items:center;justify-content:center;gap:4px}
+.re .k .pic img{width:16px;height:16px;display:block}
+.ch b{font-family:var(--display);font-weight:normal}
+.grades{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.grades .wood{padding:2px 9px;font-size:13px}
+h2{font-family:var(--display);font-weight:normal;font-size:14px;letter-spacing:.6px;text-transform:uppercase;color:var(--h2);margin:14px 2px 6px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.stat{padding:7px 10px;text-align:center}
+.stat .v{font-family:var(--display);font-size:21px;color:var(--text);line-height:1.15}
+.stat .k{color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+.res{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.re{padding:7px 4px;text-align:center;border-top:3px solid var(--c)}
+.re .v{font-family:var(--display);font-size:20px;color:var(--c);line-height:1.1}
+.re .k{color:var(--sub);font-size:11.5px}
+.re .f{color:var(--sub);font-size:11px}
+.re.low .v{opacity:1;text-decoration:underline}
+.extra{color:var(--sub);font-size:12px;margin-top:6px;text-align:center}
+.calc{padding:10px 12px}
+.inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+@media (max-width:420px){ .stats{grid-template-columns:repeat(2,1fr)} .inputs{grid-template-columns:repeat(2,1fr)} }
+.inputs label{color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;display:flex;flex-direction:column;gap:3px}
+.inputs input{width:100%;font-family:var(--display);font-size:16px;text-align:center;padding:3px}
+.out{display:flex;justify-content:space-between;gap:10px;padding:5px 2px;border-top:1px solid var(--line);font-size:13.5px}
+.out b{font-family:var(--display);font-weight:normal;font-size:16px;white-space:nowrap}
+.good{color:var(--green)}.mid{color:var(--gold)}.bad{color:var(--red)}
+.hint{color:var(--muted);font-size:11px;margin-top:4px}
+.spell{display:flex;gap:10px;padding:8px 10px;margin-bottom:6px}
+.spell img{width:34px;height:34px;flex:none;border-radius:6px}
+.spell .sn{font-family:var(--display);font-size:15.5px}
+.spell .sm{color:var(--sub);font-size:12px}
+.spell .se{font-size:13px;margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 12px}
+textarea{width:100%;min-height:90px;resize:vertical;line-height:1.45;user-select:text}
+a.db{color:var(--sub);cursor:pointer;text-decoration:underline;font-size:12px}
+.sh{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;cursor:pointer;border-radius:6px}
+.sh h2{margin:0;flex:1}
+.sh .arr{color:var(--golddark);font-size:11px;width:12px;transition:transform .15s;display:inline-block}
+.sh.closed .arr{transform:rotate(-90deg)}
+.sh:hover h2{color:var(--gold)}
+.sh .cnt{color:var(--sub);font-size:12px}
+.dhead{display:flex;align-items:center;gap:8px}
+.dhead label{color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+.dhead input{width:70px;font-family:var(--display);font-size:15px;text-align:center;padding:2px 4px}
+.drop{display:flex;align-items:center;gap:10px;padding:5px 10px;margin-bottom:5px;cursor:pointer}
+.drop:hover{background:var(--hover)}
+.drop img{width:32px;height:32px;object-fit:contain;flex:none}
+.drop .dn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.drop .dl{color:var(--sub);font-size:12px;white-space:nowrap}
+.drop .dp{font-family:var(--display);font-size:16px;min-width:62px;text-align:right;white-space:nowrap}
+.drop.cond .dn{color:var(--sub)}
+.more{display:block;width:100%;margin:2px 0 6px;text-align:center}
+.drop.sel{border-color:var(--gold);background:var(--sel)}
+.pcalc{padding:10px 12px;margin-top:8px}
+.pcalc .pt{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pcalc .pt img{width:32px;height:32px;object-fit:contain;flex:none}
+.pcalc .pt .dn{flex:1;min-width:0;font-family:var(--display);font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcalc .inputs{grid-template-columns:repeat(2,1fr)}
+.mech{padding:9px 12px;margin-bottom:7px}
+.mech.prot{border-color:var(--golddark)}
+.mech .mt{display:flex;align-items:center;gap:9px}
+.mech .mt img{width:26px;height:26px;object-fit:contain;flex:none}
+.mech .mn{font-family:var(--display);font-size:16px;flex:1;min-width:0}
+.mech.prot .mn{color:var(--gold)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{background:var(--tagbg);border:1px solid var(--border);border-radius:10px;padding:0 8px;font-size:11.5px;color:var(--tagfg)}
+.tag.red{color:var(--hot);border-color:var(--hotbd)}
+.md{color:var(--sub);font-size:12.5px;margin-top:4px;white-space:pre-line}
+.ml{font-size:13px;margin-top:5px}
+.ml b{font-weight:600;color:var(--h2)}
+.ml.unlock b{color:var(--green)}
+.ml.none{color:var(--warn);font-size:12.5px}
+.ml.sum{margin:0 2px 8px}.ml.sum.hit{color:var(--gold)}
+.delock{padding:10px 12px;margin-bottom:9px;border-color:var(--golddark)}
+.delock .dt{display:flex;align-items:center;gap:10px}
+.delock .dk{font-family:var(--display);font-size:16px;color:var(--gold)}
+.delock .dv{color:var(--green);font-size:13px}.delock .dv.hit{color:var(--hot)}
+.delock .dw{font-size:13px;margin-top:4px}
+.delock .dsub{font-family:var(--display);font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--h2);margin:10px 0 4px}
+.clue{border-top:1px solid var(--line);padding:6px 0 4px}
+.clue .cs{color:var(--green);font-size:12px}
+.clue .ct{font-size:13px;white-space:pre-line;user-select:text}
+.tipbox{position:fixed;z-index:50;max-width:min(360px,calc(100vw - 12px));pointer-events:none;
+  background:var(--tip);border:1px solid var(--border);border-radius:12px;padding:8px 11px;
+  box-shadow:0 8px 22px var(--shadow);font-size:12.5px;line-height:1.45;color:var(--text)}
+.tipbox .tn{font-family:var(--display);font-size:15.5px;color:var(--gold);margin-bottom:3px}
+.tipbox .td{color:var(--sub);white-space:pre-line;margin-bottom:5px}
+.tipbox .tl div{padding:1px 0}
+.astuce{padding:11px 13px;margin-bottom:9px}
+.ast-top{display:flex;align-items:center;gap:9px;font-family:var(--display);font-size:17px;color:var(--green)}
+.ast-top.inv{color:var(--gold)}.ast-ico{font-size:16px}
+.ast-h{font-family:var(--display);font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--h2);margin:10px 0 3px}
+.ast-h.red{color:var(--hot)}
+.ast-l div{position:relative;padding:2px 0 2px 14px;font-size:13.5px;user-select:text}
+.ast-l div::before{content:"";position:absolute;left:3px;top:10px;width:5px;height:5px;border-radius:50%;background:var(--golddark)}
+.ach{padding:8px 12px;margin-bottom:6px;display:flex;align-items:flex-start;gap:11px;cursor:pointer}
+.ach:hover{background:var(--hover)}
+.ach .an{font-family:var(--display);font-size:15px}
+.ach .ar{color:var(--sub);font-size:12.5px}
+.ach .abox{width:20px;height:20px;flex:none;margin-top:1px;border-radius:7px;box-shadow:var(--shin);display:grid;place-items:center;color:var(--onacc)}
+.ach .abox svg{width:14px;height:14px}
+.ach.on .abox{background:var(--green);box-shadow:none}
+.ach.on .an{color:var(--green)}
+.achsum{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12.5px;margin:2px 2px 8px}
+.achsum svg{width:15px;height:15px}
+.achsum.full{color:var(--green)}
+.achsum .achall{margin-left:auto;font:inherit;font-size:12px;font-weight:600;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 10px;cursor:pointer}
+.achsum .achall:hover{border-color:var(--gold)}
+.achb .aall{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:4px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--sub);cursor:pointer;box-shadow:var(--shs)}
+.achb .aall svg, .achb .aall svg.i, .achb.full .aall svg.i{width:13px;height:13px}
+.achb .aall:hover{color:var(--green);border-color:var(--green)}
+.achb.full .aall{color:var(--green)}
+.achb{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--sub);white-space:nowrap}
+.achb svg.i{width:15px;height:15px}
+.achb.full{color:var(--green)}
+.achb.full svg.i{width:18px;height:18px}
+.achb.none{display:none}
+.kv{display:flex;gap:10px;padding:4px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.kv span:first-child{color:var(--sub);min-width:92px}
+/* style commun aux thÃ¨mes : boutons pilule, cartes arrondies Ã  ombre douce */
+.wood{background:var(--card);border:1px solid var(--border);box-shadow:0 2px 6px var(--shadow);color:var(--text);border-radius:999px;
+  padding:5px 14px;font-family:"Segoe UI",sans-serif;font-weight:600;font-size:13px;letter-spacing:0}
+.wood:hover{filter:none;background:var(--hover)}.wood:active{filter:none;box-shadow:none}
+.wood.gold,.wood.on{background:var(--gold);color:var(--onacc);border-color:transparent;box-shadow:0 3px 10px var(--accsh)}
+.wood.gold:hover,.wood.on:hover{background:var(--gold);filter:brightness(.94)}
+.wood.icon{border-radius:12px}
+input,select,textarea{border-radius:10px!important}
+::-webkit-scrollbar-track{background:transparent!important}
+::-webkit-scrollbar-thumb{border-color:var(--bg)!important}
+/* relief de la maquette : blocs et boutons qui ressortent, champs en creux, coins bien ronds */
+.g,.card,.cb,.dlg{box-shadow:var(--sh)!important;border-color:transparent!important;border-radius:18px}
+.cb{border-radius:14px;box-shadow:var(--shs)!important}
+.g.done{border-color:transparent!important}
+.wood{box-shadow:var(--shs);border-color:transparent}
+.wood.gold,.wood.on{box-shadow:var(--accglow)}
+.wood:active{box-shadow:var(--shin)}
+input,select,textarea{box-shadow:var(--shin);border-color:transparent!important;background:var(--card)!important}
+input:focus,select:focus,textarea:focus{box-shadow:var(--shin),0 0 0 2px var(--posbd)}
+.bar{box-shadow:var(--shin);background:var(--card)!important;height:8px;border-radius:99px}
+.bar i{border-radius:99px}
+.pos{box-shadow:var(--shs);border-color:transparent!important}
+.tab.on{box-shadow:var(--shs);border-color:transparent!important;border-radius:12px}
+.toast{box-shadow:var(--sh)!important;border-color:transparent!important}
+.tipbox{box-shadow:var(--sh)!important;border-color:transparent!important}
+svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.ico{display:inline-flex;align-items:center}
+.sh .arr{font-size:13px;width:14px;display:inline-flex;align-items:center}
+.sh .arr svg.i{width:14px;height:14px}
+/* en-tête de fiche : les caractéristiques passent sous le nom quand la place manque (jamais par-dessus) */
+.thead{flex-wrap:wrap;row-gap:4px}
+.thead>div:first-child{flex:1 1 140px}
+.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chars{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-start;gap:6px 12px}
+/* fiche façon maquette : avatar rond en creux, caractéristiques en grille, résistances en cases creuses */
+:root,html.t-calm{--ava:radial-gradient(circle at 40% 35%,#E9E2D7,#D3C7B7)}
+html.t-gold{--ava:radial-gradient(circle at 40% 35%,#34353a,#1b1b1e)}
+html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
+.top{display:block;padding:16px 16px 14px}
+.bhead{display:flex;gap:14px;align-items:center}
+.ava{width:66px;height:66px;border-radius:50%;background:var(--ava);box-shadow:var(--shin);display:grid;place-items:center;flex:none;overflow:hidden}
+.top .ava img{width:82%;height:82%;object-fit:contain}
+.bhead>div:last-child{min-width:0;flex:1}
+.top h1{font-size:21px;color:var(--text);font-family:var(--display)}
+.top .sub{font-size:12.5px;margin-top:2px}
+.top .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px;text-align:center}
+.top .stats>div{min-width:0}
+.top .stats b{display:flex;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:600;font-family:var(--display);white-space:nowrap}
+.top .stats b .pic,.top .stats b svg,.top .stats b img{width:15px;height:15px;display:block;object-fit:contain;flex:none}
+.top .stats small{color:var(--sub);font-size:11px}
+.top .res{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:12px}
+.top .re{border:0!important;border-radius:14px;box-shadow:var(--shin)!important;background:transparent;padding:8px 2px 6px;text-align:center}
+.top .re .v{font-size:15px;font-weight:600;color:var(--c);font-family:var(--display)}
+.top .re .k{font-size:11px;color:var(--sub);gap:3px}
+.top .re .k .pic img{width:13px;height:13px}
+.top .re .f{font-size:10.5px}
+.top .re.low .v{text-underline-offset:3px}
+.top .extra{text-align:center;margin-top:8px}
+@media (max-width:360px){ .top .stats,.top .res{gap:4px} .top .stats b{font-size:13.5px} .top .re .k{font-size:10px} }
+/* sections repliables : barre en relief, chevron couleur d'accent */
+.sh{background:var(--card);box-shadow:var(--shs);border-radius:14px;padding:9px 14px;margin:14px 0 9px;gap:10px}
+.sh h2{text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);font-family:var(--display)}
+.sh .arr{color:var(--gold)}
+.sh:hover{background:var(--hover)}.sh:hover h2{color:var(--text)}
+.sh.closed{box-shadow:var(--shs);opacity:.92}
+.sh .dhead label{text-transform:none;letter-spacing:0}
+/* sorts : carte avec icône, nom, effets, coût en PA à droite */
+.spell{align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:14px!important}
+.spell>img{border-radius:10px;box-shadow:2px 2px 6px rgba(0,0,0,.3)}
+.spell .sbody{flex:1;min-width:0}
+.spell .sn{font-size:13.5px;font-weight:600}
+.spell .sm,.spell .se{font-size:12px}
+.spell .pa{margin-left:auto;align-self:center;font-weight:600;color:var(--gold);font-size:13px;white-space:nowrap;padding-left:6px}
+/* ---------- onglet Outils ---------- */
+.modes{display:flex;gap:8px;margin-bottom:12px}
+.modes .wood{flex:1;padding:7px 12px}
+.panel{padding:12px 14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:2fr 1fr 1.3fr 1fr auto;gap:8px;align-items:end}
+@media (max-width:560px){ .grid{grid-template-columns:1fr 1fr} }
+.grid label{color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.grid input,.grid select{width:100%;font-family:var(--display);font-size:15px;padding:4px 6px}
+.grid input{text-align:center}
+.chk{flex-direction:row!important;align-items:center;gap:6px!important;padding-bottom:6px;cursor:pointer;white-space:nowrap}
+.chk input{width:16px!important;height:16px;margin:0;accent-color:var(--gold)}
+.lv{display:flex;align-items:baseline;gap:8px;justify-content:center;margin:12px 0 6px;font-family:var(--display)}
+.lv .a{font-size:24px;color:var(--gold)}.lv .b{font-size:24px;color:var(--green)}.lv .g{color:var(--sub);font-size:13px}
+.prog{height:8px;border-radius:99px;background:var(--card);box-shadow:var(--shin);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--prog);border-radius:99px}
+.progt{color:var(--sub);font-size:12px;text-align:center;margin-top:4px}
+.btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.btns .wood{padding:4px 12px;font-size:13px}
+.search{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.search input{flex:1}
+.rec{display:flex;align-items:center;gap:10px;padding:6px 10px;margin-bottom:6px}
+.rec>img,.rec>.ph{width:34px;height:34px;object-fit:contain;flex:none}
+.rec .nm{flex:1;min-width:0}
+.rec .nm b{display:block;font-family:var(--display);font-weight:normal;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .nm span{color:var(--sub);font-size:12px}
+.rec .xp{font-family:var(--display);color:var(--green);font-size:15px;white-space:nowrap;min-width:64px;text-align:right}
+.rec .xp.zero{color:var(--muted)}
+.rec .act{display:flex;gap:5px;flex:none}
+.rec .act .wood{padding:2px 8px;font-size:12.5px}
+.ings{display:flex;flex-wrap:wrap;gap:3px;max-width:46%}
+.ing{position:relative;width:28px;height:28px;border-radius:7px;background:var(--input);box-shadow:var(--shin);flex:none}
+.ing img{width:24px;height:24px;margin:2px;object-fit:contain}
+.ing i{position:absolute;right:-3px;bottom:-4px;font-style:normal;font-size:10.5px;font-family:var(--display);color:var(--text);background:var(--card);border-radius:6px;padding:0 3px;box-shadow:var(--shs)}
+.need{display:flex;align-items:center;gap:10px;padding:5px 10px;margin-bottom:5px}
+.need img,.need .ph{width:28px;height:28px;object-fit:contain;flex:none}
+.need .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.need .q{font-family:var(--display);font-size:15px;white-space:nowrap}
+.need input{width:64px;text-align:center;font-family:var(--display);font-size:14px;padding:2px 4px}
+.need.ok{background:var(--donebg)}.need.ok .nm{color:var(--sub);text-decoration:line-through}
+.need .left{color:var(--sub);font-size:12px;min-width:70px;text-align:right}
+.ph{display:inline-block;border-radius:7px;background:var(--input);box-shadow:var(--shin)}
+.x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}.x:hover{color:var(--red)}
+.qty{width:58px;text-align:center;font-family:var(--display);font-size:14px;padding:2px 4px}
+.drop{position:relative}
+.sugg{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;max-height:320px;overflow:auto;padding:4px}
+.sugg .rec{margin:0;border-radius:10px;cursor:pointer;box-shadow:none;border:none;background:none}
+.sugg .rec:hover,.sugg .rec.sel{background:var(--hover)}
+.more{color:var(--sub);font-size:12px;text-align:center;padding:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--toast);color:var(--toastfg);border:1px solid var(--border);border-radius:12px;padding:8px 16px;font-family:var(--display);z-index:60;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="view" id="view">
+  <div class="modes"><button class="wood" id="mXp">XP métier</button><button class="wood" id="mList">Liste de crafts</button></div>
+  <div id="body"><div class="spin">Chargement des métiers…</div></div>
+</div>
+<script>
+"use strict";
+const send=m=>window.chrome.webview.postMessage(m);
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function n(v){ return Math.round(v||0).toLocaleString("fr-FR"); }
+function plain(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
+window.setTheme=name=>{ document.documentElement.className="t-"+name; };
+
+// ---------- données (envoyées par le hub, gardées sur le PC) ----------
+let D=null;            // {jobs, types, items, recipes}
+let byResult=new Map(); // objet -> recette
+let S={mode:"xp", job:0, xp:0, coef:100, epic:false, plan:[], list:[], owned:{}}; // état sauvegardé
+let filterXp="", sentIcons=new Set();
+const COEFS=[100,125,150,200,225,250,300,375,400,450,600];
+
+function item(id){ const it=D.items[id]; return it ? {name:it[0], icon:it[1], lvl:it[2], ratio:it[3]} : {name:"Objet "+id, icon:0, lvl:0, ratio:-1}; }
+function icon(id,cls){
+  const it=item(id);
+  if(!it.icon){ const p=el("span","ph"); return p; }
+  const i=el("img",cls); i.src="https://api.dofusdb.fr/img/items/"+it.icon+".png"; i.alt=""; i.referrerPolicy="no-referrer";
+  i.onerror=()=>{ const p=el("span","ph"); p.style.width=i.style.width; i.replaceWith(p); };
+  return i;
+}
+function rec(r){ return {res:r[0], lvl:r[1], job:r[2], type:r[3], ings:r[4], qts:r[5]}; }
+
+// ---------- XP de métier : mêmes formules que le jeu (niveau ↔ XP, XP par craft) ----------
+const xpToLevel=x=>Math.max(Math.min(Math.floor((Math.sqrt(1+.4*x)+1)/2),200),1);
+const levelToXp=l=>l*(l-1)*10;
+function craftXp(r,lvl){
+  if(lvl-100>r.lvl) return 0;
+  const base=20*r.lvl*(S.epic?3:1)/(Math.pow(Math.max(0,lvl-r.lvl),1.1)/10+1);
+  const own=item(r.res).ratio, typ=D.types[r.type];
+  const ratio= own>-1 ? own/100 : (typ!=null && typ>-1 ? typ/100 : 1);
+  const v=Math.floor(base*ratio*(S.coef/100));
+  return Number.isNaN(v)?0:v;
+}
+/// Rejoue les crafts prévus du plus ancien au plus récent : XP de chacun au niveau atteint à ce moment-là.
+function replay(){
+  let xp=S.xp; const gained=[];
+  for(let k=S.plan.length-1;k>=0;k--){
+    const r=byResult.get(S.plan[k][0]); let g=0;
+    if(r) for(let a=0;a<S.plan[k][1];a++){ const v=craftXp(r,xpToLevel(xp)); xp+=v; g+=v; }
+    gained[k]=g;
+  }
+  return {xp, gained};
+}
+function addCrafts(r,count){
+  if(S.plan.length && S.plan[0][0]===r.res) S.plan[0][1]+=count; else S.plan.unshift([r.res,count]);
+}
+/// Crafts nécessaires pour atteindre un niveau avec cette recette (s'arrête si elle ne rapporte plus rien).
+function craftsTo(r,target){
+  let xp=replay().xp, c=0;
+  while(xpToLevel(xp)<target && c<100000){ const v=craftXp(r,xpToLevel(xp)); if(v<1) break; xp+=v; c++; }
+  return c;
+}
+function step(){ return S.job===79?5:10; } // éleveur : paliers de 5
+function nextStep(k){ const s0=step(); let s=xpToLevel(replay().xp); for(let i=0;i<=k;i++){ if(s%s0) s-=s%s0; s+=s0; } return Math.min(s,200); }
+
+// ---------- sauvegarde ----------
+let saveT=0;
+function save(){ clearTimeout(saveT); saveT=setTimeout(()=>send({t:"save",state:S}),400); }
+function toast(t){ const o=el("div","toast",t); document.body.append(o); setTimeout(()=>o.remove(),1800); }
+
+// ---------- affichage ----------
+function draw(){
+  $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list");
+  const b=$("body"); b.textContent="";
+  if(!D){ b.append(el("div","spin",prog||"Chargement des métiers…")); return; }
+  if(S.mode==="xp") drawXp(b); else drawList(b);
+}
+let prog="";
+
+function drawXp(b){
+  if(!D.jobs.some(j=>j.id===S.job)) S.job=0;
+  const top=el("div","card panel"); b.append(top);
+  const g=el("div","grid"); top.append(g);
+  const lj=el("label",null,"Métier"), sj=el("select");
+  sj.append(new Option("Choisir un métier…",0));
+  [...D.jobs].sort((a,c)=>a.n.localeCompare(c.n,"fr")).forEach(j=>sj.append(new Option(j.n,j.id)));
+  sj.value=S.job; sj.onchange=()=>{ S.job=+sj.value; S.plan=[]; filterXp=""; save(); draw(); prefetchIcons(); };
+  lj.append(sj);
+  const ll=el("label",null,"Niveau"), il=el("input"); il.type="number"; il.min=1; il.max=200; il.value=xpToLevel(S.xp);
+  il.onchange=()=>{ S.xp=levelToXp(Math.max(1,Math.min(200,parseInt(il.value,10)||1))); save(); draw(); };
+  ll.append(il);
+  const lx=el("label",null,"Points d'XP"), ix=el("input"); ix.type="number"; ix.min=0; ix.value=S.xp;
+  ix.onchange=()=>{ S.xp=Math.max(0,Math.min(levelToXp(200),parseInt(ix.value,10)||0)); save(); draw(); };
+  lx.append(ix);
+  const lc=el("label",null,"Coefficient"), sc=el("select");
+  COEFS.forEach(c=>sc.append(new Option(c+" %",c))); sc.value=S.coef;
+  sc.onchange=()=>{ S.coef=+sc.value; save(); draw(); }; lc.append(sc);
+  lc.title="Bonus d'XP de métier (almanax, événements…)";
+  const le=el("label","chk"), ce=el("input"); ce.type="checkbox"; ce.checked=S.epic; ce.onchange=()=>{ S.epic=ce.checked; save(); draw(); };
+  le.append(ce,document.createTextNode("Serveur épique")); le.title="XP de craft ×3";
+  g.append(lj,ll,lx,lc,le);
+  if(!S.job){ b.append(el("div","empty","Choisis un métier pour voir ses recettes.")); return; }
+
+  const {xp,gained}=replay(), lv0=xpToLevel(S.xp), lv=xpToLevel(xp);
+  const l=el("div","lv"); l.append(el("span","a",String(lv0)));
+  if(xp!==S.xp){ l.append(el("span","g","→"),el("span","b",String(lv)),el("span","g","(+"+n(xp-S.xp)+" XP)")); }
+  else l.prepend(el("span","g","Niveau"));
+  top.append(l);
+  const lo=levelToXp(lv), hi=levelToXp(lv+1), pct=lv>=200?100:Math.min(100,Math.floor((xp-lo)/(hi-lo)*100));
+  const p=el("div","prog"), pi=el("i"); pi.style.width=pct+"%"; p.append(pi); top.append(p);
+  top.append(el("div","progt",lv>=200?"Niveau maximum":pct+" % du niveau "+(lv+1)+" ("+n(xp)+" / "+n(hi)+" XP)"));
+
+  if(S.plan.length){
+    const h=el("div","sh"); h.append(el("h2",null,"Crafts prévus")); b.append(h);
+    const box=el("div"); b.append(box);
+    S.plan.forEach((pl,k)=>{
+      const r=byResult.get(pl[0]); if(!r) return;
+      const row=el("div","card rec"); row.append(icon(r.res));
+      const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl)); row.append(nm);
+      const q=el("input","qty"); q.type="number"; q.min=1; q.value=pl[1]; q.title="Nombre de crafts";
+      q.onchange=()=>{ pl[1]=Math.max(1,Math.min(100000,parseInt(q.value,10)||1)); save(); draw(); };
+      row.append(q, el("span","xp","+"+n(gained[k])+" XP"));
+      const x=el("button","x","✕"); x.title="Retirer"; x.onclick=()=>{ S.plan.splice(k,1); save(); draw(); }; row.append(x);
+      box.append(row);
+    });
+    const bt=el("div","btns");
+    const v=el("button","wood","Valider l'XP"); v.title="Ces crafts sont faits : ton XP de départ devient "+n(xp);
+    v.onclick=()=>{ S.xp=Math.min(levelToXp(200),xp); S.plan=[]; save(); draw(); };
+    const c=el("button","wood","Tout effacer"); c.onclick=()=>{ S.plan=[]; save(); draw(); };
+    bt.append(v,c); b.append(bt);
+    drawNeeds(b, S.plan.map(pl=>[pl[0],pl[1]]), false);
+  }
+
+  const h=el("div","sh"); h.append(el("h2",null,"Recettes")); b.append(h);
+  const se=el("div","search"), si=el("input"); si.placeholder="Chercher une recette"; si.value=filterXp;
+  const list=el("div");
+  si.oninput=()=>{ filterXp=si.value; drawRecipes(list,lv); };
+  se.append(si); b.append(se,list);
+  drawRecipes(list,lv);
+}
+
+function drawRecipes(box,lv){
+  box.textContent="";
+  const f=plain(filterXp);
+  const all=D.recipes.filter(r=>r[2]===S.job && r[1]<=lv).map(rec)
+    .filter(r=>!f || plain(item(r.res).name).includes(f))
+    .sort((a,c)=>c.lvl-a.lvl || item(a.res).name.localeCompare(item(c.res).name,"fr"));
+  if(!all.length){ box.append(el("div","empty",f?"Aucune recette ne correspond.":"Aucune recette à ce niveau.")); return; }
+  all.slice(0,80).forEach(r=>{
+    const row=el("div","card rec"); row.append(icon(r.res));
+    const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl)); row.append(nm);
+    const ings=el("div","ings");
+    r.ings.forEach((id,k)=>{ const c=el("span","ing"); c.append(icon(id)); c.append(el("i",null,String(r.qts[k]))); c.title=r.qts[k]+" × "+item(id).name; ings.append(c); });
+    row.append(ings);
+    const v=craftXp(r,lv); row.append(el("span","xp"+(v?"":" zero"),v?n(v)+" XP":"0 XP"));
+    const act=el("div","act");
+    const a1=el("button","wood","+1"); a1.title="Ajouter 1 craft"; a1.onclick=()=>{ addCrafts(r,1); save(); draw(); };
+    act.append(a1);
+    if(v>0 && lv<200) [0,1].forEach(k=>{
+      const t=nextStep(k); if(t<=lv || (k===1 && t===nextStep(0))) return;
+      const bt=el("button","wood","→ "+t); bt.title="Crafts pour atteindre le niveau "+t;
+      bt.onclick=()=>{ const c=craftsTo(r,t); if(c>0){ addCrafts(r,c); save(); draw(); toast(c+" craft"+(c>1?"s":"")+" pour le niveau "+t); } };
+      act.append(bt);
+    });
+    row.append(act); box.append(row);
+  });
+  if(all.length>80) box.append(el("div","more",(all.length-80)+" autres recettes : précise ta recherche."));
+}
+
+/// Ingrédients à réunir pour une liste [objet, quantité], avec ce que tu as déjà (sauvegardé par objet).
+function drawNeeds(b,entries,withOwned){
+  const need=new Map();
+  entries.forEach(([id,q])=>{ const r=byResult.get(id); if(!r) return; r.ings.forEach((ing,k)=>need.set(ing,(need.get(ing)||0)+r.qts[k]*q)); });
+  if(!need.size) return;
+  const h=el("div","sh"); h.append(el("h2",null,"Ingrédients à réunir"),el("span","cnt",need.size+" ressource"+(need.size>1?"s":""))); b.append(h);
+  const box=el("div"); b.append(box);
+  [...need].sort((a,c)=>item(a[0]).name.localeCompare(item(c[0]).name,"fr")).forEach(([id,q])=>{
+    const own=withOwned?(S.owned[id]||0):0;
+    const row=el("div","card need"+(withOwned&&own>=q?" ok":""));
+    row.append(icon(id), el("span","nm",item(id).name), el("span","q","× "+n(q)));
+    if(withOwned){
+      const i=el("input"); i.type="number"; i.min=0; i.value=own||""; i.placeholder="0"; i.title="Combien tu en as déjà";
+      i.onchange=()=>{ const v=Math.max(0,parseInt(i.value,10)||0); if(v) S.owned[id]=v; else delete S.owned[id]; save(); draw(); };
+      row.append(i, el("span","left",own>=q?"complet":"manque "+n(q-own)));
+    }
+    box.append(row);
+  });
+}
+
+// ---------- liste de crafts ----------
+let sugg=[], suggSel=0, filterList="";
+function drawList(b){
+  const top=el("div","card panel"); b.append(top);
+  const d=el("div","drop"), si=el("input"); si.placeholder="Ajouter un objet à crafter (nom)"; si.style.width="100%"; si.value=filterList;
+  const box=el("div","card sugg hidden");
+  function search(){
+    filterList=si.value; const f=plain(si.value).trim(); box.textContent=""; suggSel=0;
+    if(f.length<2){ box.classList.add("hidden"); return; }
+    sugg=[...byResult.values()].filter(r=>plain(item(r.res).name).includes(f))
+      .sort((a,c)=>(plain(item(a.res).name).startsWith(f)?0:1)-(plain(item(c.res).name).startsWith(f)?0:1) || c.lvl-a.lvl).slice(0,30);
+    if(!sugg.length){ box.append(el("div","more","Aucun objet craftable ne correspond.")); box.classList.remove("hidden"); return; }
+    sugg.forEach((r,k)=>{
+      const row=el("div","rec"+(k===0?" sel":"")); row.append(icon(r.res));
+      const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl+" · "+jobName(r.job))); row.append(nm);
+      row.onmousedown=e=>{ e.preventDefault(); add(r); };
+      box.append(row);
+    });
+    box.classList.remove("hidden");
+  }
+  function add(r){
+    const e=S.list.find(x=>x[0]===r.res); if(e) e[1]++; else S.list.push([r.res,1]);
+    filterList=""; save(); draw(); toast(item(r.res).name+" ajouté");
+    const ni=document.querySelector(".drop input"); if(ni) ni.focus();
+  }
+  si.oninput=search;
+  si.onkeydown=e=>{
+    const rows=box.querySelectorAll(".rec");
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(!rows.length) return; rows[suggSel].classList.remove("sel"); suggSel=(suggSel+(e.key==="ArrowDown"?1:rows.length-1))%rows.length; rows[suggSel].classList.add("sel"); rows[suggSel].scrollIntoView({block:"nearest"}); }
+    else if(e.key==="Enter" && sugg[suggSel] && !box.classList.contains("hidden")) add(sugg[suggSel]);
+    else if(e.key==="Escape"){ si.value=""; search(); }
+  };
+  si.onblur=()=>setTimeout(()=>box.classList.add("hidden"),120);
+  d.append(si,box); top.append(d);
+  if(filterList) setTimeout(()=>{ si.focus(); search(); },0);
+
+  S.list=S.list.filter(x=>byResult.has(x[0]));
+  if(!S.list.length){ b.append(el("div","empty","Ta liste est vide : cherche un objet ci-dessus pour l'ajouter.")); return; }
+  const h=el("div","sh"); h.append(el("h2",null,"À crafter"),el("span","cnt",S.list.length+" objet"+(S.list.length>1?"s":""))); b.append(h);
+  S.list.forEach((x,k)=>{
+    const r=byResult.get(x[0]);
+    const row=el("div","card rec"); row.append(icon(r.res));
+    const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl+" · "+jobName(r.job))); row.append(nm);
+    const q=el("input","qty"); q.type="number"; q.min=1; q.value=x[1]; q.title="Quantité";
+    q.onchange=()=>{ x[1]=Math.max(1,Math.min(100000,parseInt(q.value,10)||1)); save(); draw(); };
+    const del=el("button","x","✕"); del.title="Retirer de la liste"; del.onclick=()=>{ S.list.splice(k,1); save(); draw(); };
+    row.append(q,del); b.append(row);
+  });
+  const bt=el("div","btns");
+  const c=el("button","wood","Vider la liste"); c.onclick=()=>{ if(!confirmClear(c)) return; S.list=[]; S.owned={}; save(); draw(); };
+  bt.append(c); b.append(bt);
+  drawNeeds(b,S.list,true);
+}
+// Vider : un 2e clic dans les 3 s confirme (pas de fenêtre de confirmation)
+function confirmClear(btn){ if(btn.dataset.armed) return true; btn.dataset.armed=1; btn.textContent="Clique encore pour vider"; setTimeout(()=>{ delete btn.dataset.armed; btn.textContent="Vider la liste"; },3000); return false; }
+function jobName(id){ const j=D.jobs.find(x=>x.id===id); return j?j.n:""; }
+
+/// Métier choisi : ses icônes gardées sur le PC (une fois par métier et par lancement) pour les revoir hors ligne.
+function prefetchIcons(){
+  if(!D || !S.job || sentIcons.has(S.job)) return; sentIcons.add(S.job);
+  const ids=new Set();
+  D.recipes.forEach(r=>{ if(r[2]===S.job){ ids.add(item(r[0]).icon); r[4].forEach(i=>ids.add(item(i).icon)); } });
+  send({t:"icons",ids:[...ids]});
+}
+
+$("mXp").onclick=()=>{ S.mode="xp"; save(); draw(); };
+$("mList").onclick=()=>{ S.mode="list"; save(); draw(); };
+
+window.chrome.webview.addEventListener("message",ev=>{
+  const m=ev.data;
+  switch(m.t){
+    case "init":{
+      const s=m.state||{};
+      if(s.mode==="xp"||s.mode==="list") S.mode=s.mode;
+      if(Number.isInteger(s.job)) S.job=s.job;
+      if(Number.isFinite(s.xp)) S.xp=Math.max(0,s.xp);
+      if(COEFS.includes(s.coef)) S.coef=s.coef;
+      S.epic=s.epic===true;
+      const pairs=a=>Array.isArray(a)?a.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&Number.isInteger(x[1])&&x[1]>0):[];
+      S.plan=pairs(s.plan); S.list=pairs(s.list);
+      if(s.owned && typeof s.owned==="object") S.owned=s.owned;
+      draw(); break;
+    }
+    case "progress": if(!D){ prog="Téléchargement des données des métiers ("+Math.min(99,Math.floor(m.n/m.total*100))+" %)… Une seule fois : ensuite tout marche sans internet."; draw(); } break;
+    case "data":
+      D=m.data; byResult=new Map(); D.recipes.forEach(r=>{ if(!byResult.has(r[0])) byResult.set(r[0],rec(r)); });
+      draw(); prefetchIcons(); break;
+    case "error": if(!D){ const b=$("body"); b.textContent=""; const e=el("div","empty",m.text); const r=el("button","wood","Réessayer"); r.onclick=()=>{ prog=""; draw(); send({t:"reload"}); }; e.append(el("br"),el("br"),r); b.append(e); } else toast(m.text); break;
+    case "activated": break;
+  }
+});
+// Bulles des « title » aux couleurs de l'app, immédiates.
+const tipBox=el("div","tipbox hidden"); document.body.append(tipBox);
+function placeTip(e){
+  const pad=12, w=tipBox.offsetWidth, h=tipBox.offsetHeight;
+  let x=e.clientX+pad, y=e.clientY+pad;
+  if(x+w>innerWidth-6) x=Math.max(6,e.clientX-w-pad);
+  if(y+h>innerHeight-6) y=Math.max(6,e.clientY-h-pad);
+  tipBox.style.left=x+"px"; tipBox.style.top=y+"px";
+}
+(()=>{
+  let cur=null;
+  document.addEventListener("mouseover",e=>{
+    const t=e.target.closest && e.target.closest("[title],[data-tip]"); if(t===cur) return;
+    if(cur) tipBox.classList.add("hidden");
+    cur=t; if(!t) return;
+    if(t.hasAttribute("title")){ t.dataset.tip=t.getAttribute("title"); t.removeAttribute("title"); }
+    if(!t.dataset.tip) return;
+    tipBox.textContent=""; tipBox.append(el("div","td",t.dataset.tip)); tipBox.classList.remove("hidden"); placeTip(e);
+  });
+  document.addEventListener("mousemove",e=>{ if(cur && cur.dataset.tip) placeTip(e); });
+  document.addEventListener("mousedown",()=>{ if(cur && cur.dataset.tip) tipBox.classList.add("hidden"); });
+})();
+draw();
+send({t:"ready"});
+</script>
+</body>
+</html>

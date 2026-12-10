@@ -1,4 +1,4 @@
-﻿namespace DofusTurnFocus.Hub;
+namespace DofusTurnFocus.Hub;
 
 /// Carte d'un compte : numéro, tête de classe, pseudo, classe · PC, étoile de chef, flèches d'ordre.
 public sealed class AccountCard : Control

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Metamob</title>
+<style>
+:root,html.t-calm{
+  --bg:#EFE9E1; --card:#F8F4EE; --hover:#E9E2D8; --bdark:#D6CCBF; --border:#E0D8CC; --blight:#C9BDAF;
+  --gold:#687F6E; --golddark:#8C9C90; --lime:#7E857F; --text:#2F3A33; --sub:#7E847F; --green:#5E9563; --red:#C0604C;
+  --input:#FBF9F5; --head:#F4EFE8; --onacc:#fff; --shadow:rgba(165,148,126,.30); --accsh:rgba(86,105,91,.35);
+  --quest:#A0527F; --object:#9C6B2E; --monster:#B04848; --dungeon:#3E8A5A; --link:#4D6B9A; --glossary:#6E5A9E; --info:#3F74A0;
+  --pos:#56695B; --posbg:#E3EBE3; --posbd:#A7B8A7; --posbgh:#D9E1D9; --cpos:#56695B; --cposh:#3F5245; --zp:#3F74A0; --zph:#2C5C85;
+  --donebd:#B9CDB9; --donebg:#EEF3EC; --donebgh:#E3EBE3; --h2:#9C7B5B; --tagbg:#EDE6DC; --tagfg:#6E5E45; --hot:#B5523F; --hotbd:#E2B5AA;
+  --muted:#9A958E; --line:#E2DBD1; --warn:#9C7B5B; --sel:#E3EBE3; --toast:#E7EEE7; --toastfg:#56695B; --modal:rgba(60,55,48,.35);
+  --tip:#FBF9F5; --prog:linear-gradient(90deg,#A7B8A7,#687F6E);
+  --sh:6px 6px 16px rgba(165,148,126,.28),-6px -6px 14px rgba(255,255,255,.85); --shs:3px 3px 8px rgba(165,148,126,.30),-3px -3px 7px rgba(255,255,255,.9);
+  --shin:inset 3px 3px 7px rgba(165,148,126,.28),inset -3px -3px 7px rgba(255,255,255,.9); --accglow:4px 4px 12px rgba(86,105,91,.35);
+  --e0:#7d7668; --e1:#9a6a34; --e2:#c4532f; --e3:#3a7fc0; --e4:#4f9a3e; --heal:#4f9a3e; --ap:#a87a1e; --push:#7d7668;
+}
+html.t-gold{
+  --bg:#19171B; --card:#252628; --hover:#2E2F33; --bdark:#0F0E10; --border:#3A3B40; --blight:#55565C;
+  --gold:#D29F22; --golddark:#9C7A26; --lime:#B8923A; --text:#EEE6D3; --sub:#958E83; --green:#8FBF6A; --red:#D9566E;
+  --input:#1D1D20; --head:#1D1C20; --onacc:#19171B; --shadow:rgba(0,0,0,.45); --accsh:rgba(210,159,34,.28);
+  --quest:#f0a8dd; --object:#f7cd9c; --monster:#e38485; --dungeon:#7ede9d; --link:#cfdcfa; --glossary:#c7bce6; --info:#87cefa;
+  --pos:#E2B445; --posbg:rgba(210,159,34,.12); --posbd:rgba(210,159,34,.4); --posbgh:rgba(210,159,34,.2); --cpos:#F3D58A; --cposh:#FFE7A8; --zp:#9fd8ff; --zph:#c8e9ff;
+  --donebd:#3f5a2c; --donebg:#1f261b; --donebgh:#263020; --h2:#E2B445; --tagbg:rgba(93,0,24,.45); --tagfg:#EEE6D3; --hot:#de7389; --hotbd:#5d0018;
+  --muted:#6f6a63; --line:#2e2f34; --warn:#c9a46a; --sel:rgba(210,159,34,.12); --toast:rgba(29,28,32,.96); --toastfg:#E2B445; --modal:rgba(0,0,0,.6);
+  --tip:#252628; --prog:linear-gradient(90deg,#5d0018,#d29f22);
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(255,255,255,.035); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(255,255,255,.03);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.6),inset -2px -2px 6px rgba(255,255,255,.04); --accglow:0 4px 14px rgba(210,159,34,.28);
+  --e0:#c9c0ad; --e1:#c9915a; --e2:#e8664a; --e3:#5aa9e8; --e4:#7fcf6a; --heal:#9ee08a; --ap:#e0b45a; --push:#c9c0ad;
+}
+html.t-galaxy{
+  --bg:#0A1026; --card:#142B52; --hover:#1B3766; --bdark:#070B1C; --border:#254A7A; --blight:#5D7EA8;
+  --gold:#D4B06A; --golddark:#A88A4E; --lime:#7F9BC2; --text:#F8F6EE; --sub:#9FB0C8; --green:#8FCB9B; --red:#E07A7A;
+  --input:#101C3C; --head:#0D1530; --onacc:#0A1026; --shadow:rgba(0,0,0,.5); --accsh:rgba(212,176,106,.3);
+  --quest:#E9B8E0; --object:#F0D79A; --monster:#F0A0A0; --dungeon:#8FDDB0; --link:#C7D2E0; --glossary:#B9C3F0; --info:#9CC3F0;
+  --pos:#F0D79A; --posbg:rgba(212,176,106,.12); --posbd:rgba(212,176,106,.4); --posbgh:rgba(212,176,106,.2); --cpos:#F0D79A; --cposh:#FFF0C4; --zp:#9CC3F0; --zph:#C8DEFA;
+  --donebd:#2E5A4A; --donebg:#10283A; --donebgh:#153246; --h2:#F0D79A; --tagbg:rgba(37,74,122,.6); --tagfg:#F8F6EE; --hot:#E9A0A0; --hotbd:#6A2A3A;
+  --muted:#6B7C98; --line:#1E3560; --warn:#F0D79A; --sel:rgba(212,176,106,.12); --toast:rgba(20,43,82,.97); --toastfg:#F0D79A; --modal:rgba(0,0,0,.6);
+  --tip:#142B52; --prog:linear-gradient(90deg,#254A7A,#D4B06A);
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(93,126,168,.08); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(93,126,168,.07);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.55),inset -2px -2px 6px rgba(93,126,168,.08); --accglow:0 4px 14px rgba(212,176,106,.3);
+  --e0:#C7D2E0; --e1:#D9A46A; --e2:#F07A5A; --e3:#7FB8F0; --e4:#8FDB7A; --heal:#9EE08A; --ap:#F0D79A; --push:#C7D2E0;
+}
+:root{ --display:"Segoe UI Semibold","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",sans-serif;overflow:hidden;user-select:none}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--bdark)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;border:2px solid var(--bdark)}::-webkit-scrollbar-thumb:hover{background:var(--blight)}
+button{font:inherit;color:inherit}
+button:focus,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+.hidden{display:none!important}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:12px 14px 18px;scrollbar-gutter:stable} /* place de la barre réservée : rien ne bouge quand elle apparaît */
+input,select,textarea{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font:13px "Segoe UI",sans-serif;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:14px 16px 22px;scrollbar-gutter:stable}
+.wrap{max-width:900px;margin:0 auto}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);margin-bottom:12px;padding:14px 16px}
+.hero h1{font-family:var(--display);font-size:20px;margin:0;color:var(--gold);font-weight:600}
+.sub{color:var(--sub);margin:3px 0 0;font-size:13px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pct{font-family:var(--display);font-size:26px;color:var(--gold);white-space:nowrap}
+.bar{height:10px;border-radius:999px;background:var(--bdark);box-shadow:var(--shin);margin:12px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--prog);border-radius:999px;transition:width .25s}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats div{background:var(--input);border-radius:12px;padding:8px 10px;box-shadow:var(--shin);text-align:center}
+.stats b{display:block;font-family:var(--display);font-size:18px;color:var(--gold)}
+.stats span{color:var(--sub);font-size:12px}
+.note{color:var(--sub);font-size:12.5px;margin:10px 2px 0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters input[type=search]{flex:1;min-width:180px}
+.seg{display:flex;gap:4px}
+.seg button,.chip{background:var(--card);border:none;color:var(--text);border-radius:999px;padding:5px 12px;cursor:pointer;box-shadow:var(--shs);font-size:13px}
+.seg button.on{background:var(--gold);color:var(--onacc)}
+.chip:hover,.seg button:hover{background:var(--hover)}
+.sec{padding:0;overflow:hidden}
+.sec-h{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:12px 16px;cursor:pointer;text-align:left;color:var(--text)}
+.sec-h:hover{background:var(--hover)}
+.sec-n{font-family:var(--display);font-size:15px;color:var(--h2)}
+.sec-k{font-size:12px;color:var(--tagfg);background:var(--tagbg);border-radius:999px;padding:1px 8px}
+.sec-c{margin-left:auto;color:var(--sub);font-size:13px;white-space:nowrap}
+.sec-c.full{color:var(--green)}
+.sec-b{display:none;padding:0 10px 10px}
+.sec.open .sec-b{display:block}
+.mon{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;cursor:pointer}
+.mon:hover{background:var(--hover)}
+.mon img{width:36px;height:36px;object-fit:contain;flex:none}
+.mon .info{flex:1;min-width:0}
+.mon .nm{font-family:var(--display);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon .meta{color:var(--sub);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon.done .nm{color:var(--sub);text-decoration:line-through}
+.mon input{width:18px;height:18px;accent-color:var(--gold);flex:none;margin:0}
+.hidden{display:none!important}
+.empty{color:var(--sub);text-align:center;padding:30px 16px}
+.empty .chip{margin-top:12px}
+.tabsw{padding:8px 10px;display:flex;justify-content:center}
+.stn{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.stn td,.stn th{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line)}
+.stn th{color:var(--sub);font-weight:normal;font-size:12px}
+.stn input{width:72px}
+.stn .mini{padding:0 8px;border-radius:999px;border:none;background:var(--card);box-shadow:var(--shs);cursor:pointer;color:var(--text)}
+.mon .meta2{color:var(--tagfg);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxt{padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.nxt:last-child{border-bottom:none}
+.nxt .meta{color:var(--sub);font-size:12.5px}
+.h2{font-family:var(--display);font-size:15px;color:var(--h2);margin:0 0 6px}
+.hint{color:var(--sub);font-size:12.5px;margin:6px 2px 0}
+.inline{display:flex;gap:8px;align-items:center;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div class="view"><div class="wrap">
+  <section class="card tabsw">
+    <div class="seg" id="tabs"><button data-v="m" class="on">Quête Metamob</button><button data-v="b">Tour du Monde et captures</button></div>
+  </section>
+
+  <div id="vm">
+    <section class="card hero">
+      <div class="hero-top">
+        <div><h1>Quête Metamob</h1><p class="sub">Archimonstres et boss de capture, étape par étape (Ocre)</p></div>
+        <div class="pct" id="pct">0 %</div>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="stats">
+        <div><b id="s-done">0</b><span>monstres faits</span></div>
+        <div><b id="s-left">0</b><span>restants</span></div>
+        <div><b id="s-steps">0</b><span>étapes terminées</span></div>
+        <div><b id="s-total">0</b><span>monstres au total</span></div>
+      </div>
+      <p class="note" id="note"></p>
+    </section>
+    <section class="card filters">
+      <input id="q" type="search" placeholder="Rechercher un monstre ou une zone">
+      <select id="step"><option value="">Toutes les étapes</option></select>
+      <div class="seg" id="seg">
+        <button data-f="all" class="on">Tout</button><button data-f="todo">À faire</button><button data-f="done">Fait</button>
+      </div>
+    </section>
+    <div id="list"></div>
+    <div id="msg" class="empty hidden"></div>
+  </div>
+
+  <div id="vb" class="hidden">
+    <section class="card hero">
+      <div class="hero-top">
+        <div><h1>Tour du Monde et captures</h1><p class="sub">Donjons TDM Metag et Emma, captures Ocre et Émeraude, pierres d’âme</p></div>
+        <div class="pct" id="bpct">0 %</div>
+      </div>
+      <div class="bar"><i id="bbar"></i></div>
+      <div class="stats">
+        <div><b id="b-obj">0 / 113</b><span>objectifs</span></div>
+        <div><b id="b-caps">0</b><span>captures à faire</span></div>
+        <div><b id="b-souls">0 / 57</b><span>âmes obtenues</span></div>
+        <div><b id="b-dun">0 / 56</b><span>donjons TDM</span></div>
+      </div>
+      <p class="note" id="bnote"></p>
+    </section>
+    <section class="card">
+      <h2 class="h2">Pierres d’âme</h2>
+      <table class="stn" id="stones"></table>
+    </section>
+    <section class="card">
+      <h2 class="h2">Prochaines captures</h2>
+      <div id="next"></div>
+    </section>
+    <section class="card filters">
+      <input id="bq" type="search" placeholder="Rechercher un donjon ou une zone">
+      <div class="seg" id="bseg">
+        <button data-f="all" class="on">Tout</button><button data-f="todo">À faire</button><button data-f="done">Fait</button>
+      </div>
+      <label class="inline"><input type="checkbox" id="bnocap" checked> donjons sans capture</label>
+    </section>
+    <div id="blist"></div>
+    <div id="bmsg" class="empty hidden"></div>
+  </div>
+</div></div>
+<script>
+"use strict";
+const send=m=>window.chrome.webview.postMessage(m);
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; };
+const plain=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/['’]/g,"").toLowerCase();
+window.setTheme=name=>{ document.documentElement.className="t-"+name; };
+
+// ----- Quête Metamob -----
+let D=null, done=new Set(), profile="", filter="all";
+let secs=[], mons=[];
+
+function build(){
+  const list=$("list"); list.textContent=""; secs=[]; mons=[];
+  const sel=$("step"); sel.length=1;
+  for (const s of D.steps){
+    const sec=el("section","card sec");
+    const head=el("button","sec-h");
+    const cnt=el("span","sec-c","");
+    head.append(el("span","sec-n","Étape "+s.n));
+    if (s.k) head.append(el("span","sec-k",s.k));
+    head.append(cnt);
+    head.onclick=()=>sec.classList.toggle("open");
+    const body=el("div","sec-b");
+    const rec={sec, cnt, rows:[], n:s.n};
+    for (const m of s.m){
+      const cb=el("input"); cb.type="checkbox";
+      const row=el("label","mon");
+      const img=el("img"); img.loading="lazy"; img.alt=""; img.src="https://www.metamob.fr/img/monsters/"+m.id+".png";
+      const info=el("div","info");
+      const lv="Niv. "+m.a+(m.b!==m.a?"-"+m.b:"");
+      const more=m.m?" · +"+m.m+" lieu"+(m.m>1?"x":""):"";
+      info.append(el("div","nm",m.n), el("div","meta",lv+(m.z?" · "+m.z:"")+more));
+      row.append(cb,img,info);
+      cb.onchange=()=>{ if(cb.checked) done.add(m.id); else done.delete(m.id); save(); refresh(); };
+      body.append(row);
+      const it={m, row, cb, text:plain(m.n+" "+m.z), sec:rec};
+      rec.rows.push(it); mons.push(it);
+    }
+    sec.append(head, body);
+    list.append(sec);
+    secs.push(rec);
+    sel.append(new Option("Étape "+s.n, String(s.n)));
+  }
+}
+
+function save(){ send({t:"save", done:[...done]}); }
+
+function refresh(){
+  if(!D) return;
+  const q=plain($("q").value.trim()), st=$("step").value;
+  let total=mons.length, dn=0;
+  for (const it of mons){ if(done.has(it.m.id)) dn++; }
+  for (const it of mons){
+    const isDone=done.has(it.m.id);
+    it.cb.checked=isDone; it.row.classList.toggle("done",isDone);
+  }
+  let stepsDone=0;
+  for (const r of secs){
+    let shown=0, rd=0;
+    for (const it of r.rows){
+      const isDone=done.has(it.m.id);
+      if (isDone) rd++;
+      const okF = filter==="all" || (filter==="done")===isDone;
+      const okQ = !q || it.text.includes(q);
+      const okS = !st || st===String(r.n);
+      const ok = okF && okQ && okS;
+      it.row.classList.toggle("hidden", !ok);
+      if (ok) shown++;
+    }
+    if (r.rows.length && rd===r.rows.length) stepsDone++;
+    r.cnt.textContent = rd+" / "+r.rows.length;
+    r.cnt.classList.toggle("full", rd===r.rows.length && r.rows.length>0);
+    const hide = shown===0 && (q || st || filter!=="all");
+    r.sec.classList.toggle("hidden", hide);
+    if ((q || st) && shown>0) r.sec.classList.add("open");
+  }
+  const pct= total ? Math.round(dn*1000/total)/10 : 0;
+  $("pct").textContent=Math.round(pct)+" %";
+  $("bar").style.width=pct+"%";
+  $("s-done").textContent=dn;
+  $("s-left").textContent=total-dn;
+  $("s-steps").textContent=stepsDone+" / "+secs.length;
+  $("s-total").textContent=total;
+  $("note").textContent=profile ? "Progression enregistrée pour le profil « "+profile+" » sur ce PC." : "";
+}
+
+function showMsg(text){
+  const m=$("msg"); m.textContent=""; m.append(text); const b=el("button","chip","Réessayer"); b.onclick=()=>send({t:"reload"}); m.append(el("br"), b); m.classList.remove("hidden");
+}
+
+$("q").addEventListener("input",refresh);
+$("step").addEventListener("change",refresh);
+$("seg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  filter=b.dataset.f;
+  for (const x of $("seg").children) x.classList.toggle("on", x===b);
+  refresh();
+});
+
+// ----- Tour du Monde et captures -----
+let BW=null, bwDone=new Set(), bwStones={}, bwProfile="", bwFilter="all";
+let bwRows=[], bwSecs=[];
+const tierOf=()=>Object.fromEntries(BW.tiers.map(t=>[t.id,t]));
+const stoneOf=(it,T)=> it.quest ? 0 : T[it.tier].stone;
+const stoneName=v=>{ const s=BW.stones.find(x=>x.v===v); return s? s.name+" "+v : ""; };
+
+function bwBuild(){
+  const list=$("blist"); list.textContent=""; bwRows=[]; bwSecs=[];
+  const T=tierOf();
+  for (const t of BW.tiers){
+    const items=BW.items.filter(i=>i.tier===t.id);
+    const sec=el("section","card sec");
+    const cnt=el("span","sec-c","");
+    const head=el("button","sec-h");
+    head.append(el("span","sec-n",t.name), cnt);
+    head.onclick=()=>sec.classList.toggle("open");
+    const body=el("div","sec-b");
+    const rec={sec, cnt, rows:[]};
+    for (const it of items){
+      const cb=el("input"); cb.type="checkbox";
+      const row=el("label","mon"+(it.cap?"":" nocap"));
+      const info=el("div","info");
+      const tags=[];
+      if (it.tdm) tags.push("TDM "+(it.tdm==="metag"?"Metag":"Emma"));
+      if (it.cap) tags.push("Capture "+(it.dofus==="ocre"?"Ocre":"Émeraude")+(it.souls>1?" · "+it.souls+" âmes":""));
+      if (it.quest) tags.push("Pierre de la quête");
+      else if (it.cap) tags.push("Pierre "+stoneName(stoneOf(it,T)));
+      if (!it.cap) tags.push("sans capture");
+      info.append(el("div","nm",it.name), el("div","meta",(it.lvl?"Niv. "+it.lvl:"")+(it.zone?" · "+it.zone:"")), el("div","meta2",tags.join(" · ")));
+      row.append(cb,info);
+      cb.onchange=()=>{ if(cb.checked) bwDone.add(it.id); else bwDone.delete(it.id); bwSave(); bwRefresh(); };
+      body.append(row);
+      const r={it, row, cb, text:plain(it.name+" "+it.zone+" "+t.name), sec:rec};
+      rec.rows.push(r); bwRows.push(r);
+    }
+    sec.append(head, body);
+    list.append(sec);
+    bwSecs.push(rec);
+  }
+}
+
+function bwSave(){ send({t:"savebw", state:{done:[...bwDone], stones:bwStones}}); }
+
+function bwRefresh(){
+  if(!BW) return;
+  const T=tierOf(), q=plain($("bq").value.trim()), showNo=$("bnocap").checked;
+  const isDone=it=>bwDone.has(it.id);
+  const tdm=BW.items.filter(i=>i.tdm), caps=BW.items.filter(i=>i.cap);
+  const dunDone=tdm.filter(isDone).length;
+  const souls=caps.reduce((a,i)=>a+i.souls,0);
+  const soulsDone=caps.filter(isDone).reduce((a,i)=>a+i.souls,0);
+  const total=tdm.length+souls, dn=dunDone+soulsDone;
+  const pct=total?Math.round(dn*1000/total)/10:0;
+  $("bpct").textContent=Math.round(pct)+" %";
+  $("bbar").style.width=pct+"%";
+  $("b-obj").textContent=dn+" / "+total;
+  $("b-caps").textContent=caps.filter(i=>!isDone(i)).length;
+  $("b-souls").textContent=soulsDone+" / "+souls;
+  $("b-dun").textContent=dunDone+" / "+tdm.length;
+  $("bnote").textContent=bwProfile ? "Progression enregistrée pour le profil « "+bwProfile+" » sur ce PC." : "";
+
+  for (const r of bwRows){
+    r.cb.checked=isDone(r.it); r.row.classList.toggle("done", isDone(r.it));
+  }
+  for (const r of bwRows){
+    const okF = bwFilter==="all" || (bwFilter==="done")===isDone(r.it);
+    const okQ = !q || r.text.includes(q);
+    const okN = showNo || r.it.cap;
+    r.row.classList.toggle("hidden", !(okF && okQ && okN));
+  }
+  for (const r of bwSecs){
+    const shown=r.rows.filter(x=>!x.row.classList.contains("hidden")).length;
+    const rd=r.rows.filter(x=>isDone(x.it)).length;
+    r.cnt.textContent=rd+" / "+r.rows.length;
+    r.sec.classList.toggle("hidden", shown===0 && (q || bwFilter!=="all" || !showNo));
+    if ((q || !showNo) && shown>0) r.sec.classList.add("open");
+  }
+
+  // pierres d'âme : nécessaires (captures à stone, hors quête) et possédées
+  const rows=[];
+  rows.push("<tr><th>Puissance</th><th>Nécessaires</th><th>Possédées</th><th>Manquantes</th></tr>");
+  let needT=0, ownT=0, missT=0;
+  for (const s of BW.stones){
+    const need=caps.filter(i=>!i.quest && stoneOf(i,T)===s.v).length;
+    const own=bwStones[s.v]||0;
+    const miss=Math.max(0,need-own);
+    needT+=need; ownT+=Math.min(own,need); missT+=miss;
+    rows.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td><button class="mini" data-d="-1" data-v="${s.v}">−</button> <b>${own}</b> <button class="mini" data-d="1" data-v="${s.v}">+</button></td><td>${miss}</td></tr>`);
+  }
+  rows.push(`<tr><td><b>Total</b></td><td>${needT}</td><td>${ownT}</td><td>${missT}</td></tr>`);
+  $("stones").innerHTML=rows.join("");
+
+  // prochaines captures : les premières non faites, dans l'ordre de la liste
+  const nxt=$("next"); nxt.textContent="";
+  const todo=caps.filter(i=>!isDone(i)).slice(0,6);
+  if (!todo.length) nxt.append(el("div","hint","Toutes les captures sont faites."));
+  for (const i of todo){
+    const line=el("div","nxt");
+    line.append(el("span","nm",i.name), el("span","meta",(i.quest?"Pierre de la quête":stoneName(stoneOf(i,T)))+(i.souls>1?" · "+i.souls+" âmes":"")));
+    nxt.append(line);
+  }
+}
+
+$("stones").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-v]"); if(!b) return;
+  const v=+b.dataset.v; const cur=bwStones[v]||0;
+  bwStones[v]=Math.max(0, cur + (+b.dataset.d));
+  bwSave(); bwRefresh();
+});
+$("bq").addEventListener("input",bwRefresh);
+$("bnocap").addEventListener("change",bwRefresh);
+$("bseg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  bwFilter=b.dataset.f;
+  for (const x of $("bseg").children) x.classList.toggle("on", x===b);
+  bwRefresh();
+});
+
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  for (const x of $("tabs").children) x.classList.toggle("on", x===b);
+  $("vm").classList.toggle("hidden", b.dataset.v!=="m");
+  $("vb").classList.toggle("hidden", b.dataset.v!=="b");
+});
+
+function applyBw(st, prof){
+  bwProfile=prof||""; bwStones=(st&&st.stones)||{}; bwDone=new Set((st&&st.done)||[]);
+  bwRefresh();
+}
+
+window.chrome.webview.addEventListener("message", ev=>{
+  const m=ev.data;
+  switch(m.t){
+    case "init": profile=m.profile||""; done=new Set(m.done||[]); applyBw(m.bw, profile); refresh(); break;
+    case "data": D=m.data; $("msg").classList.add("hidden"); build(); refresh(); break;
+    case "bw": BW=m.data; bwBuild(); bwRefresh(); break;
+    case "done": profile=m.profile||""; done=new Set(m.done||[]); applyBw(m.bw, profile); refresh(); break;
+    case "error": if(!D) showMsg(m.text); break;
+    case "reload": send({t:"reload"}); break;
+    case "activated": break;
+  }
+});
+send({t:"ready"});
+</script>
+</body>
+</html>

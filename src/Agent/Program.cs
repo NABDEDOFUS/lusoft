@@ -183,10 +183,11 @@ class AgentContext : ApplicationContext
 
     void AskHubIp()
     {
-        string value = Microsoft.VisualBasic.Interaction.InputBox(
-            "Adresse IP du PC qui fait tourner le hub (ex : son IP Tailscale 100.x.x.x).\nLaisse vide pour la recherche automatique sur le réseau local.",
-            "LuSoft - IP du hub", _cfg.HubIp);
-        value = value.Trim();
+        string? asked = CodeDialog.Ask("LuSoft - IP du hub",
+            "Adresse IP du PC qui fait tourner le hub (ex : son IP Tailscale 100.x.x.x). Laisse vide pour la recherche automatique sur le réseau local.",
+            _cfg.HubIp);
+        if (asked == null) return; // Annuler : on garde l'adresse actuelle
+        string value = asked;
         if (value.Length > 0 && !IPAddress.TryParse(value, out _))
         {
             MessageBox.Show("Adresse IP invalide.", "LuSoft");
@@ -251,10 +252,10 @@ class AgentContext : ApplicationContext
 
     void AskPairCode()
     {
-        string value = Microsoft.VisualBasic.Interaction.InputBox(
-            "Sur le PC du hub : onglet PC distants → bouton « Appairer » sur la carte de ce PC.\nTape ici le code à 6 chiffres affiché.",
-            "LuSoft - Appairer avec le hub", "");
-        if (value.Trim().Length == 0) return;
+        string? value = CodeDialog.Ask("LuSoft - Appairer avec le hub",
+            "Sur le PC du hub : onglet PC distants → bouton « Appairer » sur la carte de ce PC. Tape ici le code à 6 chiffres affiché.",
+            ok: "Appairer", code: true);
+        if (string.IsNullOrWhiteSpace(value)) return;
         if (Secure.CleanCode(value) is not { } code) { MessageBox.Show("Le code doit faire 6 chiffres.", "LuSoft"); return; }
         StartPairing(code);
     }

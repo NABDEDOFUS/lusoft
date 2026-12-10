@@ -93,6 +93,14 @@ public static class Theme
     /// Contour fin des fenêtres (barre flottante, hub) : accent translucide, plus discret sur le thème clair.
     public static Color Outline => Color.FromArgb(Light ? 60 : 80, P.Gold);
 
+    /// Repère de redimensionnement : le contour s'épaissit sur l'arrondi du coin bas droit (rect et radius = ceux du contour).
+    public static void PaintCornerGrip(Graphics g, RectangleF rect, float radius)
+    {
+        float cx = rect.Right - radius, cy = rect.Bottom - radius, r = radius - 1.5f; // même centre que le contour, juste à l'intérieur
+        using var pen = new Pen(P.Gold, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        g.DrawArc(pen, cx - r, cy - r, r * 2, r * 2, 6, 78);
+    }
+
     /// Contour et détails des pictogrammes : teinte foncée de leur couleur.
     public static Color PictoOutline(Color c) => ControlPaint.Dark(c, Light ? 0.25f : 0.55f);
     public static Color PictoDetail(Color c) => Light ? Card : ControlPaint.Dark(c, 0.75f);
@@ -534,7 +542,7 @@ public class FoldHeader : Control
     }
 }
 
-public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore, Pencil, Route }
+public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore, Pencil, Route, Hammer, Target }
 
 /// Pictogrammes dessinés à la main.
 public static class Pictos
@@ -621,6 +629,8 @@ public static class Pictos
                 using (var flag = new GraphicsPath()) { flag.AddPolygon(new[] { P(16, 3), P(21.5f, 5.5f), P(16, 8) }); g.FillPath(fill, flag); g.DrawPath(pen, flag); }
             }
                 break;
+            case Picto.Hammer: L(10.5f, 8.5f, 14.5f, 4.5f, 19.5f, 9.5f, 15.5f, 13.5f, 10.5f, 8.5f); L(13, 11, 4.5f, 19.5f); break; // marteau (outils)
+            case Picto.Target: g.DrawEllipse(pen, R(4, 4, 16, 16)); g.DrawEllipse(pen, R(8.5f, 8.5f, 7, 7)); Dot(12, 12, 2.4f); break; // cible (Metamob)
             case Picto.Pencil: L(15, 5, 19, 9, 9, 19, 5, 19, 5, 15, 15, 5); L(12.5f, 7.5f, 16.5f, 11.5f); break;
             case Picto.Menu: L(5, 7, 19, 7); L(5, 12, 19, 12); L(5, 17, 19, 17); break;
             case Picto.Minimize: L(6.5f, 12, 17.5f, 12); break;
@@ -804,6 +814,25 @@ public static class Pictos
                 p.AddEllipse(cx - w * 0.12f, cy - h * 0.12f, w * 0.24f, h * 0.24f);
                 p.FillMode = FillMode.Alternate;
                 Shape(p);
+                break;
+            }
+            case Picto.Hammer:
+            {
+                // marteau (outils) : tête carrée inclinée + manche
+                using var p = new GraphicsPath();
+                PointF Q(float a, float c) => new(x + w * a, y + h * c);
+                p.AddPolygon(new[] { Q(0.40f, 0.36f), Q(0.60f, 0.16f), Q(0.86f, 0.42f), Q(0.66f, 0.62f) });
+                p.AddPolygon(new[] { Q(0.50f, 0.54f), Q(0.58f, 0.62f), Q(0.22f, 0.94f), Q(0.14f, 0.86f) });
+                p.FillMode = FillMode.Winding;
+                Shape(p);
+                break;
+            }
+            case Picto.Target:
+            {
+                // cible (Metamob) : anneau et point central
+                using var ring = new Pen(color, Math.Max(1.5f, w * 0.12f));
+                g.DrawEllipse(ring, x + w * 0.08f, y + h * 0.08f, w * 0.84f, h * 0.84f);
+                g.FillEllipse(fill, x + w * 0.38f, y + h * 0.38f, w * 0.24f, h * 0.24f);
                 break;
             }
             case Picto.Skull:
@@ -1118,41 +1147,6 @@ public class NavBar : Control
         skipLines:
 
         Theme.PaintPlank(g, new Rectangle(0, Height - plankH, Width, plankH));
-    }
-}
-
-/// Poignée de redimensionnement (coin bas droit) : trois points en diagonale ; tirer redimensionne la fenêtre.
-public class ResizeGrip : Control
-{
-    bool _hover;
-
-    public ResizeGrip()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
-        BackColor = Color.Transparent;
-        Size = new Size(16, 16);
-        Cursor = Cursors.SizeNWSE;
-        TabStop = false;
-    }
-
-    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
-
-    public event Action? DragStart, DragMove, DragEnd;
-    bool _drag;
-
-    protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left) { _drag = true; DragStart?.Invoke(); } }
-    protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (_drag) DragMove?.Invoke(); }
-    protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (_drag) { _drag = false; DragEnd?.Invoke(); } }
-    protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); if (_drag && !Capture) { _drag = false; DragEnd?.Invoke(); } }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        using var b = new SolidBrush(_hover ? Theme.Gold : Color.FromArgb(150, Theme.SubText));
-        foreach (var (x, y) in new[] { (11f, 3f), (7f, 7f), (11f, 7f), (3f, 11f), (7f, 11f), (11f, 11f) })
-            g.FillEllipse(b, x - 1.5f, y - 1.5f, 3, 3);
     }
 }
 

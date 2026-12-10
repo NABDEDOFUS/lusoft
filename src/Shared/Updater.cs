@@ -205,9 +205,9 @@ public static class Updater
 /// Fenêtre à transparence par pixel : coins lissés, même sous Windows 10.
 public sealed class UpdateForm : Form
 {
-    sealed record Look(Color Card, Color Text, Color Sub, Color Accent, Color OnAccent, Color Track, Color Shadow, int ShadowA, bool Light);
+    internal sealed record Look(Color Card, Color Text, Color Sub, Color Accent, Color OnAccent, Color Track, Color Shadow, int ShadowA, bool Light);
 
-    static readonly Dictionary<string, Look> Looks = new()
+    internal static readonly Dictionary<string, Look> Looks = new()
     {
         ["calm"] = new(Color.FromArgb(0xF8, 0xF4, 0xEE), Color.FromArgb(0x2F, 0x3A, 0x33), Color.FromArgb(0x7E, 0x84, 0x7F),
                        Color.FromArgb(0x68, 0x7F, 0x6E), Color.White, Color.FromArgb(0xE9, 0xE2, 0xD8), Color.FromArgb(120, 100, 80), 46, true),
@@ -218,7 +218,7 @@ public sealed class UpdateForm : Form
     };
 
     /// Thème enregistré par le hub (hub.json), sinon Calm.
-    static Look CurrentLook()
+    internal static Look CurrentLook()
     {
         try
         {

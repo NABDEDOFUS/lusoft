@@ -164,8 +164,15 @@ public sealed class HubCore : IDisposable
         StopPairing();
         var reply = new Msg { T = "pair2", Pc = Environment.MachineName, Text = hubPub, Token = _cfg.Token };
         reply.Char = Secure.Proof(code, "pair2", reply.Pc, hubPub, agentPub);
-        _ = Protocol.SendAsync(_udp, reply, new IPEndPoint(from, m.Port > 0 ? m.Port : Protocol.AgentPort), repeat: 3);
-        if (Agents.TryGetValue(pc, out var a)) { a.Endpoint = new IPEndPoint(from, m.Port > 0 ? m.Port : Protocol.AgentPort); a.ClipWarned = false; }
+        var to = new IPEndPoint(from, m.Port > 0 ? m.Port : Protocol.AgentPort);
+        _ = Protocol.SendAsync(_udp, reply, to, repeat: 3);
+        // la demande a pu arriver par diffusion (réseau local) alors que l'agent parle au hub par une autre adresse
+        // (Tailscale) : son pare-feu ne laisse souvent passer que les réponses de celle-ci, donc on répond aussi là
+        if (Agents.TryGetValue(pc, out var a))
+        {
+            if (!a.Endpoint.Equals(to) && !IPAddress.IsLoopback(a.Endpoint.Address)) _ = Protocol.SendAsync(_udp, reply, a.Endpoint, repeat: 3);
+            a.ClipWarned = false;
+        }
         _log.Write($"Appairage réussi avec {pc} : leurs échanges sont maintenant signés, le copier-coller et les interfaces sont chiffrés.");
         Paired?.Invoke(pc);
     }

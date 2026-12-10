@@ -1,4 +1,4 @@
-﻿namespace DofusTurnFocus.Hub;
+namespace DofusTurnFocus.Hub;
 
 public sealed class MainForm : Form
 {
@@ -16,6 +16,8 @@ public sealed class MainForm : Form
     GuidesPanel _guides = null!;
     BossPanel _boss = null!;
     RoutePanel _route = null!;
+    ToolsPanel _tools = null!;
+    MetamobPanel _metamob = null!;
     readonly List<Panel> _pages = new();
     readonly List<FoldHeader> _folds = new();
     readonly FlowLayoutPanel _accountList = NewStack();
@@ -43,7 +45,7 @@ public sealed class MainForm : Form
     {
         Text = "LuSoft";
         Icon = AppIcon.Get();
-        Size = new Size(622, 700);
+        Size = new Size(440, 700); // taille d'ouverture : colonne étroite à côté du jeu (la largeur minimale)
         MinimumSize = new Size(440, 520);
         StartPosition = FormStartPosition.CenterScreen;
         // fenêtre sans barre de titre Windows : coins arrondis, la barre du haut de l'app sert de barre de titre
@@ -69,17 +71,7 @@ public sealed class MainForm : Form
         };
         Load += (_, _) => { lock (_pendingLog) { foreach (var l in _pendingLog) AppendLog(l); _pendingLog.Clear(); } };
 
-        BuildUi();
-        // petit point de prise en bas à droite : montre où tirer pour redimensionner
-        var grip = new ResizeGrip();
-        grip.DragStart += () => BeginResize(Edge.Right | Edge.Bottom);
-        grip.DragMove += ResizeTo;
-        grip.DragEnd += EndResize;
-        Controls.Add(grip);
-        grip.BringToFront();
-        void PlaceGrip() { grip.Location = new Point(ClientSize.Width - grip.Width - 9, ClientSize.Height - grip.Height - 9); grip.Visible = WindowState == FormWindowState.Normal; }
-        Resize += (_, _) => PlaceGrip();
-        PlaceGrip();
+        BuildUi(); // redimensionnement : bords et coins de la fenêtre (EdgeAt), sans poignée dessinée par-dessus le contenu
 
         _tray = new NotifyIcon { Icon = AppIcon.Get(small: true), Text = "LuSoft - Hub", Visible = true };
         var menu = new ContextMenuStrip();
@@ -290,6 +282,8 @@ public sealed class MainForm : Form
         _side.Add(Picto.Monitor, "PC distants");
         _side.Add(Picto.Book, "Guides");
         _side.Add(Picto.Route, "Route");
+        _side.Add(Picto.Target, "Metamob");
+        _side.Add(Picto.Hammer, "Outils");
         _side.Add(Picto.Skull, "Boss");
         _nav.SetTitle(Picto.Accounts, "Comptes");
         UpdateVersionLines();
@@ -310,10 +304,12 @@ public sealed class MainForm : Form
             _nav.SetTitle(_side.Items[i].Icon, _side.Items[i].Label);
             // Onglets Guides, Route et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
             host.Padding = i >= 3 ? Padding.Empty : new Padding(14, 12, 14, 12);
-            _nav.Tools = i == 3 ? _guides.Toolbar : i == 5 ? _boss.Toolbar : null;
+            _nav.Tools = i == 3 ? _guides.Toolbar : i == 5 ? _metamob.Toolbar : i == 6 ? _tools.Toolbar : i == 7 ? _boss.Toolbar : null;
             if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); } // page préparée à la première ouverture, liste rechargée ensuite
             if (i == 4) { _ = _route.EnsureStartedAsync(); _route.Activated(); }
-            if (i == 5) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
+            if (i == 5) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); }
+            if (i == 6) { _ = _tools.EnsureStartedAsync(); _tools.Activated(); }
+            if (i == 7) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
             SyncFloatBar();
         };
 
@@ -457,6 +453,16 @@ public sealed class MainForm : Form
         pRoute.Controls.Add(_route);
         _route.OpenGuide += id => { _side.Selected = 3; _guides.OpenFromElsewhere(id); };
 
+        // ===== Metamob (carnet de progression + suivi de quête ; données gardées sur le PC) =====
+        var pMetamob = NewPage();
+        _metamob = new MetamobPanel(_cfg, _log);
+        pMetamob.Controls.Add(_metamob);
+
+        // ===== Outils (XP de métier, liste de crafts ; données gardées sur le PC) =====
+        var pTools = NewPage();
+        _tools = new ToolsPanel(_log);
+        pTools.Controls.Add(_tools);
+
         // ===== Boss (fiches de combat, données publiques) =====
         var pBoss = NewPage();
         _boss = new BossPanel(_cfg, _log);
@@ -585,6 +591,7 @@ public sealed class MainForm : Form
         if (to != from && _cfg.ProfileChars.Remove(from, out var chars)) { _cfg.ProfileChars[to] = chars; _cfg.Save(); }
         SetNaming(false);
         _boss.ProfileRenamed(from, to);
+        _metamob.ProfileRenamed(from, to);
         _route.ProfileRenamed(from, to);
         UpdateProfileCard();
     }
@@ -621,9 +628,10 @@ public sealed class MainForm : Form
         {
             if (_cfg.ProfileChars.Remove(deleted)) _cfg.Save();
             _boss.ProfileDeleted(deleted);
+            _metamob.ProfileDeleted(deleted);
             _route.ProfileDeleted(deleted);
         }
-        else _boss.ProfileChanged();
+        else { _boss.ProfileChanged(); _metamob.ProfileChanged(); }
         _route.ProfileChanged();
         UpdateProfileCard();
         _accountSig = null;
@@ -1368,6 +1376,7 @@ public sealed class MainForm : Form
         using var path = Theme.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), RoundFrame.Radius - .5f);
         using var pen = new Pen(Theme.Outline, 1f);
         e.Graphics.DrawPath(pen, path);
+        Theme.PaintCornerGrip(e.Graphics, new RectangleF(.5f, .5f, Width - 1, Height - 1), RoundFrame.Radius - .5f);
     }
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); SyncFloatBar(); if (Visible && IsHandleCreated) RefreshView(); }
 

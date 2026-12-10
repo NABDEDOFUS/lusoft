@@ -32,7 +32,7 @@ En haut de l'onglet **Comptes**, le bandeau **Profil** gère les profils : le bo
 Le bouton **Persos** déplie la liste des persos déjà vus : coche ceux rattachés au profil. Seuls eux apparaissent dans l'ordre d'initiative, le passage d'un compte à l'autre, la roue et le chef de groupe (aucun coché = tous les persos).
 La croix à droite d'un perso hors ligne l'oublie (il revient s'il se reconnecte).
 La pastille ♂ / ♀ d'un perso choisit son sexe : sa tête de classe (cartes, roue) suit ce choix.
-Le profil actif est partagé avec les onglets Guides (progression), Route (étapes cochées) et Boss (succès).
+Le profil actif est partagé avec les onglets Guides (progression), Route (étapes cochées), Metamob (quête et captures cochées) et Boss (succès).
 
 Réseau : UDP 47810 (hub) et 47811 (agent).
 
@@ -45,7 +45,7 @@ Si une autre fenêtre passe devant (hub, navigateur, Discord...), le dernier jeu
 ## Thèmes et barre flottante
 
 Dans **Options → Thème**, choisis l'apparence du hub : **Calm** (clair, par défaut), **Gold** (sombre et doré) ou **Galaxy** (bleu nuit et or).
-Le thème s'applique partout : fenêtre, menu radial, infobulles, onglets Guides, Route et Boss.
+Le thème s'applique partout : fenêtre, menu radial, infobulles, onglets Guides, Route, Metamob, Outils et Boss.
 
 Avec la barre flottante, un clic sur un pictogramme ouvre le hub collé à côté de la barre ; re-cliquer sur le même pictogramme le referme. Tant que la barre flottante est active, le hub reste au-dessus du jeu : tu peux lire un guide et jouer en même temps.
 La fenêtre se redimensionne par ses bords ou par le point en bas à droite.
@@ -103,11 +103,22 @@ Nécessite le composant Microsoft Edge WebView2 (présent sur Windows 10/11 à j
 
 ## Onglet Route
 
-L'onglet **Route** (icône chemin et drapeau, entre Guides et Boss) contient une route de progression vers le Dofus Sylvestre, intégrée au hub : 58 étapes à suivre dans l'ordre, sans connexion.
+L'onglet **Route** (icône chemin et drapeau, sous Guides) contient une route de progression vers le Dofus Sylvestre, intégrée au hub : 58 étapes à suivre dans l'ordre, sans connexion.
 Chaque étape indique sa catégorie, ses consignes, ses quêtes (à cocher une à une, un clic sur le nom ouvre la quête sur Dofus pour les Noobs), ses succès et ses donjons.
 Le bouton doré d'une étape ouvre le **guide GP concerné** dans l'onglet Guides, à l'endroit où en est le profil.
 En haut : la progression, la prochaine étape (« Aller à l'étape »), la recherche et les filtres par catégorie ou par état. Chaque profil garde ses propres étapes cochées.
 
+## Onglet Metamob
+
+L'onglet **Metamob** (icône cible, sous Route) regroupe deux suivis, sans compte :
+la **quête Ocre** (archimonstres et boss de capture, rangés par étape, à cocher) et la checklist **Tour du Monde et captures** (donjons rangés par palier, avec les pierres d'âme nécessaires).
+Chaque profil garde sa propre progression. Les données sont téléchargées une fois, puis l'onglet marche sans internet.
+
+## Onglet Outils
+
+L'onglet **Outils** (icône marteau, sous Metamob) contient deux outils :
+**XP de métier** (XP qui manque jusqu'au niveau visé et nombre de crafts de chaque recette pour y arriver) et **liste de crafts** (objets à fabriquer avec leur quantité, total des ingrédients à réunir).
+Les données des métiers sont téléchargées une fois, puis l'onglet marche sans internet. Ce qui est saisi est gardé.
 ## Onglet Boss
 
 L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
@@ -131,7 +142,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.22 · à jour » / « AGENT v1.0.22 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.23 · à jour » / « AGENT v1.0.23 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
@@ -140,7 +151,7 @@ Icône d'après « Egg » d'[Icons8](https://icons8.com), recolorée. Têtes de 
 
 Guides écrits par la communauté Ganymède ([ganymede-app.com](https://ganymede-app.com)). LuSoft n'est pas affilié à l'équipe Ganymède.
 
-Données de l'onglet Boss : [DofusDB](https://dofusdb.fr). LuSoft n'est pas affilié à DofusDB.
+Données des onglets Boss et Outils : [DofusDB](https://dofusdb.fr). Quête Ocre : [Metamob](https://www.metamob.fr). Checklist Tour du Monde et captures : [Bworkshop](https://bworkshop.app). Liste de crafts inspirée de la Craftroom de [DofusRoom](https://www.dofusroom.com). LuSoft n'est affilié ni à DofusDB, ni à Metamob, ni à Bworkshop, ni à DofusRoom.
 
 LuSoft n'est affilié ni à DofusDB, ni à l'équipe Ganymède, ni à Ankama.
 
