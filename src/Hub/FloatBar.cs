@@ -10,7 +10,7 @@ namespace DofusTurnFocus.Hub;
 /// Fenêtre à transparence par pixel : coins arrondis lissés et ombre douce, aussi sous Windows 10.
 public sealed class FloatBar : Form
 {
-    const int Grip = 16, Cell = 40, Gap = 4, Pad = 4, Shadow = 12, Radius = 16;
+    static readonly int Grip = Theme.Px(16), Cell = Theme.Px(40), Gap = Theme.Px(4), Pad = Theme.Px(4), Shadow = Theme.Px(12), Radius = Theme.Px(16);
     const int WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOPMOST = 0x8, WS_EX_LAYERED = 0x80000;
     const int WM_NCLBUTTONDOWN = 0xA1, HTCAPTION = 2, WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
 
@@ -107,9 +107,9 @@ public sealed class FloatBar : Form
         {
             // bulle du côté où il y a de la place (barre collée à droite → bulle à gauche)
             var screen = Screen.FromControl(this).WorkingArea;
-            int tw = TextRenderer.MeasureText(_items[h].Label, Theme.BodyFont(9f)).Width + 16; // police partagée (SystemFonts en recréait une à chaque survol)
-            int tx = Left + Width / 2 > screen.Left + screen.Width / 2 ? Shadow - tw - 4 : Width - Shadow + 4;
-            _tip.Show(_items[h].Label, this, tx, CellRect(h).Top + Cell / 2 - 10, 1500);
+            int tw = TextRenderer.MeasureText(_items[h].Label, Theme.BodyFont(9f)).Width + Theme.Px(16); // police partagée (SystemFonts en recréait une à chaque survol)
+            int tx = Left + Width / 2 > screen.Left + screen.Width / 2 ? Shadow - tw - Theme.Px(4) : Width - Shadow + Theme.Px(4);
+            _tip.Show(_items[h].Label, this, tx, CellRect(h).Top + Cell / 2 - Theme.Px(10), 1500);
         }
         else _tip.Hide(this);
         Present();
@@ -151,7 +151,7 @@ public sealed class FloatBar : Form
         using (var dot = new SolidBrush(Theme.GoldDark))
             for (int r = 0; r < 2; r++)
                 for (int c = 0; c < 3; c++)
-                    g.FillEllipse(dot, Shadow + _body.Width / 2f - 7 + c * 6, Shadow + Pad + 3 + r * 5, 3, 3);
+                    g.FillEllipse(dot, Shadow + _body.Width / 2f - Theme.Pf(7) + c * Theme.Pf(6), Shadow + Pad + Theme.Pf(3) + r * Theme.Pf(5), Theme.Pf(3), Theme.Pf(3));
 
         for (int i = 0; i < _items.Count; i++)
         {
@@ -162,15 +162,15 @@ public sealed class FloatBar : Form
                 if (active) // halo doux sous la case active
                     for (int k = 4; k >= 1; k--)
                     {
-                        using var gp = Theme.Rounded(new RectangleF(r.X + 2 - k, r.Y + 3 - k + 2, r.Width - 4 + 2 * k, r.Height - 4 + 2 * k), 12 + k);
+                        using var gp = Theme.Rounded(new RectangleF(r.X + 2 - k, r.Y + 3 - k + 2, r.Width - 4 + 2 * k, r.Height - 4 + 2 * k), Theme.Pf(12) + k);
                         using var gb = new SolidBrush(Color.FromArgb(Theme.Light ? 14 : 16, Theme.Gold));
                         g.FillPath(gb, gp);
                     }
-                using var path = Theme.Rounded(new RectangleF(r.X + 2, r.Y + 2, r.Width - 4, r.Height - 4), 12);
+                using var path = Theme.Rounded(new RectangleF(r.X + 2, r.Y + 2, r.Width - 4, r.Height - 4), Theme.Pf(12));
                 using var b = new SolidBrush(active ? Theme.Gold : Theme.CardHover);
                 g.FillPath(b, path);
             }
-            const int icon = 22;
+            int icon = Theme.Px(22);
             Color c = active ? Theme.OnAccent : hover ? Theme.Text : Theme.SubText;
             Pictos.Draw(g, _items[i].Icon, new RectangleF(r.X + (r.Width - icon) / 2f, r.Y + (r.Height - icon) / 2f, icon, icon), c);
         }

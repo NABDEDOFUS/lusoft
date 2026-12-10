@@ -10,7 +10,7 @@ namespace DofusTurnFocus.Hub;
 /// du cadre, de la même couleur, et ne se voit plus. Traversée par la souris, ne prend jamais le focus.
 public sealed class RoundFrame : Form
 {
-    public const int Radius = 18;
+    public static readonly int Radius = Theme.Px(18);
     const int Spread = 16;
     const int WS_EX_LAYERED = 0x80000, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
     const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;

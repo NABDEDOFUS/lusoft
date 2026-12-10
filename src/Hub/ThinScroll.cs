@@ -8,7 +8,7 @@ namespace DofusTurnFocus.Hub;
 /// le contrôle est élargi de sa largeur dans ce conteneur qui le rogne.
 public sealed class ScrollHost : Panel
 {
-    const int BarW = 12;
+    static readonly int BarW = Theme.Px(12);
     readonly Control _inner;
     readonly ThinBar _bar;
     readonly Hook _hook;
@@ -147,7 +147,7 @@ sealed class ThinBar : Control
     RectangleF Thumb((int min, int page, int max, int pos) i)
     {
         float track = Height - 4, total = i.max - i.min + 1;
-        float h = Math.Max(28, track * i.page / total);
+        float h = Math.Max(Theme.Px(28), track * i.page / total);
         float y = 2 + (track - h) * (i.pos - i.min) / Math.Max(1, total - i.page);
         return new RectangleF(2, y, Width - 4f, h);
     }

@@ -9,7 +9,7 @@ namespace DofusTurnFocus.Hub;
 /// Fenêtre "layered" : anneau semi-transparent aux couleurs du thème (Calm ou Gold).
 public sealed class RadialMenu : Form
 {
-    const int Diameter = 190, InnerRadius = 20, IconSize = 26;
+    static readonly int Diameter = Theme.Px(190), InnerRadius = Theme.Px(20), IconSize = Theme.Px(26);
     // Fond de carte du thème, assez opaque pour rester lisible par-dessus le jeu ; part survolée = couleur d'accent.
     static Color Disc => Color.FromArgb(Theme.Light ? 225 : 215, Theme.Card);
     static Color DiscHover => Color.FromArgb(Theme.Light ? 235 : 225, Theme.Gold);
@@ -141,9 +141,9 @@ public sealed class RadialMenu : Form
             float r = Diameter * 0.31f;
             float x = center.X + (float)Math.Cos(mid) * r;
             float y = center.Y + (float)Math.Sin(mid) * r;
-            g.DrawImage(ClassIcons.Get(items[i].Class, IconSize, items[i].Name), x - IconSize / 2f, y - IconSize + 3, IconSize, IconSize);
+            g.DrawImage(ClassIcons.Get(items[i].Class, IconSize, items[i].Name), x - IconSize / 2f, y - IconSize + Theme.Px(3), IconSize, IconSize);
             var size = g.MeasureString(items[i].Name, nameFont);
-            float tx = x - size.Width / 2, ty = y + 8 - size.Height / 2;
+            float tx = x - size.Width / 2, ty = y + Theme.Px(8) - size.Height / 2;
             if (i == hover) { g.DrawString(items[i].Name, nameFont, onAccent, tx, ty); continue; }
             g.DrawString(items[i].Name, nameFont, shadow, tx + 1, ty + 1);
             g.DrawString(items[i].Name, nameFont, text, tx, ty);

@@ -111,10 +111,18 @@ public static class Theme
     // et aux dessins ; avant, chaque dessin créait et détruisait ses propres polices).
     static readonly Dictionary<(string, float, FontStyle), Font> Fonts = new();
 
+    // Taille globale de l'interface : tout (polices, marges, boutons, dessins) passe par ce facteur.
+    public const float K = 0.8f;
+    public static int Px(int v) => v >= -1 && v <= 1 ? v : (int)MathF.Round(v * K); // 1 px reste 1 px (traits fins)
+    public static float Pf(float v) => v * K;
+    public static Size Sz(int w, int h) => new(Px(w), Px(h));
+    public static Padding Pad(int a) => new(Px(a));
+    public static Padding Pad(int l, int t, int r, int b) => new(Px(l), Px(t), Px(r), Px(b));
+
     static Font Shared(string family, float size, FontStyle style)
     {
         if (!Fonts.TryGetValue((family, size, style), out var f))
-            Fonts[(family, size, style)] = f = new Font(family, size, style, GraphicsUnit.Point);
+            Fonts[(family, size, style)] = f = new Font(family, size * K, style, GraphicsUnit.Point);
         return f;
     }
 
@@ -187,6 +195,7 @@ public static class Theme
     /// Bloc : fond arrondi en relief (ombre douce, sans bordure). inset = place laissée autour pour l'ombre.
     public static void PaintCard(Graphics g, Rectangle bounds, Color fill, float radius = 18, int inset = 6, float depth = 1f)
     {
+        radius = Pf(radius); inset = Px(inset); depth *= K;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var r = new RectangleF(bounds.X + inset, bounds.Y + inset, bounds.Width - inset * 2 - 1, bounds.Height - inset * 2 - 1);
         if (r.Width <= 2 || r.Height <= 2) return;
@@ -363,7 +372,7 @@ public class WoodButton : Control
         ForeColor = Theme.Text;
         Font = Theme.DisplayFont(11);
         Cursor = Cursors.Hand;
-        Size = new Size(120, 32);
+        Size = Theme.Sz(120, 32);
     }
 
     public bool Highlight { get => _highlight; set { if (_highlight == value) return; _highlight = value; Kick(); } }
@@ -381,11 +390,11 @@ public class WoodButton : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         float hv = Ease(_hoverT), dn = Ease(_downT), hl = Ease(_hlT);
         // corps en retrait : la place autour sert à l'ombre en relief (qui ne doit pas être coupée au bord du contrôle)
-        var r0 = new RectangleF(3.5f, 3, Width - 8f, Height - 8f);
+        var r0 = new RectangleF(Theme.Pf(3.5f), Theme.Pf(3), Width - Theme.Pf(8), Height - Theme.Pf(8));
         // appui : le bouton s'enfonce (descend d'1 px et rétrécit légèrement), puis revient
         float shrink = Math.Min(r0.Width, r0.Height) * 0.05f * dn;
         var r = new RectangleF(r0.X + shrink, r0.Y + shrink + 1.2f * dn, r0.Width - 2 * shrink, r0.Height - 2 * shrink);
-        float radius = Width > Height * 1.4f ? r.Height / 2 : Math.Min(12, r.Height / 2);
+        float radius = Width > Height * 1.4f ? r.Height / 2 : Math.Min(Theme.Pf(12), r.Height / 2);
         Color baseFill = Mix(Theme.Card, Theme.Gold, hl);
         Color hoverFill = Theme.Light
             ? Mix(Color.FromArgb(253, 251, 248), ControlPaint.Dark(Theme.Gold, 0.06f), hl)
@@ -393,10 +402,10 @@ public class WoodButton : Control
         Color downFill = Theme.Light ? ControlPaint.Dark(baseFill, 0.06f) : ControlPaint.Dark(baseFill, 0.1f);
         Color fill = Mix(Mix(baseFill, hoverFill, hv), downFill, dn);
         // ombre : quelques paliers seulement (les ombres sont mises en cache par taille/profondeur)
-        float depth = dn < 0.3f ? 0.42f : dn < 0.7f ? 0.22f : 0f;
+        float depth = (dn < 0.3f ? 0.42f : dn < 0.7f ? 0.22f : 0f) * Theme.K;
         if (depth > 0)
         {
-            float r0rad = Width > Height * 1.4f ? r0.Height / 2 : Math.Min(12, r0.Height / 2);
+            float r0rad = Width > Height * 1.4f ? r0.Height / 2 : Math.Min(Theme.Pf(12), r0.Height / 2);
             Color? glow = hl >= 0.5f ? (Theme.Light ? Color.FromArgb(86, 105, 91) : Theme.Gold) : null;
             Theme.SoftShadow(g, r0, r0rad, depth, glow);
         }
@@ -420,10 +429,11 @@ public class WoodButton : Control
                 return;
             }
             var ts = TextRenderer.MeasureText(g, text, Font, Size.Empty, TextFormatFlags.NoPadding);
-            float total = s + 7 + ts.Width;
-            float x0 = Math.Max(8, (Width - total) / 2);
+            float gap = Theme.Pf(7);
+            float total = s + gap + ts.Width;
+            float x0 = Math.Max(Theme.Pf(8), (Width - total) / 2);
             Pictos.Draw(g, icon, new RectangleF(x0, (Height - s) / 2 + dyf, s, s), ic);
-            TextRenderer.DrawText(g, text, Font, new Rectangle((int)(x0 + s + 7), dy, Width - (int)(x0 + s + 7) - 6, Height), color,
+            TextRenderer.DrawText(g, text, Font, new Rectangle((int)(x0 + s + gap), dy, Width - (int)(x0 + s + gap) - Theme.Px(6), Height), color,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             return;
         }
@@ -441,7 +451,7 @@ public class CardPanel : Panel
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         BackColor = Theme.Card;
-        Padding = new Padding(12);
+        Padding = Theme.Pad(12);
     }
 
     protected override void OnPaintBackground(PaintEventArgs e)
@@ -461,7 +471,7 @@ public class SectionLabel : Label
         Font = Theme.BodyFont(8.25f, FontStyle.Bold);
         ForeColor = Theme.Lime;
         AutoSize = true;
-        Margin = new Padding(2, 4, 2, 6);
+        Margin = Theme.Pad(2, 4, 2, 6);
         BackColor = Color.Transparent;
     }
 }
@@ -470,7 +480,7 @@ public class SectionLabel : Label
 public class ThemeTip : ToolTip
 {
     static Font TipFont => Theme.BodyFont(9f);
-    const int PadX = 10, PadY = 6;
+    static readonly int PadX = Theme.Px(10), PadY = Theme.Px(6);
     string? _shown; // texte passé à Show (GetToolTip ne le connaît pas)
 
     public new void Show(string text, IWin32Window window, int x, int y, int duration) { _shown = text; base.Show(text, window, x, y, duration); }
@@ -481,8 +491,8 @@ public class ThemeTip : ToolTip
         InitialDelay = 300;
         Popup += (_, e) =>
         {
-            var s = TextRenderer.MeasureText(GetToolTip(e.AssociatedControl) is { Length: > 0 } t0 ? t0 : _shown ?? " ", TipFont, new Size(360, 0), TextFormatFlags.WordBreak);
-            e.ToolTipSize = new Size(Math.Min(380, s.Width + PadX * 2), s.Height + PadY * 2);
+            var s = TextRenderer.MeasureText(GetToolTip(e.AssociatedControl) is { Length: > 0 } t0 ? t0 : _shown ?? " ", TipFont, Theme.Sz(360, 0), TextFormatFlags.WordBreak);
+            e.ToolTipSize = new Size(Math.Min(Theme.Px(380), s.Width + PadX * 2), s.Height + PadY * 2);
         };
         Draw += (_, e) =>
         {
@@ -505,7 +515,7 @@ public class FoldHeader : Control
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         Text = title;
-        Height = 34;
+        Height = Theme.Px(34);
         Cursor = Cursors.Hand;
         BackColor = Theme.Bg;
         Font = Theme.BodyFont(8.25f, FontStyle.Bold);
@@ -522,14 +532,14 @@ public class FoldHeader : Control
         var g = e.Graphics;
         g.Clear(BackColor);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        var r = new Rectangle(0, 2, Width - 1, Height - 5);
+        var r = new Rectangle(0, Theme.Px(2), Width - 1, Height - Theme.Px(5));
         if (_hover) Theme.PaintCard(g, r, Theme.Card, 14, inset: 3, depth: 0.45f);
         // chevron : vers la droite fermé, vers le bas ouvert
-        float cx = 16, cy = Height / 2f;
-        using var pen = new Pen(_hover ? Theme.Gold : Theme.GoldDark, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-        if (_open) g.DrawLines(pen, new[] { new PointF(cx - 4, cy - 2), new PointF(cx, cy + 2), new PointF(cx + 4, cy - 2) });
-        else g.DrawLines(pen, new[] { new PointF(cx - 2, cy - 4), new PointF(cx + 2, cy), new PointF(cx - 2, cy + 4) });
-        TextRenderer.DrawText(g, Text.ToUpperInvariant(), Font, new Rectangle(30, 0, Width - 34, Height), _hover || _open ? Theme.Text : Theme.Lime,
+        float cx = Theme.Pf(16), cy = Height / 2f, a = Theme.Pf(4), b = Theme.Pf(2);
+        using var pen = new Pen(_hover ? Theme.Gold : Theme.GoldDark, Theme.Pf(2f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        if (_open) g.DrawLines(pen, new[] { new PointF(cx - a, cy - b), new PointF(cx, cy + b), new PointF(cx + a, cy - b) });
+        else g.DrawLines(pen, new[] { new PointF(cx - b, cy - a), new PointF(cx + b, cy), new PointF(cx - b, cy + a) });
+        TextRenderer.DrawText(g, Text.ToUpperInvariant(), Font, new Rectangle(Theme.Px(30), 0, Width - Theme.Px(34), Height), _hover || _open ? Theme.Text : Theme.Lime,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
 }
@@ -977,16 +987,16 @@ public class NavBar : Control
     {
         if (_title.Length == 0) return 0;
         var tf = TitleFont;
-        return 16 + (_titleIcon != null ? 22 + 9 : 0) + TextRenderer.MeasureText(_title, tf, Size.Empty, TextFormatFlags.NoPadding).Width;
+        return Theme.Px(16) + (_titleIcon != null ? Theme.Px(22 + 9) : 0) + TextRenderer.MeasureText(_title, tf, Size.Empty, TextFormatFlags.NoPadding).Width;
     }
 
     static Font TitleFont => Theme.BodyFont(12f, FontStyle.Bold);
 
     /// Bouton « rechercher les mises à jour » à droite des lignes de version.
-    public WoodButton UpdateButton { get; } = new() { Icon = Picto.Refresh, Size = new Size(36, 36), TabStop = false };
+    public WoodButton UpdateButton { get; } = new() { Icon = Picto.Refresh, Size = Theme.Sz(36, 36), TabStop = false };
 
     /// Bouton « barre flottante » (toujours au premier plan), à gauche du bouton de mise à jour.
-    public WoodButton PinButton { get; } = new() { Icon = Picto.Pin, Size = new Size(36, 36), TabStop = false };
+    public WoodButton PinButton { get; } = new() { Icon = Picto.Pin, Size = Theme.Sz(36, 36), TabStop = false };
 
     /// Boutons de la fenêtre (réduire, agrandir, fermer) : la fenêtre n'a plus de barre de titre Windows.
     public WindowButton MinButton { get; } = new(Picto.Minimize);
@@ -1017,7 +1027,7 @@ public class NavBar : Control
         MaxButton.Click += (_, _) => { if (FindForm() is Form f) f.WindowState = f.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; };
         CloseButton.Click += (_, _) => FindForm()?.Close();
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        Height = 64;
+        Height = Theme.Px(64);
         Dock = DockStyle.Top;
         BackColor = Theme.Bg;
         Font = Theme.DisplayFont(12.5f);
@@ -1042,14 +1052,15 @@ public class NavBar : Control
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
-        int wy = (Height - 8 - CloseButton.Height) / 2;
-        CloseButton.Location = new Point(Width - 8 - CloseButton.Width, wy);
-        MaxButton.Location = new Point(CloseButton.Left - 2 - MaxButton.Width, wy);
-        MinButton.Location = new Point(MaxButton.Left - 2 - MinButton.Width, wy);
+        int p8 = Theme.Px(8), p2 = Theme.Px(2);
+        int wy = (Height - p8 - CloseButton.Height) / 2;
+        CloseButton.Location = new Point(Width - p8 - CloseButton.Width, wy);
+        MaxButton.Location = new Point(CloseButton.Left - p2 - MaxButton.Width, wy);
+        MinButton.Location = new Point(MaxButton.Left - p2 - MinButton.Width, wy);
         if (FindForm() is Form ff) MaxButton.Icon = ff.WindowState == FormWindowState.Maximized ? Picto.Restore : Picto.Maximize;
-        UpdateButton.Location = new Point(MinButton.Left - 12 - UpdateButton.Width, (Height - 8 - UpdateButton.Height) / 2);
-        PinButton.Location = new Point(UpdateButton.Left - 6 - PinButton.Width, UpdateButton.Top);
-        if (_tools != null) _tools.Location = new Point(TitleRight() + 20, (Height - 8 - _tools.Height) / 2);
+        UpdateButton.Location = new Point(MinButton.Left - Theme.Px(12) - UpdateButton.Width, (Height - p8 - UpdateButton.Height) / 2);
+        PinButton.Location = new Point(UpdateButton.Left - Theme.Px(6) - PinButton.Width, UpdateButton.Top);
+        if (_tools != null) _tools.Location = new Point(TitleRight() + Theme.Px(20), (Height - p8 - _tools.Height) / 2);
     }
 
     protected override void OnMouseClick(MouseEventArgs e)
@@ -1065,17 +1076,17 @@ public class NavBar : Control
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
         _hit.Clear();
 
-        const int iconPx = 22;
-        int x = 14;
-        int plankH = 8;
+        int iconPx = Theme.Px(22), sp = Theme.Px(7);
+        int x = Theme.Px(14);
+        int plankH = Theme.Px(8);
         int textY = (Height - plankH) / 2;
         for (int i = 0; i < _items.Count; i++)
         {
             var it = _items[i];
             string label = it.Label.ToUpperInvariant();
             var labelSize = TextRenderer.MeasureText(g, label, Font, Size.Empty, TextFormatFlags.NoPadding);
-            int w = iconPx + 7 + labelSize.Width;
-            var hit = new Rectangle(x - 6, 0, w + 12, Height - plankH);
+            int w = iconPx + sp + labelSize.Width;
+            var hit = new Rectangle(x - Theme.Px(6), 0, w + Theme.Px(12), Height - plankH);
             _hit.Add(hit);
 
             bool active = i == _selected;
@@ -1083,23 +1094,23 @@ public class NavBar : Control
             Color textColor = active ? Theme.Gold : i == _hover ? Theme.Gold : Theme.Text;
 
             Pictos.Draw(g, it.Icon, new RectangleF(x, textY - iconPx / 2f, iconPx, iconPx), iconColor);
-            TextRenderer.DrawText(g, label, Font, new Point(x + iconPx + 7, textY - labelSize.Height / 2), textColor, TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, label, Font, new Point(x + iconPx + sp, textY - labelSize.Height / 2), textColor, TextFormatFlags.NoPadding);
 
             if (active)
             {
                 using var u = new SolidBrush(Theme.Gold);
-                g.FillRectangle(u, x, Height - plankH - 5, w, 3);
+                g.FillRectangle(u, x, Height - plankH - Theme.Px(5), w, Theme.Px(3));
             }
-            x += w + 26;
+            x += w + Theme.Px(26);
         }
 
         if (_items.Count == 0 && _title.Length > 0)
         {
-            int ix = 16;
+            int ix = Theme.Px(16);
             if (_titleIcon is Picto ti)
             {
                 Pictos.Draw(g, ti, new RectangleF(ix, textY - iconPx / 2f, iconPx, iconPx), Theme.Gold);
-                ix += iconPx + 9;
+                ix += iconPx + Theme.Px(9);
             }
             var tf = TitleFont;
             string label = _title;
@@ -1113,23 +1124,23 @@ public class NavBar : Control
             var lf = Theme.DisplayFont(8.5f);
             var vf = Theme.BodyFont(8.25f);
             const TextFormatFlags F = TextFormatFlags.NoPadding;
-            const int gap = 8;
+            int gap = Theme.Px(8);
             int wl = _lines.Max(l => TextRenderer.MeasureText(g, l.Label, lf, Size.Empty, F).Width);
             int wv = _lines.Max(l => TextRenderer.MeasureText(g, l.Version, vf, Size.Empty, F).Width);
             int wd = TextRenderer.MeasureText(g, "·", vf, Size.Empty, F).Width;
             int ws = _lines.Max(l => TextRenderer.MeasureText(g, l.Status, vf, Size.Empty, F).Width);
             int rowH = TextRenderer.MeasureText(g, "Hg", vf, Size.Empty, F).Height + 2;
-            int right = PinButton.Visible ? PinButton.Left - 10 : UpdateButton.Visible ? UpdateButton.Left - 10 : Width - 12;
+            int right = PinButton.Visible ? PinButton.Left - Theme.Px(10) : UpdateButton.Visible ? UpdateButton.Left - Theme.Px(10) : Width - Theme.Px(12);
             int xl = right - ws - gap - wd - gap - wv - gap - wl;
             // fenêtre étroite : pas assez de place à droite du titre (et des boutons de l'onglet) → lignes masquées
-            int leftLimit = Math.Max(TitleRight(), _tools is { Visible: true } ? _tools.Right : 0) + 14;
+            int leftLimit = Math.Max(TitleRight(), _tools is { Visible: true } ? _tools.Right : 0) + Theme.Px(14);
             if (xl < leftLimit)
             {
                 // fenêtre étroite : « ● HUB v1.0.24 » puis « ● AGENT v1.0.24 » ; la pastille donne l'état (vert, rouge, gris)
                 var cf = Theme.DisplayFont(7.5f);
                 var cv = Theme.BodyFont(7.5f);
-                const int dot = 7;
-                int cw = _lines.Max(l => dot + 5 + TextRenderer.MeasureText(g, l.Label, cf, Size.Empty, F).Width + 4 + TextRenderer.MeasureText(g, l.Version, cv, Size.Empty, F).Width);
+                int dot = Theme.Px(7), d5 = Theme.Px(5), d4 = Theme.Px(4);
+                int cw = _lines.Max(l => dot + d5 + TextRenderer.MeasureText(g, l.Label, cf, Size.Empty, F).Width + d4 + TextRenderer.MeasureText(g, l.Version, cv, Size.Empty, F).Width);
                 if (right - cw < leftLimit) goto skipLines;
                 int cx0 = right - cw, crow = TextRenderer.MeasureText(g, "Hg", cv, Size.Empty, F).Height + 2;
                 int cy0 = textY - crow * _lines.Count / 2;
@@ -1138,9 +1149,9 @@ public class NavBar : Control
                     var l = _lines[i];
                     int y = cy0 + i * crow;
                     using (var brush = new SolidBrush(l.StatusColor)) g.FillEllipse(brush, cx0, y + (crow - dot) / 2, dot, dot);
-                    int tx = cx0 + dot + 5;
+                    int tx = cx0 + dot + d5;
                     TextRenderer.DrawText(g, l.Label, cf, new Point(tx, y + 1), Theme.GoldDark, F);
-                    tx += TextRenderer.MeasureText(g, l.Label, cf, Size.Empty, F).Width + 4;
+                    tx += TextRenderer.MeasureText(g, l.Label, cf, Size.Empty, F).Width + d4;
                     TextRenderer.DrawText(g, l.Version, cv, new Point(tx, y), Theme.SubText, F);
                 }
                 goto skipLines;
@@ -1176,7 +1187,7 @@ public class WindowButton : Control
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
         _icon = icon;
         BackColor = Color.Transparent;
-        Size = new Size(30, 30);
+        Size = Theme.Sz(30, 30);
         Cursor = Cursors.Hand;
         TabStop = false;
     }
@@ -1211,13 +1222,13 @@ public class SideBar : Control
     readonly List<Item> _items = new();
     readonly ThemeTip _tip = new();
     int _hover = -1, _selected;
-    const int Cell = 50, Top0 = 10, PlankW = 0;
+    static readonly int Cell = Theme.Px(50), Top0 = Theme.Px(10), Gap = Theme.Px(6), PlankW = 0;
     public event Action<int>? SelectedChanged;
 
     public SideBar()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        Width = 62;
+        Width = Theme.Px(62);
         Dock = DockStyle.Left;
         BackColor = Theme.Side;
     }
@@ -1231,7 +1242,7 @@ public class SideBar : Control
         set { _selected = value; Invalidate(); SelectedChanged?.Invoke(value); }
     }
 
-    Rectangle CellRect(int i) => new(6, Top0 + i * (Cell + 6), Width - PlankW - 12, Cell);
+    Rectangle CellRect(int i) => new(Gap, Top0 + i * (Cell + Gap), Width - PlankW - Gap * 2, Cell);
 
     int HitTest(Point p) { for (int i = 0; i < _items.Count; i++) if (CellRect(i).Contains(p)) return i; return -1; }
 
@@ -1241,7 +1252,7 @@ public class SideBar : Control
         if (h == _hover) return;
         _hover = h;
         Cursor = h >= 0 ? Cursors.Hand : Cursors.Default;
-        if (h >= 0) _tip.Show(_items[h].Label, this, Width + 4, CellRect(h).Top + Cell / 2 - 10, 1500);
+        if (h >= 0) _tip.Show(_items[h].Label, this, Width + Theme.Px(4), CellRect(h).Top + Cell / 2 - Theme.Px(10), 1500);
         else _tip.Hide(this);
         Invalidate();
     }
@@ -1268,7 +1279,7 @@ public class SideBar : Control
                 // bouton en relief : franc pour l'onglet actif, léger au survol
                 Theme.PaintCard(g, r, Theme.Card, 14, inset: 4, depth: active ? 0.8f : 0.4f);
             }
-            const int icon = 24;
+            int icon = Theme.Px(24);
             Color c = active ? Theme.Gold : hover ? Theme.Text : Theme.SubText;
             Pictos.Draw(g, _items[i].Icon, new RectangleF(r.X + (r.Width - icon) / 2f, r.Y + (r.Height - icon) / 2f, icon, icon), c);
         }

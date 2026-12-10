@@ -17,7 +17,7 @@ public abstract class WebTabPanel : Panel
     public static event Action<string>? Copied;
     readonly string _page, _name;
     readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Theme.Bg, Visible = false };
-    readonly Label _status = new() { Dock = DockStyle.Fill, ForeColor = Theme.SubText, BackColor = Theme.Bg, Font = Theme.BodyFont(10f), TextAlign = ContentAlignment.MiddleCenter, Padding = new Padding(30) };
+    readonly Label _status = new() { Dock = DockStyle.Fill, ForeColor = Theme.SubText, BackColor = Theme.Bg, Font = Theme.BodyFont(10f), TextAlign = ContentAlignment.MiddleCenter, Padding = Theme.Pad(30) };
     readonly FlowLayoutPanel _tools = new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Bg, Margin = Padding.Empty };
     readonly ThemeTip _tip = new();
     bool _started, _pageLoaded;
@@ -42,7 +42,7 @@ public abstract class WebTabPanel : Panel
 
     protected WoodButton AddTool(Picto icon, string tip, string message, bool visible = true)
     {
-        var b = new WoodButton { Icon = icon, Size = new Size(34, 32), TabStop = false, Visible = visible, Margin = new Padding(0, 0, 6, 0) };
+        var b = new WoodButton { Icon = icon, Size = Theme.Sz(34, 32), TabStop = false, Visible = visible, Margin = Theme.Pad(0, 0, 6, 0) };
         _tip.SetToolTip(b, tip);
         b.Click += (_, _) => Post(new JsonObject { ["t"] = message });
         _tools.Controls.Add(b);
@@ -59,6 +59,7 @@ public abstract class WebTabPanel : Panel
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppPaths.Dir, "webview"));
             await _web.EnsureCoreWebView2Async(env);
             var core = _web.CoreWebView2;
+            _web.ZoomFactor = Theme.K; // onglets web à la même échelle que le reste de l'appli
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;

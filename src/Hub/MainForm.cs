@@ -28,7 +28,7 @@ public sealed class MainForm : Form
     readonly TextBox _logBox = new()
     {
         Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
-        BorderStyle = BorderStyle.None, BackColor = Theme.Input, ForeColor = Theme.SubText, Font = new Font("Consolas", 8.5f)
+        BorderStyle = BorderStyle.None, BackColor = Theme.Input, ForeColor = Theme.SubText, Font = new Font("Consolas", Theme.Pf(8.5f))
     };
     readonly HostPicker _hostBox = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right };
     readonly TextBox _appBox = InputBox("Desktop");
@@ -45,8 +45,8 @@ public sealed class MainForm : Form
     {
         Text = "LuSoft";
         Icon = AppIcon.Get();
-        Size = new Size(440, 700); // taille d'ouverture : colonne étroite à côté du jeu (la largeur minimale)
-        MinimumSize = new Size(440, 520);
+        Size = Theme.Sz(400, 640); // taille d'ouverture : colonne étroite à côté du jeu (la largeur minimale)
+        MinimumSize = Theme.Sz(400, 480);
         StartPosition = FormStartPosition.CenterScreen;
         // fenêtre sans barre de titre Windows : coins arrondis, la barre du haut de l'app sert de barre de titre
         FormBorderStyle = FormBorderStyle.None;
@@ -90,7 +90,7 @@ public sealed class MainForm : Form
 
     // ---------- Fenêtre sans bordure : redimensionnement par les bords, agrandissement dans la zone de travail ----------
 
-    const int Grip = 8;
+    static readonly int Grip = Theme.Px(8);
 
     protected override CreateParams CreateParams
     {
@@ -117,7 +117,7 @@ public sealed class MainForm : Form
         if (WindowState != FormWindowState.Normal) return Edge.None;
         bool l = p.X < Grip, r = p.X >= ClientSize.Width - Grip, t = p.Y < Grip, b = p.Y >= ClientSize.Height - Grip;
         // coins arrondis : la prise d'angle s'étend le long des deux bords
-        const int corner = 24;
+        int corner = Theme.Px(24);
         bool nl = p.X < corner, nr = p.X >= ClientSize.Width - corner, nt = p.Y < corner, nb = p.Y >= ClientSize.Height - corner;
         if ((l || r) && (nt || nb)) { t = nt; b = nb; }
         if ((t || b) && (nl || nr)) { l = nl; r = nr; }
@@ -226,7 +226,7 @@ public sealed class MainForm : Form
         var p = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false,
-            BackColor = Theme.Bg, Padding = new Padding(0, 2, 0, 0)
+            BackColor = Theme.Bg, Padding = Theme.Pad(0, 2, 0, 0)
         };
         // défilement vertical seulement (jamais de barre horizontale)
         p.HorizontalScroll.Maximum = 0;
@@ -243,7 +243,7 @@ public sealed class MainForm : Form
         int w = p.ClientSize.Width - p.Padding.Horizontal - 2;
         foreach (Control c in p.Controls)
         {
-            int cw = Math.Max(160, w - c.Margin.Horizontal);
+            int cw = Math.Max(Theme.Px(160), w - c.Margin.Horizontal);
             if (c is Label { AutoSize: true } l) l.MaximumSize = new Size(cw, 0); // les textes d'aide passent à la ligne
             else c.Width = cw;
         }
@@ -270,7 +270,7 @@ public sealed class MainForm : Form
 
     void BuildUi()
     {
-        var host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg, Padding = new Padding(14, 12, 14, 12) };
+        var host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg, Padding = Theme.Pad(14, 12, 14, 12) };
         // Ordre d'ajout = ordre de docking inversé : la barre du haut (titre, versions, ⟳) prend toute
         // la largeur, la colonne de pictogrammes se place à gauche, dessous.
         Controls.Add(host);
@@ -303,7 +303,7 @@ public sealed class MainForm : Form
             for (int p = 0; p < _pages.Count; p++) _pages[p].Visible = p == i;
             _nav.SetTitle(_side.Items[i].Icon, _side.Items[i].Label);
             // Onglets Guides, Route et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
-            host.Padding = i >= 3 ? Padding.Empty : new Padding(14, 12, 14, 12);
+            host.Padding = i >= 3 ? Padding.Empty : Theme.Pad(14, 12, 14, 12);
             _nav.Tools = i == 3 ? _guides.Toolbar : i == 5 ? _metamob.Toolbar : i == 6 ? _tools.Toolbar : i == 7 ? _boss.Toolbar : null;
             if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); } // page préparée à la première ouverture, liste rechargée ensuite
             if (i == 4) { _ = _route.EnsureStartedAsync(); _route.Activated(); }
@@ -344,7 +344,7 @@ public sealed class MainForm : Form
         // toutes les sections fermées à l'ouverture : un clic sur un titre la déplie
         void AddFold(string title, Control body)
         {
-            var head = new FoldHeader(title) { Dock = DockStyle.Top, Margin = new Padding(0, 0, 0, 6), Open = false };
+            var head = new FoldHeader(title) { Dock = DockStyle.Top, Margin = Theme.Pad(0, 0, 0, 6), Open = false };
             body.Visible = false;
             _folds.Add(head);
             head.Toggled += open => body.Visible = open;
@@ -357,34 +357,34 @@ public sealed class MainForm : Form
         bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _chkSound.Checked = _cfg.SoundFocus;
         _chkSound.Dock = DockStyle.Fill;
-        _chkSound.Margin = new Padding(0, 0, 0, 10);
+        _chkSound.Margin = Theme.Pad(0, 0, 0, 10);
         _chkSound.CheckedChanged += () => _core.SetSoundFocus(_chkSound.Checked);
         bindsLayout.Controls.Add(_chkSound);
         foreach (var (title, items) in BindNames.Groups)
         {
-            var card = new CardPanel { Dock = DockStyle.Top, Height = 40 + items.Length * 46, Padding = new Padding(16, 14, 16, 14), Margin = new Padding(0, 0, 0, 12) };
+            var card = new CardPanel { Dock = DockStyle.Top, Height = Theme.Px(40 + items.Length * 46), Padding = Theme.Pad(16, 14, 16, 14), Margin = Theme.Pad(0, 0, 0, 12) };
             var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, BackColor = Theme.Card };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             foreach (var (key, label) in items)
             {
-                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.Px(46)));
                 grid.Controls.Add(new Label
                 {
                     Text = label, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Theme.Text,
                     BackColor = Theme.Card, Font = Theme.BodyFont(10f)
                 });
-                var btn = new WoodButton { Text = _cfg.Binds[key].ToString(), Size = new Size(170, 34), Anchor = AnchorStyles.Right, Icon = Picto.Keyboard, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+                var btn = new WoodButton { Text = _cfg.Binds[key].ToString(), Size = Theme.Sz(170, 34), Anchor = AnchorStyles.Right, Icon = Picto.Keyboard, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
                 btn.Click += (_, _) => StartCapture(key, btn);
                 _bindButtons[key] = btn;
                 grid.Controls.Add(btn);
-                var clear = new WoodButton { Icon = Picto.Cross, IconColor = Theme.Red, Size = new Size(34, 34), Anchor = AnchorStyles.Right, Margin = new Padding(6, 3, 0, 3) };
+                var clear = new WoodButton { Icon = Picto.Cross, IconColor = Theme.Red, Size = Theme.Sz(34, 34), Anchor = AnchorStyles.Right, Margin = Theme.Pad(6, 3, 0, 3) };
                 clear.Click += (_, _) => SetBind(key, new Bind());
                 grid.Controls.Add(clear);
             }
             var gridButtons = items.Select(it => _bindButtons[it.Item1]).ToList();
-            grid.Resize += (_, _) => { int bw = Math.Clamp(grid.Width * 2 / 5, 110, 170); foreach (var b in gridButtons) b.Width = bw; };
+            grid.Resize += (_, _) => { int bw = Math.Clamp(grid.Width * 2 / 5, Theme.Px(110), Theme.Px(170)); foreach (var b in gridButtons) b.Width = bw; };
             card.Controls.Add(grid);
             AddFold(title, card);
         }
@@ -403,7 +403,7 @@ public sealed class MainForm : Form
 
         _chkAuto.Checked = _cfg.AutoFocus;
         _chkAuto.Dock = DockStyle.Fill;
-        _chkAuto.Margin = new Padding(0, 0, 0, 8);
+        _chkAuto.Margin = Theme.Pad(0, 0, 0, 8);
         _chkAuto.CheckedChanged += () => SetAutoFocus(_chkAuto.Checked);
         remoteLayout.Controls.Add(_chkAuto);
 
@@ -411,7 +411,7 @@ public sealed class MainForm : Form
         remoteLayout.RowStyles.Insert(0, new RowStyle(SizeType.AutoSize));
         _chkClip.Checked = _cfg.ShareClipboard;
         _chkClip.Dock = DockStyle.Fill;
-        _chkClip.Margin = new Padding(0, 0, 0, 8);
+        _chkClip.Margin = Theme.Pad(0, 0, 0, 8);
         _chkClip.CheckedChanged += () =>
         {
             _cfg.ShareClipboard = _chkClip.Checked; _cfg.Save();
@@ -427,16 +427,16 @@ public sealed class MainForm : Form
         remoteLayout.Controls.Add(new SectionLabel("PC distants"));
         remoteLayout.Controls.Add(new ScrollHost(_agentList));
 
-        var logHeader = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true, BackColor = Theme.Bg, Margin = new Padding(0, 6, 0, 0) };
+        var logHeader = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true, BackColor = Theme.Bg, Margin = Theme.Pad(0, 6, 0, 0) };
         logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         logHeader.Controls.Add(new SectionLabel("Journal") { Anchor = AnchorStyles.Left });
-        var openLog = new WoodButton { Text = "Ouvrir le fichier", Icon = Picto.Log, Size = new Size(160, 30), Font = Theme.DisplayFont(10) };
+        var openLog = new WoodButton { Text = "Ouvrir le fichier", Icon = Picto.Log, Size = Theme.Sz(160, 30), Font = Theme.DisplayFont(10) };
         openLog.Click += (_, _) => OpenLogFile();
         logHeader.Controls.Add(openLog);
         remoteLayout.Controls.Add(logHeader);
 
-        var logCard = new CardPanel { Dock = DockStyle.Fill, BackColor = Theme.Input, Padding = new Padding(10, 8, 6, 8) };
+        var logCard = new CardPanel { Dock = DockStyle.Fill, BackColor = Theme.Input, Padding = Theme.Pad(10, 8, 6, 8) };
         Theme.DarkScrollBars(_logBox);
         logCard.Controls.Add(new ScrollHost(_logBox));
         remoteLayout.Controls.Add(logCard);
@@ -476,10 +476,10 @@ public sealed class MainForm : Form
 
     // ---------- Profils (onglet Comptes) ----------
 
-    readonly WoodButton _profPick = new() { Icon = Picto.Down, Size = new Size(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
-    readonly WoodButton _profAdd = new() { Text = "Nouveau", Size = new Size(104, 34), Anchor = AnchorStyles.Right, Margin = new Padding(8, 3, 0, 3), Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
-    readonly WoodButton _profCancel = new() { Icon = Picto.Cross, IconColor = Theme.SubText, Size = new Size(34, 34), Anchor = AnchorStyles.Right, Margin = new Padding(6, 3, 0, 3), Visible = false };
-    readonly WoodButton _charsPick = new() { Icon = Picto.Accounts, Size = new Size(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+    readonly WoodButton _profPick = new() { Icon = Picto.Down, Size = Theme.Sz(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+    readonly WoodButton _profAdd = new() { Text = "Nouveau", Size = Theme.Sz(104, 34), Anchor = AnchorStyles.Right, Margin = Theme.Pad(8, 3, 0, 3), Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+    readonly WoodButton _profCancel = new() { Icon = Picto.Cross, IconColor = Theme.SubText, Size = Theme.Sz(34, 34), Anchor = AnchorStyles.Right, Margin = Theme.Pad(6, 3, 0, 3), Visible = false };
+    readonly WoodButton _charsPick = new() { Icon = Picto.Accounts, Size = Theme.Sz(190, 34), Anchor = AnchorStyles.Left | AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
     readonly TextBox _profName = InputBox("Nom du nouveau profil");
     readonly CharList _charList = new() { Dock = DockStyle.Top, Visible = false, Empty = "Aucun perso vu pour l'instant : lance Dofus (ici) ou l'agent (autre PC)." };
     readonly CharList _profList = new() { Dock = DockStyle.Top, Visible = false, Radio = true };
@@ -499,9 +499,9 @@ public sealed class MainForm : Form
 
     CardPanel BuildProfileCard()
     {
-        var card = new CardPanel { Dock = DockStyle.Top, Height = 112, Padding = new Padding(16, 12, 16, 12), Margin = new Padding(0, 0, 0, 12) };
+        var card = new CardPanel { Dock = DockStyle.Top, Height = Theme.Px(112), Padding = Theme.Pad(16, 12, 16, 12), Margin = Theme.Pad(0, 0, 0, 12) };
         var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2, BackColor = Theme.Card };
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 74));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Theme.Px(74)));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -745,7 +745,7 @@ public sealed class MainForm : Form
 
     CardPanel BuildThemeCard()
     {
-        var card = new CardPanel { Dock = DockStyle.Top, Height = 72, Padding = new Padding(16, 14, 16, 14), Margin = new Padding(0, 0, 0, 12) };
+        var card = new CardPanel { Dock = DockStyle.Top, Height = Theme.Px(72), Padding = Theme.Pad(16, 14, 16, 14), Margin = Theme.Pad(0, 0, 0, 12) };
         var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, BackColor = Theme.Card };
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -755,7 +755,7 @@ public sealed class MainForm : Form
             Text = "Thème de l'interface", AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Theme.Text,
             BackColor = Theme.Card, Font = Theme.BodyFont(10f)
         });
-        var pick = new WoodButton { Text = Theme.P.Label, Icon = Picto.Down, Size = new Size(190, 34), Anchor = AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+        var pick = new WoodButton { Text = Theme.P.Label, Icon = Picto.Down, Size = Theme.Sz(190, 34), Anchor = AnchorStyles.Right, Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
         var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true, Font = Theme.BodyFont(10) };
         pick.Click += (_, _) =>
         {
@@ -790,9 +790,9 @@ public sealed class MainForm : Form
 
     internal static CardPanel BuildConnectCard(HostPicker hostBox, TextBox appBox, Action onConnect, Action onForget, Action onLaunch)
     {
-        var card = new CardPanel { Dock = DockStyle.Fill, Height = 108, Padding = new Padding(16, 12, 16, 12), Margin = new Padding(0, 0, 0, 8) };
+        var card = new CardPanel { Dock = DockStyle.Fill, Height = Theme.Px(108), Padding = Theme.Pad(16, 12, 16, 12), Margin = Theme.Pad(0, 0, 0, 8) };
         var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2, BackColor = Theme.Card };
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Theme.Px(96)));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -801,16 +801,16 @@ public sealed class MainForm : Form
         Label FieldLabel(string t) => new() { Text = t, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Theme.SubText, BackColor = Theme.Card, Font = Theme.DisplayFont(11) };
         grid.Controls.Add(FieldLabel("PC distant"), 0, 0);
         grid.Controls.Add(hostBox, 1, 0);
-        var forget = new WoodButton { Icon = Picto.Cross, IconColor = Theme.Red, Size = new Size(28, 28), Anchor = AnchorStyles.Left, Margin = new Padding(4, 0, 0, 0) };
+        var forget = new WoodButton { Icon = Picto.Cross, IconColor = Theme.Red, Size = Theme.Sz(28, 28), Anchor = AnchorStyles.Left, Margin = Theme.Pad(4, 0, 0, 0) };
         forget.Click += (_, _) => onForget();
         new ThemeTip().SetToolTip(forget, "Oublier ce PC");
         grid.Controls.Add(forget, 2, 0);
         grid.Controls.Add(FieldLabel("Application"), 0, 1);
         grid.Controls.Add(new InputField(appBox), 1, 1);
-        var connect = new WoodButton { Text = "Se connecter", Icon = Picto.Play, Size = new Size(160, 36), Anchor = AnchorStyles.Right, Margin = new Padding(12, 0, 0, 0) };
+        var connect = new WoodButton { Text = "Se connecter", Icon = Picto.Play, Size = Theme.Sz(160, 36), Anchor = AnchorStyles.Right, Margin = Theme.Pad(12, 0, 0, 0) };
         connect.Click += (_, _) => onConnect();
         grid.Controls.Add(connect, 3, 0);
-        var launch = new WoodButton { Text = "Lancer Dofus", Icon = Picto.Egg, Size = new Size(160, 36), Anchor = AnchorStyles.Right, Margin = new Padding(12, 0, 0, 0) };
+        var launch = new WoodButton { Text = "Lancer Dofus", Icon = Picto.Egg, Size = Theme.Sz(160, 36), Anchor = AnchorStyles.Right, Margin = Theme.Pad(12, 0, 0, 0) };
         launch.Click += (_, _) => onLaunch();
         new ThemeTip().SetToolTip(launch, "Lance Dofus sur le PC distant (ouvre d'abord le stream Moonlight si l'agent n'est pas connecté)");
         grid.Controls.Add(launch, 3, 1);
@@ -818,12 +818,12 @@ public sealed class MainForm : Form
         // fenêtre étroite : boutons réduits à leur icône pour laisser de la place au champ PC distant
         grid.Resize += (_, _) =>
         {
-            bool compact = grid.Width < 440;
+            bool compact = grid.Width < Theme.Px(440);
             connect.Text = compact ? "" : "Se connecter";
             launch.Text = compact ? "" : "Lancer Dofus";
-            int bw = compact ? 40 : Math.Clamp(grid.Width / 3, 130, 160);
+            int bw = compact ? Theme.Px(40) : Math.Clamp(grid.Width / 3, Theme.Px(130), Theme.Px(160));
             connect.Width = bw; launch.Width = bw;
-            connect.Margin = launch.Margin = new Padding(compact ? 8 : 12, 0, 0, 0);
+            connect.Margin = launch.Margin = new Padding(Theme.Px(compact ? 8 : 12), 0, 0, 0);
         };
         card.Controls.Add(grid);
         return card;
@@ -858,7 +858,7 @@ public sealed class MainForm : Form
     static Label Hint(string text) => new()
     {
         Text = text, AutoSize = true, ForeColor = Theme.SubText, BackColor = Theme.Bg,
-        Font = Theme.BodyFont(8.5f), Margin = new Padding(2, 8, 2, 0),
+        Font = Theme.BodyFont(8.5f), Margin = Theme.Pad(2, 8, 2, 0),
         Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right // dans un tableau : passe à la ligne au lieu d'élargir la colonne
     };
 

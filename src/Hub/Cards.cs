@@ -16,8 +16,8 @@ public sealed class AccountCard : Control
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         _acc = acc; _index = index; _leader = leader; _first = first; _last = last;
-        Height = 66;
-        Margin = new Padding(0, 0, 0, 8);
+        Height = Theme.Px(66);
+        Margin = Theme.Pad(0, 0, 0, 8);
         BackColor = Theme.Bg;
     }
 
@@ -43,11 +43,12 @@ public sealed class AccountCard : Control
         Theme.PaintCard(g, ClientRectangle, Theme.Card);
 
         // numéro d'initiative
-        TextRenderer.DrawText(g, (_index + 1).ToString(), Theme.DisplayFont(12), new Rectangle(4, 0, 22, Height), Theme.GoldDark,
+        TextRenderer.DrawText(g, (_index + 1).ToString(), Theme.DisplayFont(12), new Rectangle(Theme.Px(4), 0, Theme.Px(22), Height), Theme.GoldDark,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
 
         // tête de classe dans un médaillon
-        var medal = new Rectangle(38, (Height - 48) / 2, 48, 48);
+        int md = Theme.Px(48), ic = Theme.Px(44), mi = (md - ic) / 2;
+        var medal = new Rectangle(Theme.Px(38), (Height - md) / 2, md, md);
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         using (var bg = new SolidBrush(Theme.Input)) g.FillEllipse(bg, medal);
         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
@@ -57,30 +58,30 @@ public sealed class AccountCard : Control
             clipPath.AddEllipse(RectangleF.Inflate(medal, -1, -1));
             var old = g.Clip;
             g.SetClip(clipPath, System.Drawing.Drawing2D.CombineMode.Intersect);
-            g.DrawImage(ClassIcons.Get(_acc.Class, 44, _acc.Name), medal.X + 2, medal.Y + 2, 44, 44);
+            g.DrawImage(ClassIcons.Get(_acc.Class, ic, _acc.Name), medal.X + mi, medal.Y + mi, ic, ic);
             g.Clip = old;
         }
-        using (var ring = new Pen(Theme.Border, 2)) g.DrawEllipse(ring, medal);
+        using (var ring = new Pen(Theme.Border, Theme.Pf(2))) g.DrawEllipse(ring, medal);
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
 
         // flèches et étoile, à droite
-        int s = 22, right = Width - 14;
+        int s = Theme.Px(22), right = Width - Theme.Px(14);
         _down = new Rectangle(right - s, (Height - s) / 2, s, s);
-        _up = new Rectangle(_down.X - s - 6, _down.Y, s, s);
-        _star = new Rectangle(_up.X - s - 18, _down.Y - 1, s + 2, s + 2);
+        _up = new Rectangle(_down.X - s - Theme.Px(6), _down.Y, s, s);
+        _star = new Rectangle(_up.X - s - Theme.Px(18), _down.Y - 1, s + 2, s + 2);
 
         // pseudo + classe · PC (coupés par « … » avant l'étoile si la carte est étroite)
-        int tx = medal.Right + 12, tw = Math.Max(20, _star.X - 14 - tx);
+        int tx = medal.Right + Theme.Px(12), tw = Math.Max(20, _star.X - Theme.Px(14) - tx);
         const TextFormatFlags clip = TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
-        TextRenderer.DrawText(g, _acc.Name, Theme.DisplayFont(15), new Rectangle(tx, 11, tw, 26), Theme.Text, clip);
-        TextRenderer.DrawText(g, $"{_acc.Class}  ·  {_acc.Pc ?? "Ce PC"}", Theme.BodyFont(8.5f), new Rectangle(tx, 38, tw, 18), Theme.SubText, clip);
+        TextRenderer.DrawText(g, _acc.Name, Theme.DisplayFont(15), new Rectangle(tx, Theme.Px(11), tw, Theme.Px(26)), Theme.Text, clip);
+        TextRenderer.DrawText(g, $"{_acc.Class}  ·  {_acc.Pc ?? "Ce PC"}", Theme.BodyFont(8.5f), new Rectangle(tx, Theme.Px(38), tw, Theme.Px(18)), Theme.SubText, clip);
 
         Color arrow(string id, bool disabled) => disabled ? Theme.BorderLight : _hover == id ? Theme.Gold : Theme.GoldDark;
         Pictos.Draw(g, Picto.Up, _up, arrow("up", _first));
         Pictos.Draw(g, Picto.Down, _down, arrow("down", _last));
         Pictos.Draw(g, _leader ? Picto.Star : Picto.StarEmpty, _star, _leader || _hover == "star" ? Theme.Gold : Theme.SubText);
         if (_leader)
-            TextRenderer.DrawText(g, "CHEF", Theme.BodyFont(7.5f), new Rectangle(_star.X - 10, _star.Bottom, _star.Width + 20, 14), Theme.Gold, TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g, "CHEF", Theme.BodyFont(7.5f), new Rectangle(_star.X - Theme.Px(10), _star.Bottom, _star.Width + Theme.Px(20), Theme.Px(14)), Theme.Gold, TextFormatFlags.HorizontalCenter);
     }
 }
 
@@ -95,14 +96,14 @@ public sealed class AgentCard : Control
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         _agent = agent; _moonlightOk = moonlightOk; _paired = paired;
-        Height = 104;
-        Margin = new Padding(0, 0, 0, 8);
+        Height = Theme.Px(140); // boutons du bas sur leur propre ligne, sous les textes
+        Margin = Theme.Pad(0, 0, 0, 8);
         BackColor = Theme.Bg;
-        AssignButton = new WoodButton { Text = "Associer Moonlight", Icon = Picto.Link, Size = new Size(170, 30), Font = Theme.DisplayFont(10) };
+        AssignButton = new WoodButton { Text = "Associer Moonlight", Icon = Picto.Link, Size = Theme.Sz(170, 30), Font = Theme.DisplayFont(10) };
         // dispositions d'interface Dofus de ce PC copiées sur le PC distant
-        PresetsButton = new WoodButton { Text = "Copier interfaces", Icon = Picto.Menu, Size = new Size(170, 30), Font = Theme.DisplayFont(10) };
+        PresetsButton = new WoodButton { Text = "Copier interfaces", Icon = Picto.Menu, Size = Theme.Sz(170, 30), Font = Theme.DisplayFont(10) };
         // appairage : échanges signés, copier-coller et interfaces chiffrés
-        PairButton = new WoodButton { Text = paired ? "Réappairer" : "Appairer", Icon = Picto.Link, Size = new Size(130, 30), Font = Theme.DisplayFont(10), Highlight = !paired };
+        PairButton = new WoodButton { Text = paired ? "Réappairer" : "Appairer", Icon = Picto.Link, Size = Theme.Sz(130, 30), Font = Theme.DisplayFont(10), Highlight = !paired };
         Controls.Add(AssignButton);
         Controls.Add(PresetsButton);
         Controls.Add(PairButton);
@@ -111,9 +112,10 @@ public sealed class AgentCard : Control
     protected override void OnLayout(LayoutEventArgs e)
     {
         if (AssignButton == null || PresetsButton == null || PairButton == null) { base.OnLayout(e); return; } // appelé pendant le constructeur
-        AssignButton.Location = new Point(Width - AssignButton.Width - 14, Height - AssignButton.Height - 12);
-        PresetsButton.Location = new Point(Width - PresetsButton.Width - 14, 12);
-        PairButton.Location = new Point(AssignButton.Left - PairButton.Width - 8, AssignButton.Top);
+        int m14 = Theme.Px(14), m12 = Theme.Px(12);
+        AssignButton.Location = new Point(Width - AssignButton.Width - m14, Height - AssignButton.Height - m12);
+        PresetsButton.Location = new Point(Width - PresetsButton.Width - m14, m12);
+        PairButton.Location = new Point(Math.Max(m14, AssignButton.Left - PairButton.Width - Theme.Px(8)), AssignButton.Top);
         base.OnLayout(e);
     }
 
@@ -123,24 +125,25 @@ public sealed class AgentCard : Control
         g.Clear(BackColor);
         Theme.PaintCard(g, ClientRectangle, Theme.Card);
 
-        Pictos.Draw(g, Picto.Monitor, new RectangleF(16, 14, 30, 30), Theme.Gold);
+        Pictos.Draw(g, Picto.Monitor, new RectangleF(Theme.Px(16), Theme.Px(14), Theme.Px(30), Theme.Px(30)), Theme.Gold);
         const TextFormatFlags clip = TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
-        int beside = Math.Max(20, PairButton.Left - 26), top = Math.Max(20, PresetsButton.Left - 80);
-        TextRenderer.DrawText(g, _agent.Pc, Theme.DisplayFont(14), new Rectangle(56, 12, Math.Max(20, PresetsButton.Left - 66), 24), Theme.Text, clip);
+        int top = Math.Max(20, PresetsButton.Left - Theme.Px(80));
+        int x56 = Theme.Px(56), x70 = Theme.Px(70), x16 = Theme.Px(16), y37 = Theme.Px(37), h18 = Theme.Px(18);
+        TextRenderer.DrawText(g, _agent.Pc, Theme.DisplayFont(14), new Rectangle(x56, Theme.Px(12), Math.Max(20, PresetsButton.Left - Theme.Px(66)), Theme.Px(24)), Theme.Text, clip);
 
         bool online = _agent.Online;
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        using (var dot = new SolidBrush(online ? Theme.Green : Theme.Red)) g.FillEllipse(dot, 57, 41, 8, 8);
+        using (var dot = new SolidBrush(online ? Theme.Green : Theme.Red)) g.FillEllipse(dot, Theme.Px(57), Theme.Px(41), Theme.Px(8), Theme.Px(8));
         var sub = Theme.BodyFont(8.5f);
         string st = (online ? "Connecté" : "Hors ligne") + $"  ·  {_agent.Endpoint.Address}  ·  ";
-        TextRenderer.DrawText(g, st, sub, new Rectangle(70, 37, top, 18), Theme.SubText, clip);
-        int px = 70 + TextRenderer.MeasureText(g, st, sub, Size.Empty, TextFormatFlags.NoPadding).Width;
-        if (px < 70 + top - 20)
-            TextRenderer.DrawText(g, _paired ? "Appairé" : "Non appairé", sub, new Rectangle(px, 37, 70 + top - px, 18), _paired ? Theme.Green : Theme.Gold, clip);
+        TextRenderer.DrawText(g, st, sub, new Rectangle(x70, y37, top, h18), Theme.SubText, clip);
+        int px = x70 + TextRenderer.MeasureText(g, st, sub, Size.Empty, TextFormatFlags.NoPadding).Width;
+        if (px < x70 + top - Theme.Px(20))
+            TextRenderer.DrawText(g, _paired ? "Appairé" : "Non appairé", sub, new Rectangle(px, y37, x70 + top - px, h18), _paired ? Theme.Green : Theme.Gold, clip);
 
         string chars = _agent.Chars.Count > 0 ? string.Join(", ", _agent.Chars.Select(c => c.Name)) : "aucun personnage";
-        TextRenderer.DrawText(g, chars, sub, new Rectangle(16, 60, Width - 30, 18), Theme.Text, clip);
-        TextRenderer.DrawText(g, _moonlightOk ? "Moonlight OK" : "Moonlight non associée", sub, new Rectangle(16, 78, beside, 18),
+        TextRenderer.DrawText(g, chars, sub, new Rectangle(x16, Theme.Px(60), Width - Theme.Px(30), h18), Theme.Text, clip);
+        TextRenderer.DrawText(g, _moonlightOk ? "Moonlight OK" : "Moonlight non associée", sub, new Rectangle(x16, Theme.Px(78), Width - Theme.Px(30), h18),
             _moonlightOk ? Theme.Green : Theme.Red, clip);
     }
 }
@@ -148,8 +151,8 @@ public sealed class AgentCard : Control
 /// Fenêtre du code d'appairage : le code à taper sur le PC distant, valable 2 minutes.
 public sealed class PairForm : Form
 {
-    readonly Label _code = new() { Dock = DockStyle.Top, Height = 70, TextAlign = ContentAlignment.MiddleCenter };
-    readonly Label _info = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopCenter, Padding = new Padding(16, 4, 16, 0) };
+    readonly Label _code = new() { Dock = DockStyle.Top, Height = Theme.Px(70), TextAlign = ContentAlignment.MiddleCenter };
+    readonly Label _info = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopCenter, Padding = Theme.Pad(16, 4, 16, 0) };
     readonly System.Windows.Forms.Timer _tick = new() { Interval = 1000 };
     readonly DateTime _until = DateTime.Now.AddMinutes(2);
 
@@ -163,15 +166,15 @@ public sealed class PairForm : Form
         MaximizeBox = MinimizeBox = false;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(440, 230);
+        ClientSize = Theme.Sz(440, 230);
         BackColor = Theme.Bg;
         _code.Text = code[..3] + " " + code[3..];
         _code.Font = Theme.DisplayFont(30);
         _code.ForeColor = Theme.Gold;
         _info.Font = Theme.BodyFont(9.5f);
         _info.ForeColor = Theme.Text;
-        var close = new WoodButton { Text = "Annuler", Size = new Size(120, 32), Font = Theme.DisplayFont(10), Anchor = AnchorStyles.Bottom };
-        close.Location = new Point((ClientSize.Width - close.Width) / 2, ClientSize.Height - close.Height - 14);
+        var close = new WoodButton { Text = "Annuler", Size = Theme.Sz(120, 32), Font = Theme.DisplayFont(10), Anchor = AnchorStyles.Bottom };
+        close.Location = new Point((ClientSize.Width - close.Width) / 2, ClientSize.Height - close.Height - Theme.Px(14));
         close.Click += (_, _) => Close();
         Controls.Add(close);
         Controls.Add(_info);
@@ -214,7 +217,9 @@ public sealed class CharList : Control
     public string Hint { get; init; } = "";
     public string Empty { get; init; } = "";
 
-    const int Inset = 6, Head = 40, RowH = 36, PadX = 14;
+    static readonly int Inset = Theme.Px(6), Head = Theme.Px(40), RowH = Theme.Px(36), PadX = Theme.Px(14);
+    static int S(int v) => Theme.Px(v);
+    static float F(float v) => Theme.Pf(v);
     List<Row> _rows = new();
     string _title = "";
     int _hover = -1;
@@ -229,22 +234,22 @@ public sealed class CharList : Control
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         BackColor = Theme.Bg;
-        Margin = new Padding(0, 0, 0, 10);
+        Margin = Theme.Pad(0, 0, 0, 10);
     }
 
     public void SetRows(string title, List<Row> rows)
     {
         _title = title; _rows = rows; _hover = -1;
-        Height = Inset * 2 + Head + Math.Max(1, rows.Count) * RowH + 8;
+        Height = Inset * 2 + Head + Math.Max(1, rows.Count) * RowH + S(8);
         Invalidate();
     }
 
-    Rectangle RowRect(int i) => new(Inset + 8, Inset + Head + i * RowH, Width - Inset * 2 - 16, RowH - 2);
-    Rectangle CrossRect(int i) { var r = RowRect(i); return new Rectangle(r.Right - 30, r.Y + (r.Height - 22) / 2, 22, 22); }
-    Rectangle PenRect(int i) { var c = CrossRect(i); return new Rectangle(c.X - 28, c.Y, 22, 22); }
+    Rectangle RowRect(int i) => new(Inset + S(8), Inset + Head + i * RowH, Width - Inset * 2 - S(16), RowH - S(2));
+    Rectangle CrossRect(int i) { var r = RowRect(i); return new Rectangle(r.Right - S(30), r.Y + (r.Height - S(22)) / 2, S(22), S(22)); }
+    Rectangle PenRect(int i) { var c = CrossRect(i); return new Rectangle(c.X - S(28), c.Y, S(22), S(22)); }
 
     // bouton homme / femme : toujours dans la même colonne, à gauche de la place de la croix (et du crayon)
-    Rectangle SexRect(int i) { var c = CrossRect(i); int x = c.X - 32 - (_rows[i].Renamable ? 28 : 0); return new Rectangle(x, c.Y, 26, 22); }
+    Rectangle SexRect(int i) { var c = CrossRect(i); int x = c.X - S(32) - (_rows[i].Renamable ? S(28) : 0); return new Rectangle(x, c.Y, S(26), S(22)); }
 
     (int row, bool cross, bool pen, bool sex) HitTest(Point p)
     {
@@ -293,10 +298,10 @@ public sealed class CharList : Control
         string hint = Hint;
         var hf = Theme.BodyFont(8.5f);
         int hw = hint.Length > 0 ? TextRenderer.MeasureText(hint, hf).Width : 0;
-        TextRenderer.DrawText(g, _title, Theme.BodyFont(9.5f, FontStyle.Bold), new Rectangle(x, Inset + 6, Math.Max(20, w - hw - 12), Head - 10), Theme.Text, one);
-        if (hw > 0) TextRenderer.DrawText(g, hint, hf, new Rectangle(x + w - hw, Inset + 6, hw, Head - 10), Theme.SubText, one);
+        TextRenderer.DrawText(g, _title, Theme.BodyFont(9.5f, FontStyle.Bold), new Rectangle(x, Inset + S(6), Math.Max(20, w - hw - S(12)), Head - S(10)), Theme.Text, one);
+        if (hw > 0) TextRenderer.DrawText(g, hint, hf, new Rectangle(x + w - hw, Inset + S(6), hw, Head - S(10)), Theme.SubText, one);
         using (var sep = new Pen(Color.FromArgb(Theme.Light ? 28 : 40, Theme.Light ? Color.Black : Color.White)))
-            g.DrawLine(sep, x, Inset + Head - 2, x + w, Inset + Head - 2);
+            g.DrawLine(sep, x, Inset + Head - S(2), x + w, Inset + Head - S(2));
 
         if (_rows.Count == 0)
         {
@@ -308,36 +313,36 @@ public sealed class CharList : Control
             var row = _rows[i];
             var r = RowRect(i);
             if (i == _hover)
-                using (var hp = Theme.Rounded(r, 10)) using (var hb = new SolidBrush(Theme.Input)) g.FillPath(hb, hp);
+                using (var hp = Theme.Rounded(r, F(10))) using (var hb = new SolidBrush(Theme.Input)) g.FillPath(hb, hp);
 
             // case à cocher arrondie
-            var box = new RectangleF(r.X + 8, r.Y + (r.Height - 18) / 2f, 18, 18);
+            var box = new RectangleF(r.X + S(8), r.Y + (r.Height - S(18)) / 2f, S(18), S(18));
             if (Radio)
             {
                 using (var rb = new SolidBrush(Theme.Input)) g.FillEllipse(rb, box);
                 using (var rp = new Pen(row.On || i == _hover ? Theme.Gold : Theme.BorderLight, 1.4f)) g.DrawEllipse(rp, box);
-                if (row.On) { using var db = new SolidBrush(Theme.Gold); g.FillEllipse(db, RectangleF.Inflate(box, -4.5f, -4.5f)); }
+                if (row.On) { using var db = new SolidBrush(Theme.Gold); g.FillEllipse(db, RectangleF.Inflate(box, -F(4.5f), -F(4.5f))); }
             }
-            else using (var bp = Theme.Rounded(box, 5))
+            else using (var bp = Theme.Rounded(box, F(5)))
             {
                 if (row.On) { using var fb = new SolidBrush(Theme.Gold); g.FillPath(fb, bp); }
                 else { using var bb = new SolidBrush(Theme.Input); g.FillPath(bb, bp); using var pen = new Pen(i == _hover ? Theme.Gold : Theme.BorderLight, 1.4f); g.DrawPath(pen, bp); }
             }
             if (row.On && !Radio)
             {
-                using var ck = new Pen(Theme.OnAccent, 2f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round };
-                g.DrawLines(ck, new[] { new PointF(box.X + 4.5f, box.Y + 9.5f), new PointF(box.X + 7.8f, box.Y + 12.8f), new PointF(box.X + 13.5f, box.Y + 5.8f) });
+                using var ck = new Pen(Theme.OnAccent, F(2f)) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round };
+                g.DrawLines(ck, new[] { new PointF(box.X + F(4.5f), box.Y + F(9.5f)), new PointF(box.X + F(7.8f), box.Y + F(12.8f)), new PointF(box.X + F(13.5f), box.Y + F(5.8f)) });
             }
 
             // pastille d'état, nom, puis classe · PC (ou hors ligne)
-            int tx = (int)box.Right + 12;
-            if (row.Dot is { } dc) { using (var dot = new SolidBrush(dc)) g.FillEllipse(dot, tx, r.Y + r.Height / 2 - 4, 8, 8); tx += 16; }
-            int end = row.Female != null ? SexRect(i).X - 8 : row.Renamable ? PenRect(i).X - 8 : row.Removable ? CrossRect(i).X - 8 : r.Right - 10;
+            int tx = (int)box.Right + S(12);
+            if (row.Dot is { } dc) { using (var dot = new SolidBrush(dc)) g.FillEllipse(dot, tx, r.Y + r.Height / 2 - S(4), S(8), S(8)); tx += S(16); }
+            int end = row.Female != null ? SexRect(i).X - S(8) : row.Renamable ? PenRect(i).X - S(8) : row.Removable ? CrossRect(i).X - S(8) : r.Right - S(10);
             var nf = Theme.DisplayFont(11);
             int nw = Math.Min(TextRenderer.MeasureText(row.Name, nf).Width, Math.Max(20, end - tx));
             TextRenderer.DrawText(g, row.Name, nf, new Rectangle(tx, r.Y, nw, r.Height), row.On ? Theme.Text : Theme.Text, one);
-            if (end - tx - nw > 30)
-                TextRenderer.DrawText(g, "·  " + row.Sub, hf, new Rectangle(tx + nw + 8, r.Y, end - tx - nw - 8, r.Height), row.Warn ? Theme.Red : Theme.SubText, one);
+            if (end - tx - nw > S(30))
+                TextRenderer.DrawText(g, "·  " + row.Sub, hf, new Rectangle(tx + nw + S(8), r.Y, end - tx - nw - S(8), r.Height), row.Warn ? Theme.Red : Theme.SubText, one);
 
             if (row.Female is bool fem)
             {
@@ -345,18 +350,18 @@ public sealed class CharList : Control
                 var sr = SexRect(i);
                 bool hot = i == _hover && _hoverSex;
                 Color tint = fem ? Color.FromArgb(222, 104, 160) : Color.FromArgb(86, 148, 222);
-                using (var sp = Theme.Rounded(sr, 8))
+                using (var sp = Theme.Rounded(sr, F(8)))
                 {
                     using (var sb = new SolidBrush(Color.FromArgb(hot ? 70 : 38, tint))) g.FillPath(sb, sp);
                     using (var spen = new Pen(Color.FromArgb(hot ? 230 : 140, tint), 1.2f)) g.DrawPath(spen, sp);
                 }
-                using var sf = new Font("Segoe UI Symbol", 10.5f, FontStyle.Bold, GraphicsUnit.Point);
+                using var sf = new Font("Segoe UI Symbol", F(10.5f), FontStyle.Bold, GraphicsUnit.Point);
                 TextRenderer.DrawText(g, fem ? "♀" : "♂", sf, sr, tint, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
             if (row.Renamable)
-                Pictos.Draw(g, Picto.Pencil, RectangleF.Inflate(PenRect(i), -3, -3), i == _hover && _hoverPen ? Theme.Gold : Theme.SubText);
+                Pictos.Draw(g, Picto.Pencil, RectangleF.Inflate(PenRect(i), -S(3), -S(3)), i == _hover && _hoverPen ? Theme.Gold : Theme.SubText);
             if (row.Removable)
-                Pictos.Draw(g, Picto.Cross, RectangleF.Inflate(CrossRect(i), -3, -3), i == _hover && _hoverCross || row.Warn ? Theme.Red : Theme.SubText);
+                Pictos.Draw(g, Picto.Cross, RectangleF.Inflate(CrossRect(i), -S(3), -S(3)), i == _hover && _hoverCross || row.Warn ? Theme.Red : Theme.SubText);
         }
     }
 }
@@ -365,7 +370,7 @@ public sealed class CharList : Control
 public sealed class InputField : Control
 {
     public readonly TextBox Box;
-    const int Radius = 11, PadX = 11;
+    static readonly int Radius = Theme.Px(11), PadX = Theme.Px(11);
 
     public InputField(TextBox box)
     {
@@ -373,9 +378,9 @@ public sealed class InputField : Control
         Box = box;
         Box.BorderStyle = BorderStyle.None;
         Box.Anchor = AnchorStyles.None;
-        Height = 32;
+        Height = Theme.Px(32);
         Anchor = box.Anchor == AnchorStyles.None ? AnchorStyles.Left | AnchorStyles.Right : box.Anchor;
-        Margin = new Padding(3, 2, 3, 2); // même marge que le champ PC distant : bords alignés
+        Margin = Theme.Pad(3, 2, 3, 2); // même marge que le champ PC distant : bords alignés
         Cursor = Cursors.IBeam;
         Controls.Add(Box);
         Box.GotFocus += (_, _) => Invalidate();
@@ -430,7 +435,7 @@ public sealed class HostPicker : Control
     readonly WoodButton _arrow;
     readonly ContextMenuStrip _menu = new()
     {
-        ShowImageMargin = false, BackColor = Theme.Input, ForeColor = Theme.Text, Font = Theme.DisplayFont(10), Padding = new Padding(2, 4, 2, 4),
+        ShowImageMargin = false, BackColor = Theme.Input, ForeColor = Theme.Text, Font = Theme.DisplayFont(10), Padding = Theme.Pad(2, 4, 2, 4),
         Renderer = new ToolStripProfessionalRenderer(new DarkMenuColors())
     };
     public List<RemoteTarget> Items { get; } = new();
@@ -439,10 +444,10 @@ public sealed class HostPicker : Control
     public HostPicker()
     {
         BackColor = Theme.Card;
-        Height = 34;
+        Height = Theme.Px(34);
         Box = MainForm.InputBox("ex : 100.x.x.x ou nom du PC");
         _field = new InputField(Box) { Anchor = AnchorStyles.None, Margin = Padding.Empty };
-        _arrow = new WoodButton { Icon = Picto.Down, Size = new Size(30, 30) };
+        _arrow = new WoodButton { Icon = Picto.Down, Size = Theme.Sz(30, 30) };
         _arrow.Click += (_, _) => ShowMenu();
         Controls.Add(_field);
         Controls.Add(_arrow);
@@ -459,8 +464,9 @@ public sealed class HostPicker : Control
     {
         base.OnLayout(e);
         if (_arrow == null) return; // appelé pendant le constructeur
-        _field.SetBounds(0, (Height - 32) / 2, Math.Max(40, Width - 36), 32);
-        _arrow.SetBounds(Width - 31, (Height - 30) / 2, 30, 30);
+        int fh = Theme.Px(32), ah = Theme.Px(30);
+        _field.SetBounds(0, (Height - fh) / 2, Math.Max(Theme.Px(40), Width - Theme.Px(36)), fh);
+        _arrow.SetBounds(Width - ah - 1, (Height - ah) / 2, ah, ah);
     }
 
     void ShowMenu()
@@ -469,7 +475,7 @@ public sealed class HostPicker : Control
         _menu.BackColor = Theme.Input; // suit le thème choisi depuis
         foreach (var t in Items)
         {
-            var item = new ToolStripMenuItem($"{t.Host}   ·   {t.App}") { ForeColor = Theme.Text, Font = Theme.DisplayFont(10), Padding = new Padding(4, 3, 4, 3) };
+            var item = new ToolStripMenuItem($"{t.Host}   ·   {t.App}") { ForeColor = Theme.Text, Font = Theme.DisplayFont(10), Padding = Theme.Pad(4, 3, 4, 3) };
             item.Click += (_, _) => { Box.Text = t.Host; Picked?.Invoke(t); };
             _menu.Items.Add(item);
         }
@@ -509,7 +515,7 @@ public sealed class GoldCheck : Control
         Font = Theme.BodyFont(10);
         ForeColor = Theme.Text;
         BackColor = Theme.Bg;
-        Height = 30;
+        Height = Theme.Px(30);
         Cursor = Cursors.Hand;
     }
 
@@ -528,8 +534,9 @@ public sealed class GoldCheck : Control
         var g = e.Graphics;
         g.Clear(BackColor);
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        var box = new Rectangle(2, (Height - 20) / 2, 20, 20);
-        using (var path = Theme.Rounded(box, 6))
+        int bs = Theme.Px(20);
+        var box = new Rectangle(2, (Height - bs) / 2, bs, bs);
+        using (var path = Theme.Rounded(box, Theme.Pf(6)))
         {
             using var fill = new SolidBrush(_checked ? Theme.Gold : Theme.Input);
             g.FillPath(fill, path);
@@ -538,9 +545,9 @@ public sealed class GoldCheck : Control
         }
         if (_checked)
         {
-            using var tick = new Pen(Theme.OnAccent, 2.4f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round };
-            g.DrawLines(tick, new[] { new Point(box.X + 5, box.Y + 10), new Point(box.X + 9, box.Y + 14), new Point(box.X + 15, box.Y + 6) });
+            using var tick = new Pen(Theme.OnAccent, Theme.Pf(2.4f)) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round };
+            g.DrawLines(tick, new[] { new Point(box.X + Theme.Px(5), box.Y + Theme.Px(10)), new Point(box.X + Theme.Px(9), box.Y + Theme.Px(14)), new Point(box.X + Theme.Px(15), box.Y + Theme.Px(6)) });
         }
-        TextRenderer.DrawText(g, Text, Font, new Point(box.Right + 10, (Height - Font.Height) / 2), ForeColor, TextFormatFlags.NoPadding);
+        TextRenderer.DrawText(g, Text, Font, new Point(box.Right + Theme.Px(10), (Height - Font.Height) / 2), ForeColor, TextFormatFlags.NoPadding);
     }
 }
