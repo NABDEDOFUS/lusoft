@@ -43,6 +43,13 @@ public sealed class ToolsPanel : WebTabPanel
             case "save":
                 if (m.TryGetProperty("state", out var st)) _store.SaveState(st);
                 break;
+            case "stuff":
+                await SendStuff();
+                break;
+            case "big":
+                _big = B(m, "on");
+                BigChanged?.Invoke(_big);
+                break;
             case "icons":
                 // métier ouvert : ses icônes gardées sur le disque pour la prochaine fois hors ligne
                 if (m.TryGetProperty("ids", out var ids) && ids.ValueKind == JsonValueKind.Array)
@@ -60,6 +67,24 @@ public sealed class ToolsPanel : WebTabPanel
         catch (Exception ex) { Post(Error("Impossible de charger les données des métiers : " + Reason(ex) + ". Il faut internet une première fois.")); }
     }
 
+    async Task SendStuff()
+    {
+        try { PostRaw("{\"t\":\"stuffData\",\"data\":" + await _store.StuffJsonAsync() + "}"); }
+        catch (Exception ex) { Post(new JsonObject { ["t"] = "stuffError", ["text"] = "Impossible de charger les équipements : " + Reason(ex) + ". Il faut internet une première fois." }); }
+    }
+
+    /// Fenêtre agrandie pour le stuff (true) ou taille normale (false).
+    public event Action<bool>? BigChanged;
+    bool _big;
+
     /// L'onglet vient d'être affiché.
     public void Activated() => Post(new JsonObject { ["t"] = "activated" });
+
+    /// Un autre onglet est affiché : la fenêtre reprend sa taille normale.
+    public void Deactivated()
+    {
+        if (!_big) return;
+        _big = false;
+        BigChanged?.Invoke(false);
+    }
 }

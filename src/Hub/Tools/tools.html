@@ -282,6 +282,50 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 /* ---------- onglet Outils ---------- */
 .modes{display:flex;gap:8px;margin-bottom:12px}
 .modes .wood{flex:1;padding:7px 12px}
+.stbar{padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.stbar .r{display:flex;gap:6px;align-items:center}
+.stbar input,.stbar select{font-family:var(--display);font-size:14px;padding:4px 6px;min-width:0;flex:1}
+.stbar .lv{flex:none;width:64px}
+.stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.slot{position:relative;min-height:66px;border-radius:12px;background:var(--input);box-shadow:var(--shin);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 16px;cursor:pointer;text-align:center;font-size:11.5px;color:var(--sub)}
+.slot img{width:30px;height:30px;object-fit:contain}
+.slot .sn{color:var(--text);line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slot.on{outline:2px solid var(--gold)}
+.slot .sx{position:absolute;top:0;right:2px;border:0;background:none;color:var(--sub);font-size:15px;cursor:pointer;padding:0 3px}
+.slot.wide{grid-column:1/-1}
+.pick{padding:8px 10px;margin-bottom:10px}
+.pick .list{max-height:260px;overflow:auto;margin-top:6px}
+.pick .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pick input{font-family:var(--display);font-size:14px;padding:4px 6px;min-width:0;flex:1}
+.pick .lv{flex:none;width:60px}
+.chip{font-size:12px;padding:3px 9px}
+.sstats{padding:8px 12px;margin-bottom:10px}
+.srow{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;font-size:13px}
+.srow b{font-family:var(--display);font-weight:normal;color:var(--green)}
+.spanel{display:flex;flex-direction:column;gap:8px;min-width:0}
+.spcard{background:var(--card,var(--bg));border-radius:10px;box-shadow:var(--shin);padding:8px 10px}
+.spname{font-family:var(--display);color:var(--gold);font-size:15px;text-align:center}
+.spgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.spcol{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sprow{display:flex;align-items:center;gap:6px;font-size:13px;min-height:22px}
+.sprow b{font-family:var(--display);font-weight:normal;min-width:40px;text-align:right}
+.sprow span:not(.spn){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sprow .spn{width:52px;text-align:center}
+.sprow input{width:52px;text-align:center;font-family:var(--display);font-size:13px;padding:1px 3px}
+.sphead{color:var(--sub);font-size:11.5px;margin-bottom:2px}
+.stlayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;align-items:start;margin-bottom:10px}
+.figure{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fcols{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center}
+.fcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.fcol .slot{min-height:44px;padding:2px 8px;font-size:10.5px}
+.fcol .slot img{width:22px;height:22px}
+.fperso{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;background:var(--input);box-shadow:var(--shin);min-height:150px;text-align:center;font-size:12px;color:var(--sub);padding:6px}
+.fperso img{width:150px;height:150px;object-fit:contain}
+.fperso b{font-family:var(--display);font-weight:normal;color:var(--text);font-size:14px}
+.fdofus{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.fdofus .slot{min-height:58px;padding:3px 12px}
+.fdofus .slot img{width:26px;height:26px}
+@media (max-width:520px){ .stlayout{grid-template-columns:1fr} }
 .panel{padding:12px 14px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:2fr 1fr 1.3fr 1fr auto;gap:8px;align-items:end}
 @media (max-width:560px){ .grid{grid-template-columns:1fr 1fr} }
@@ -308,9 +352,9 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .rec .xp.zero{color:var(--muted)}
 .rec .act{display:flex;gap:5px;flex:none}
 .rec .act .wood{padding:2px 8px;font-size:12.5px}
-.ings{display:flex;flex-wrap:wrap;gap:3px;max-width:46%}
-.ing{position:relative;width:28px;height:28px;border-radius:7px;background:var(--input);box-shadow:var(--shin);flex:none}
-.ing img{width:24px;height:24px;margin:2px;object-fit:contain}
+.ings{display:grid;grid-template-columns:repeat(4,28px);gap:4px;justify-content:end;align-content:center;flex:none;max-width:46%}
+.ing{position:relative;width:28px;height:28px;border-radius:7px;background:var(--input);box-shadow:var(--shin);display:flex;align-items:center;justify-content:center;flex:none}
+.ing img,.ing .ph{width:24px;height:24px;object-fit:contain;display:block}
 .ing i{position:absolute;right:-3px;bottom:-4px;font-style:normal;font-size:10.5px;font-family:var(--display);color:var(--text);background:var(--card);border-radius:6px;padding:0 3px;box-shadow:var(--shs)}
 .need{display:flex;align-items:center;gap:10px;padding:5px 10px;margin-bottom:5px}
 .need img,.need .ph{width:28px;height:28px;object-fit:contain;flex:none}
@@ -332,7 +376,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 </head>
 <body>
 <div class="view" id="view">
-  <div class="modes"><button class="wood" id="mXp">XP métier</button><button class="wood" id="mList">Liste de crafts</button></div>
+  <div class="modes"><button class="wood" id="mXp">XP métier</button><button class="wood" id="mList">Liste de crafts</button><button class="wood" id="mStuff">Stuff</button></div>
   <div id="body"><div class="spin">Chargement des métiers…</div></div>
 </div>
 <script>
@@ -347,7 +391,7 @@ window.setTheme=name=>{ document.documentElement.className="t-"+name; };
 // ---------- données (envoyées par le hub, gardées sur le PC) ----------
 let D=null;            // {jobs, types, items, recipes}
 let byResult=new Map(); // objet -> recette
-let S={mode:"xp", job:0, xp:0, coef:100, epic:false, plan:[], list:[], owned:{}}; // état sauvegardé
+let S={mode:"xp", job:0, xp:0, coef:100, epic:false, plan:[], list:[], owned:{}, stuffs:[], cur:0, stuffTab:"eq"}; // état sauvegardé
 let filterXp="", sentIcons=new Set();
 const COEFS=[100,125,150,200,225,250,300,375,400,450,600];
 
@@ -399,10 +443,227 @@ let saveT=0;
 function save(){ clearTimeout(saveT); saveT=setTimeout(()=>send({t:"save",state:S}),400); }
 function toast(t){ const o=el("div","toast",t); document.body.append(o); setTimeout(()=>o.remove(),1800); }
 
+// ---------- Stuff : équipements et statistiques (données gardées sur le PC, envoyées par le hub) ----------
+const CLASS_IMG={{CLASS_LOGOS}};
+const CAP={1:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},2:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},3:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},4:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},5:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},6:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},7:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},8:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},9:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},10:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},11:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},12:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},13:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},14:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},15:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},16:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},17:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},18:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},20:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},21:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]}};
+const capOf=(breed,cid,v)=>{ const tiers=CAP[breed]?.[cid]; if(!tiers||v<=0) return 0; let s=0; for(let x=0;x<v;x++){ let c=tiers[0][1]; for(const [th,cc] of tiers) if(x>=th) c=cc; s+=c; } return s; };
+let SD=null, SItems=new Map(), SChars={}, CB=new Map(), stuffAsked=false, stuffErr="", pickSlot=null, stuffQ="", delArm=false, pStats=new Set(), pMin=1, pMax=200;
+const SLOTS=[ // [clé, nom, types d'objets]
+  ["coiffe","Coiffe",[16]],["cape","Cape",[17]],["familier","Familier",[18]],["amulette","Amulette",[1]],
+  ["anneau1","Anneau",[9]],["anneau2","Anneau",[9]],["ceinture","Ceinture",[10]],["bottes","Bottes",[11]],
+  ["dofus1","Dofus",[23]],["dofus2","Dofus",[23]],["dofus3","Dofus",[23]],["dofus4","Dofus",[23]],["dofus5","Dofus",[23]],["dofus6","Dofus",[23]],
+  ["bouclier","Bouclier",[82]],["arme","Arme",[2,3,4,5,6,7,8,19,22]]
+];
+function curStuff(){
+  if(!Array.isArray(S.stuffs)) S.stuffs=[];
+  if(!S.stuffs.length) S.stuffs.push({n:"Stuff 1", lv:200, eq:{}});
+  if(!(S.cur>=0 && S.cur<S.stuffs.length)) S.cur=0;
+  return S.stuffs[S.cur];
+}
+function statsOf(st){
+  const tot=new Map();
+  Object.values(st.eq).forEach(id=>{ const it=SItems.get(id); if(it) it[5].forEach(([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z; tot.set(c,t); }); });
+  return [...tot.entries()].sort((x,y)=>(SChars[x[0]]||"").localeCompare(SChars[y[0]]||"","fr"));
+}
+const sgn=v=>(v>0?"+":"")+v;
+function levelAt(sp,lv){ let best=null; for(const l of sp[3]) if(l[1]<=lv) best=l; return best; }
+function drawSpells(b,st){
+  const br=CB.get(st.breed);
+  if(!br){ b.append(el("div","more","Choisis une classe ci-dessus pour voir ses sorts.")); return; }
+  const list=el("div","card sstats");
+  [...br[3]].sort((x,y)=>(x[3][0]?x[3][0][1]:0)-(y[3][0]?y[3][0][1]:0) || x[1].localeCompare(y[1],"fr")).forEach(sp=>{
+    const row=el("div","rec"); const im=el("img"); im.src=sp[2]; im.referrerPolicy="no-referrer"; im.alt="";
+    const cur=levelAt(sp,st.lv), first=sp[3][0];
+    const nmEl=el("div","nm");
+    nmEl.append(el("b",null,sp[1]), el("span",null, cur ? "Niv. sort "+cur[0]+" · "+cur[2]+" PA" : (first ? "Dès le niveau "+first[1]+" · "+first[2]+" PA" : "Pas de données")));
+    row.append(im,nmEl); list.append(row);
+  });
+  b.append(list);
+}
+function slotEl(st,key,label){
+  const id=st.eq[key], it=id!=null?SItems.get(id):null;
+  const d=el("div","slot"+(pickSlot===key?" on":"")+(key==="arme"?" wide":""));
+  d.title=label;
+  if(it){ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; d.append(im, el("span","sn",it[1])); }
+  else d.append(el("span",null,label));
+  d.onclick=()=>{ pickSlot=pickSlot===key?null:key; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
+  if(it){ const x=el("button","sx","×"); x.title="Retirer"; x.onclick=e=>{ e.stopPropagation(); delete st.eq[key]; save(); draw(); }; d.append(x); }
+  return d;
+}
+function drawStuff(b){
+  if(!SD){
+    if(!stuffAsked){ stuffAsked=true; send({t:"stuff"}); }
+    b.append(el("div","spin", stuffErr || "Chargement des équipements…")); return;
+  }
+  const st=curStuff();
+  // gestion du stuff : choisir, nommer, classe, niveau, créer / enregistrer / supprimer
+  const bar=el("div","card stbar");
+  const r1=el("div","r"), sel=el("select");
+  S.stuffs.forEach((x,i)=>{ const o=el("option",null,x.n); o.value=String(i); o.selected=i===S.cur; sel.append(o); });
+  sel.onchange=()=>{ S.cur=+sel.value; pickSlot=null; delArm=false; save(); draw(); };
+  r1.append(sel);
+  const nm=el("input"); nm.value=st.n; nm.maxLength=40; nm.title="Nom du stuff"; nm.onchange=()=>{ st.n=nm.value.trim()||st.n; save(); draw(); };
+  r1.append(nm); bar.append(r1);
+  const r0=el("div","r"), cls=el("select");
+  cls.append(new Option("Choisis une classe…",""));
+  [...CB.values()].sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(br=>cls.append(new Option(br[1], String(br[0]))));
+  cls.value = st.breed!=null ? String(st.breed) : "";
+  cls.onchange=()=>{ st.breed = cls.value==="" ? undefined : +cls.value; pickSlot=null; save(); draw(); };
+  r0.append(cls); bar.append(r0);
+  const r2=el("div","r");
+  const lv=el("input","lv"); lv.type="number"; lv.min=1; lv.max=200; lv.value=st.lv; lv.title="Niveau du personnage";
+  lv.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lv.value)||200)); pickSlot=null; save(); draw(); };
+  const newB=el("button","wood","+ Nouveau"); newB.onclick=()=>{ S.stuffs.push({n:"Stuff "+(S.stuffs.length+1), lv:st.lv, eq:{}}); S.cur=S.stuffs.length-1; pickSlot=null; save(); draw(); };
+  const saveB=el("button","wood","Enregistrer"); saveB.onclick=()=>{ clearTimeout(saveT); send({t:"save",state:S}); toast("Stuff enregistré"); };
+  const delB=el("button","wood", delArm?"Confirmer ?":"Supprimer"); delB.onclick=()=>{
+    if(!delArm){ delArm=true; draw(); return; }
+    S.stuffs.splice(S.cur,1); S.cur=0; delArm=false; pickSlot=null; save(); draw(); };
+  r2.append(el("span",null,"Niveau"), lv, newB, saveB, delB); bar.append(r2);
+
+  // onglets : équipement, sorts de la classe, recherche d'objets
+  const tabs=el("div","modes");
+  const tE=el("button","wood"+(S.stuffTab!=="sorts"&&S.stuffTab!=="rech"?" on":""),"Équipement");
+  const tS=el("button","wood"+(S.stuffTab==="sorts"?" on":""),"Sorts");
+  const tR=el("button","wood"+(S.stuffTab==="rech"?" on":""),"Recherche");
+  tE.onclick=()=>{ S.stuffTab="eq"; pickSlot=null; save(); draw(); };
+  tS.onclick=()=>{ S.stuffTab="sorts"; pickSlot=null; save(); draw(); };
+  tR.onclick=()=>{ S.stuffTab="rech"; pickSlot=null; save(); draw(); };
+  tabs.append(tE,tS,tR);
+  b.append(bar, tabs);
+
+  if(S.stuffTab==="sorts"){ drawSpells(b,st); return; }
+  if(S.stuffTab==="rech"){ drawSearch(b,st); return; }
+
+  // disposition du créateur : statistiques | personnage et emplacements | gestion du stuff
+  const lay=el("div","stlayout");
+  // colonne de gauche, comme le créateur de référence : nom, bloc principal, caractéristiques (base / parcho), défenses
+  const left=el("div","spanel");
+  const sb=statsOf(st);
+  const tot=new Map(sb.map(([c,[,z]])=>[c,z]));
+  const idOf=n=>{ const e=Object.entries(SChars).find(([,v])=>v===n); return e?+e[0]:null; };
+  const val=n=>{ const id=idOf(n); return id==null ? 0 : (tot.get(id)||0); };
+  const sp=(v,label)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), el("span",null,label)); return d; };
+  const nameBox=el("div","spcard spname",st.n); left.append(nameBox);
+  const b1=el("div","spcard spgrid"), c1=el("div","spcol"), c2=el("div","spcol");
+  c1.append(sp("—","PdV"), sp("—","PP"), sp(val("PA"),"PA"), sp(val("PM"),"PM"), sp(val("Portée"),"PO"));
+  c2.append(sp(val("Initiative"),"Initiative"), sp(val("Critique"),"Critique"), sp(val("Prospection"),"PI"), sp(val("Soin"),"Soin"));
+  b1.append(c1,c2);
+  const b2=el("div","spcard"), base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
+  const hd=el("div","sprow sphead"); hd.append(el("span",null,"Caractéristique"), el("span","spn","Base"), el("span","spn","Parcho")); b2.append(hd);
+  ["Vitalité","Sagesse","Force","Intelligence","Chance","Agilité"].forEach(n=>{
+    const k=String(idOf(n));
+    const inp=(store)=>{ const i=el("input"); i.type="number"; i.value=store[k]||0; i.onchange=()=>{ store[k]=parseInt(i.value)||0; save(); draw(); }; const w=el("span","spn"); w.append(i); return w; };
+    const total=val(n)+(base[k]||0)+(parc[k]||0);
+    const d=el("div","sprow"); d.append(el("b",null,String(total)), el("span",null,n), inp(base), inp(parc)); b2.append(d);
+  });
+  const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), el("span",null,"Puissance")); b2.append(pu);
+  const capT=[10,11,12,13,14,15].reduce((s,cid)=>s+capOf(st.breed,cid,base[String(cid)]||0),0);
+  const cr=el("div","sprow"); cr.append(el("b",null,String(capT)), el("span",null,"Capital utilisé")); b2.append(cr);
+  const b3=el("div","spcard spgrid"), d1=el("div","spcol"), d2=el("div","spcol");
+  d1.append(sp(val("Fuite"),"Fuite"), sp(val("Esquive PA"),"Esq. PA"), sp(val("Esquive PM"),"Esq. PM"), sp(val("Pods"),"Pods"));
+  d2.append(sp(val("Tacle"),"Tacle"), sp(val("Retrait PA"),"Ret. PA"), sp(val("Retrait PM"),"Ret. PM"));
+  b3.append(d1,d2);
+  left.append(b1,b2,b3);  const mid=el("div","figure");
+  const cols=el("div","fcols");
+  const lc=el("div","fcol"), rc=el("div","fcol");
+  [["amulette","Amulette"],["familier","Familier"],["anneau1","Anneau"],["ceinture","Ceinture"],["bottes","Bottes"]].forEach(([k,l])=>lc.append(slotEl(st,k,l)));
+  [["coiffe","Coiffe"],["arme","Arme"],["anneau2","Anneau"],["bouclier","Bouclier"],["cape","Cape"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
+  const br=CB.get(st.breed);
+  const perso=el("div","fperso");
+  if(br){ const im=el("img"); im.src=CLASS_IMG[br[0]]||br[2]; im.referrerPolicy="no-referrer"; im.alt=""; perso.append(im, el("b",null,br[1]), el("span",null,"Niveau "+st.lv)); }
+  else perso.append(el("span",null,"Choisis une classe pour afficher les sorts"));
+  cols.append(lc, perso, rc);
+  const dofusRow=el("div","fdofus");
+  [1,2,3,4,5,6].forEach(i=>dofusRow.append(slotEl(st,"dofus"+i,"Dofus")));
+  mid.append(cols, dofusRow);
+  lay.append(left, mid);
+  b.append(lay);
+
+  // recherche d'objet pour l'emplacement ouvert : nom, niveau min/max, stats
+  if(pickSlot){
+    const def=SLOTS.find(s=>s[0]===pickSlot);
+    const box=el("div","card pick");
+    const q=el("input"); q.placeholder="Nom de l'objet…"; q.value=stuffQ;
+    const mn=el("input"); mn.type="number"; mn.min=1; mn.max=200; mn.value=pMin; mn.className="lv"; mn.title="Niveau minimum";
+    const mx=el("input"); mx.type="number"; mx.min=1; mx.max=200; mx.value=pMax; mx.className="lv"; mx.title="Niveau maximum";
+    const row1=el("div","r"); row1.append(q, el("span",null,"Niv"), mn, mx); box.append(row1);
+    const sSt=el("select"); sSt.append(new Option("+ Ajouter une stat…",""));
+    Object.entries(SChars).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,name])=>{ if(!pStats.has(+id)) sSt.append(new Option(name,id)); });
+    sSt.onchange=()=>{ if(sSt.value){ pStats.add(+sSt.value); draw(); } };
+    box.append(sSt);
+    if(pStats.size){ const chips=el("div","r"); [...pStats].forEach(c=>{ const ch=el("button","wood chip",(SChars[c]||("Stat "+c))+" ×"); ch.title="Retirer ce critère"; ch.onclick=()=>{ pStats.delete(c); draw(); }; chips.append(ch); }); box.append(chips); }
+    const list=el("div","list");
+    const fill=()=>{
+      list.textContent="";
+      const f=plain(stuffQ);
+      const rows=[...SItems.values()].filter(it=>def[2].includes(it[4]) && it[3]>=pMin && it[3]<=pMax && (!f||plain(it[1]).includes(f)) && [...pStats].every(c=>it[5].some(e=>e[0]===c)))
+        .sort((a,c)=>c[3]-a[3]||a[1].localeCompare(c[1],"fr")).slice(0,80);
+      if(!rows.length){ list.append(el("div","more","Aucun objet ne correspond.")); return; }
+      rows.forEach(it=>{
+        const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
+        const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]));
+        row.append(im, nmEl); row.title=it[1];
+        row.onclick=()=>{ st.eq[pickSlot]=it[0]; pickSlot=null; stuffQ=""; save(); draw(); };
+        list.append(row);
+      });
+    };
+    q.oninput=()=>{ stuffQ=q.value; fill(); };
+    mn.onchange=()=>{ pMin=Math.min(200,Math.max(1,parseInt(mn.value)||1)); fill(); };
+    mx.onchange=()=>{ pMax=Math.min(200,Math.max(1,parseInt(mx.value)||200)); fill(); };
+    box.append(list); b.append(box); fill();
+    q.focus();
+  }
+}
+// recherche globale : seulement les objets équipables (types d'équipement gardés par l'hub)
+const TYPE_SLOTS={1:["amulette"],9:["anneau1","anneau2"],10:["ceinture"],11:["bottes"],16:["coiffe"],17:["cape"],18:["familier"],82:["bouclier"],
+  23:["dofus1","dofus2","dofus3","dofus4","dofus5","dofus6"],2:["arme"],3:["arme"],4:["arme"],5:["arme"],6:["arme"],7:["arme"],8:["arme"],19:["arme"],22:["arme"]};
+const RECH_CATS=[["Toutes catégories",null],["Amulette",[1]],["Anneau",[9]],["Ceinture",[10]],["Bottes",[11]],["Coiffe",[16]],["Cape",[17]],["Familier",[18]],["Bouclier",[82]],["Dofus",[23]],["Arme",[2,3,4,5,6,7,8,19,22]]];
+let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat=0;
+function drawSearch(b,st){
+  const box=el("div","card pick");
+  const row1=el("div","r"); const q=el("input"); q.placeholder="Nom de l'objet…"; q.value=rQ;
+  const cat=el("select"); RECH_CATS.forEach((c,i)=>cat.append(new Option(c[0], String(i)))); cat.value=String(rCat);
+  row1.append(q,cat); box.append(row1);
+  const row2=el("div","r");
+  const mn=el("input"); mn.type="number"; mn.min=1; mn.max=200; mn.value=rMin; mn.className="lv"; mn.title="Niveau minimum";
+  const mx=el("input"); mx.type="number"; mx.min=1; mx.max=200; mx.value=rMax; mx.className="lv"; mx.title="Niveau maximum";
+  row2.append(el("span",null,"Niv"), mn, mx); box.append(row2);
+  const sSt=el("select"); sSt.append(new Option("+ Ajouter une stat…",""));
+  Object.entries(SChars).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,name])=>{ if(!rStats.has(+id)) sSt.append(new Option(name,id)); });
+  sSt.onchange=()=>{ if(sSt.value){ rStats.add(+sSt.value); draw(); } };
+  box.append(sSt);
+  if(rStats.size){ const chips=el("div","r"); [...rStats].forEach(c=>{ const ch=el("button","wood chip",(SChars[c]||("Stat "+c))+" ×"); ch.onclick=()=>{ rStats.delete(c); draw(); }; chips.append(ch); }); box.append(chips); }
+  const list=el("div","list");
+  const fill=()=>{
+    list.textContent="";
+    const f=plain(rQ), types=RECH_CATS[rCat][1];
+    const rows=[...SItems.values()].filter(it=>(!types||types.includes(it[4])) && it[3]>=rMin && it[3]<=rMax && (!f||plain(it[1]).includes(f)) && [...rStats].every(c=>it[5].some(e=>e[0]===c)))
+      .sort((a,c)=>c[3]-a[3]||a[1].localeCompare(c[1],"fr"));
+    if(!rows.length){ list.append(el("div","more","Aucun objet ne correspond.")); return; }
+    rows.slice(0,100).forEach(it=>{
+      const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
+      const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]));
+      row.append(im,nmEl); row.title="Équiper : "+it[1];
+      row.onclick=()=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(!keys.length) return; st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Équipé : "+it[1]); };
+      list.append(row);
+    });
+    if(rows.length>100) list.append(el("div","more","… "+(rows.length-100)+" autres : affine la recherche"));
+  };
+  q.oninput=()=>{ rQ=q.value; fill(); };
+  cat.onchange=()=>{ rCat=+cat.value; fill(); };
+  mn.onchange=()=>{ rMin=Math.min(200,Math.max(1,parseInt(mn.value)||1)); fill(); };
+  mx.onchange=()=>{ rMax=Math.min(200,Math.max(1,parseInt(mx.value)||200)); fill(); };
+  box.append(list); b.append(box); fill();
+}function setMode(m){
+  const was=S.mode; S.mode=m; save(); draw();
+  if(was!==m && (was==="stuff" || m==="stuff")) send({t:"big", on:m==="stuff"});
+}
+
 // ---------- affichage ----------
 function draw(){
-  $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list");
+  $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list"); $("mStuff").classList.toggle("on",S.mode==="stuff");
   const b=$("body"); b.textContent="";
+  if(S.mode==="stuff"){ drawStuff(b); return; }
   if(!D){ b.append(el("div","spin",prog||"Chargement des métiers…")); return; }
   if(S.mode==="xp") drawXp(b); else drawList(b);
 }
@@ -583,15 +844,19 @@ function prefetchIcons(){
   send({t:"icons",ids:[...ids]});
 }
 
-$("mXp").onclick=()=>{ S.mode="xp"; save(); draw(); };
-$("mList").onclick=()=>{ S.mode="list"; save(); draw(); };
+$("mXp").onclick=()=>setMode("xp");
+$("mList").onclick=()=>setMode("list");
+$("mStuff").onclick=()=>setMode("stuff");
 
 window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   switch(m.t){
     case "init":{
       const s=m.state||{};
-      if(s.mode==="xp"||s.mode==="list") S.mode=s.mode;
+      if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff") S.mode=s.mode;
+      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, breed:Number.isInteger(x.breed)?x.breed:undefined, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}}));
+      if(Number.isInteger(s.cur)) S.cur=s.cur;
+      if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
       if(Number.isInteger(s.job)) S.job=s.job;
       if(Number.isFinite(s.xp)) S.xp=Math.max(0,s.xp);
       if(COEFS.includes(s.coef)) S.coef=s.coef;
@@ -610,7 +875,11 @@ window.chrome.webview.addEventListener("message",ev=>{
       byResult=new Map(); D.recipes.forEach(r=>{ if(!byResult.has(r[0])) byResult.set(r[0],rec(r)); });
       draw(); prefetchIcons(); break;
     case "error": if(!D){ const b=$("body"); b.textContent=""; const e=el("div","empty",m.text); const r=el("button","wood","Réessayer"); r.onclick=()=>{ prog=""; draw(); send({t:"reload"}); }; e.append(el("br"),el("br"),r); b.append(e); } else toast(m.text); break;
-    case "activated": break;
+    case "activated": if(S.mode==="stuff") send({t:"big",on:true}); break; // onglet réaffiché : la fenêtre reprend sa grande taille
+    case "stuffData":
+      SD=m.data; SChars=SD.chars||{}; SItems=new Map((SD.items||[]).map(it=>[it[0],it])); CB=new Map((SD.breeds||[]).map(br=>[br[0],br]));
+      draw(); break;
+    case "stuffError": stuffErr=m.text; if(S.mode==="stuff") draw(); break;
   }
 });
 // Bulles des « title » aux couleurs de l'app, immédiates.

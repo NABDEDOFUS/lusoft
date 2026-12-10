@@ -90,7 +90,8 @@ public abstract class WebTabPanel : Panel
             // thème posé dès le chargement (pas de flash), puis suivi en direct
             core.NavigateToString(ReadResource(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{Theme.P.Name}\">")
                 .Replace("{{DOFUS_OCRE}}", GameIcon("dofus-ocre.png", "https://api.dofusdb.fr/img/items/23012.png"))
-                .Replace("{{DOFUS_EMERAUDE}}", GameIcon("dofus-emeraude.png", "https://api.dofusdb.fr/img/items/23002.png")));
+                .Replace("{{DOFUS_EMERAUDE}}", GameIcon("dofus-emeraude.png", "https://api.dofusdb.fr/img/items/23002.png"))
+            .Replace("{{CLASS_LOGOS}}", ClassLogosJson()));
             Theme.Changed += ApplyTheme;
             Disposed += (_, _) => Theme.Changed -= ApplyTheme;
         }
@@ -175,6 +176,24 @@ public abstract class WebTabPanel : Panel
         using var ms = new MemoryStream();
         s.CopyTo(ms);
         return "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
+    }
+
+    /// Modèles des classes du jeu (skins\classe-N.png, N = identifiant de la classe) : {"N": image} pour l'onglet Stuff.
+    static string ClassLogosJson()
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        var o = new JsonObject();
+        foreach (string n in asm.GetManifestResourceNames())
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(n, @"\.skins\.classe-(\d+)\.png$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!m.Success) continue;
+            using var s = asm.GetManifestResourceStream(n);
+            if (s == null) continue;
+            using var ms = new MemoryStream();
+            s.CopyTo(ms);
+            o[m.Groups[1].Value] = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
+        }
+        return o.ToJsonString();
     }
 
     protected static string ReadResource(string name)

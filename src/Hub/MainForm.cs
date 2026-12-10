@@ -17,6 +17,25 @@ public sealed class MainForm : Form
     BossPanel _boss = null!;
     RoutePanel _route = null!;
     ToolsPanel _tools = null!;
+    Size? _sizeBeforeBig; // taille normale, retrouvée en quittant le stuff
+
+    /// Onglet Stuff ouvert : fenêtre plus grande (restée dans l'écran) ; reprise de la taille normale en le quittant.
+    void SetToolsBig(bool on)
+    {
+        if (on && _sizeBeforeBig == null)
+        {
+            _sizeBeforeBig = Size;
+            var wa = Screen.FromControl(this).WorkingArea;
+            var big = Theme.Sz(640, 760);
+            Size = new Size(Math.Min(big.Width, wa.Width), Math.Min(big.Height, wa.Height));
+            Location = new Point(Math.Max(wa.Left, Math.Min(Location.X, wa.Right - Width)), Math.Max(wa.Top, Math.Min(Location.Y, wa.Bottom - Height)));
+        }
+        else if (!on && _sizeBeforeBig is { } normal)
+        {
+            Size = normal;
+            _sizeBeforeBig = null;
+        }
+    }
     MetamobPanel _metamob = null!;
     readonly List<Panel> _pages = new();
     readonly List<FoldHeader> _folds = new();
@@ -309,6 +328,7 @@ public sealed class MainForm : Form
             if (i == 4) { _ = _route.EnsureStartedAsync(); _route.Activated(); }
             if (i == 5) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); }
             if (i == 6) { _ = _tools.EnsureStartedAsync(); _tools.Activated(); }
+            else _tools.Deactivated(); // onglet Stuff : la fenêtre reprend sa taille normale en quittant Outils
             if (i == 7) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
             SyncFloatBar();
         };
@@ -461,6 +481,7 @@ public sealed class MainForm : Form
         // ===== Outils (XP de métier, liste de crafts ; données gardées sur le PC) =====
         var pTools = NewPage();
         _tools = new ToolsPanel(_log);
+        _tools.BigChanged += SetToolsBig;
         pTools.Controls.Add(_tools);
 
         // ===== Boss (fiches de combat, données publiques) =====
@@ -953,7 +974,14 @@ public sealed class MainForm : Form
         string code = _core.StartPairing();
         var f = new PairForm(code, pc);
         _pairForm = f;
-        void OnPaired(string who) { if (!f.IsDisposed) f.Done(); _agentSig = null; RefreshView(); }
+        void OnPaired(string who)
+        {
+            if (!f.IsDisposed) f.Done();
+            _agentSig = null;
+            // Moonlight trouvé tout seul (titre mémorisé ou fenêtre unique) : pas besoin du clic « Associer Moonlight »
+            if (_core.Agents.TryGetValue(who, out var ag) && _core.ResolveMoonlight(ag) == IntPtr.Zero) AssignMoonlight(who);
+            RefreshView();
+        }
         _core.Paired += OnPaired;
         f.FormClosed += (_, _) => { _core.Paired -= OnPaired; _core.StopPairing(); if (_pairForm == f) _pairForm = null; };
         f.Show(this);

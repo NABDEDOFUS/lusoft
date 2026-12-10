@@ -108,7 +108,9 @@ public sealed class HubCore : IDisposable
     {
         m.Pc = Environment.MachineName;
         m.Token = _cfg.Token;
-        if (KeyOf(agent.Pc) is { } key) Secure.Sign(m, key);
+        var key = KeyOf(agent.Pc);
+        if (key == null && m.T != "ack") return; // ordres seulement aux PC appairés (signés)
+        if (key != null) Secure.Sign(m, key);
         _ = Protocol.SendAsync(_udp, m, agent.Endpoint, repeat: 2);
     }
 
@@ -435,6 +437,9 @@ public sealed class HubCore : IDisposable
             }
             return;
         }
+
+        // PC non appairé : seule la découverte (hello) est acceptée ; focus, journal et copier-coller demandent l'appairage
+        if (key == null && m.T != "hello") return;
 
         // Agent appairé, mais ce hub n'a pas (ou plus) sa clé : l'agent refusera nos ordres tant qu'on ne réappaire pas
         if (key == null && !string.IsNullOrEmpty(m.Mac) && m.T == "hello" && m.Pc is { Length: > 0 and <= MaxName } signedPc

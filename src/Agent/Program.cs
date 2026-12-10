@@ -368,6 +368,8 @@ class AgentContext : ApplicationContext
                 }
                 continue;
             }
+            // pas encore appairé : aucun ordre accepté (focus, lancement, mise à jour), seulement l'accusé de réception
+            if (key == null && m.T != "ack") continue;
             if (m.T == "presets")
             {
                 // dispositions d'interface Dofus du PC du hub : posées ici (Dofus fermé), réponse dans le journal du hub.

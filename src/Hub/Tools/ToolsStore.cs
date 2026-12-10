@@ -148,6 +148,113 @@ public sealed class ToolsStore
         catch { return null; }
     }
 
+    // types d'objets équipables : 1 amulette, 9 anneau, 10 ceinture, 11 bottes, 16 coiffe, 17 cape, 18 familier, 23 dofus ;
+    // armes : 2 arc, 3 baguette, 4 bâton, 5 dague, 6 épée, 7 marteau, 8 pelle, 19 hache, 22 faux
+    static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 23, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
+    string StuffPath => Path.Combine(_dir, "stuff-v2.json"); // v2 : avec les classes et leurs sorts
+
+    /// Équipements et statistiques (onglet Stuff) : {chars: {id: nom}, items: [[id, nom, icône, niveau, type, [[stat, min, max]...]]]}.
+    /// Même principe que les métiers : téléchargé une fois, gardé 7 jours, le vieux fichier sert hors ligne.
+    public async Task<string> StuffJsonAsync(bool force = false)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            string? cached = File.Exists(StuffPath) ? File.ReadAllText(StuffPath) : null;
+            bool fresh = cached != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(StuffPath) < CacheAge;
+            if (!force && fresh) return cached!;
+            try
+            {
+                string json = await Task.Run(DownloadStuffAsync);
+                Write(StuffPath, json);
+                return json;
+            }
+            catch when (cached != null) { return cached; }
+        }
+        finally { _gate.Release(); }
+    }
+
+    async Task<string> DownloadStuffAsync()
+    {
+        var chars = new JsonObject();
+        for (int skip = 0; skip < 2000; skip += 50)
+        {
+            var data = await PageAsync($"/characteristics?$limit=50&$skip={skip}&$select[]=id&$select[]=name&$select[]=visible");
+            foreach (var c in data.OfType<JsonObject>())
+                if (c["visible"]?.GetValue<bool>() == true) chars[GuideStore.Int(c["id"]).ToString()] = Fr(c["name"]);
+            if (data.Count < 50) break;
+        }
+
+        var items = new JsonArray();
+        foreach (int type in StuffTypes)
+            for (int skip = 0; skip < 5000; skip += 50)
+            {
+                var data = await PageAsync($"/items?$limit=50&$skip={skip}&typeId={type}&$select[]=id&$select[]=name&$select[]=iconId&$select[]=level&$select[]=typeId&$select[]=effects");
+                foreach (var it in data.OfType<JsonObject>())
+                {
+                    var eff = new JsonArray();
+                    foreach (var e in (it["effects"] as JsonArray ?? new()).OfType<JsonObject>())
+                    {
+                        int c = GuideStore.Int(e["characteristic"]);
+                        if (chars.ContainsKey(c.ToString())) eff.Add(new JsonArray(c, GuideStore.Int(e["from"]), GuideStore.Int(e["to"])));
+                    }
+                    items.Add(new JsonArray(GuideStore.Int(it["id"]), Fr(it["name"]), GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), GuideStore.Int(it["typeId"]), eff));
+                }
+                if (data.Count < 50) break;
+            }
+        if (items.Count < 1500) throw new InvalidDataException("équipements incomplets"); // API à moitié répondue : le vieux fichier reste
+        return new JsonObject { ["chars"] = chars, ["items"] = items, ["breeds"] = await DownloadBreedsAsync() }.ToJsonString();
+    }
+
+    /// Classes et leurs sorts : [id, nom, image, [[id du sort, nom, image, [[niveau du sort, niveau requis, PA]...]]...]].
+    async Task<JsonArray> DownloadBreedsAsync()
+    {
+        var breeds = new List<(int Id, string Name, string Img, int[] Spells)>();
+        for (int skip = 0; skip < 200; skip += 50)
+        {
+            var data = await PageAsync($"/breeds?$limit=50&$skip={skip}&$select[]=id&$select[]=shortName&$select[]=img&$select[]=breedSpellsId");
+            foreach (var b in data.OfType<JsonObject>())
+                breeds.Add((GuideStore.Int(b["id"]), Fr(b["shortName"]), GuideStore.Str(b["img"]),
+                            (b["breedSpellsId"] as JsonArray ?? new()).Select(GuideStore.Int).Distinct().ToArray()));
+            if (data.Count < 50) break;
+        }
+        if (breeds.Count < 10) throw new InvalidDataException("classes incomplètes");
+
+        var spellIds = breeds.SelectMany(b => b.Spells).Distinct().ToArray();
+        var spells = new Dictionary<int, (string Name, string Img, int[] Levels)>();
+        for (int b0 = 0; b0 < spellIds.Length; b0 += 50)
+        {
+            string q = string.Concat(spellIds.Skip(b0).Take(50).Select(i => $"&id[$in][]={i}"));
+            foreach (var s in (await PageAsync($"/spells?$limit=50{q}&$select[]=id&$select[]=name&$select[]=iconId&$select[]=spellLevels")).OfType<JsonObject>())
+                spells[GuideStore.Int(s["id"])] = (Fr(s["name"]), $"{Api}/img/spells/sort_{GuideStore.Int(s["iconId"])}.png", (s["spellLevels"] as JsonArray ?? new()).Select(GuideStore.Int).ToArray());
+        }
+
+        var levelIds = spells.Values.SelectMany(s => s.Levels).Distinct().ToArray();
+        var levels = new Dictionary<int, (int Grade, int MinLvl, int Ap)>();
+        for (int b0 = 0; b0 < levelIds.Length; b0 += 50)
+        {
+            string q = string.Concat(levelIds.Skip(b0).Take(50).Select(i => $"&id[$in][]={i}"));
+            foreach (var l in (await PageAsync($"/spell-levels?$limit=50{q}&$select[]=id&$select[]=grade&$select[]=minPlayerLevel&$select[]=apCost")).OfType<JsonObject>())
+                levels[GuideStore.Int(l["id"])] = (GuideStore.Int(l["grade"]), GuideStore.Int(l["minPlayerLevel"]), GuideStore.Int(l["apCost"]));
+        }
+
+        var result = new JsonArray();
+        foreach (var b in breeds)
+        {
+            var sp = new JsonArray();
+            foreach (int sid in b.Spells)
+            {
+                if (!spells.TryGetValue(sid, out var s)) continue;
+                var lv = new JsonArray();
+                foreach (int lid in s.Levels.Where(levels.ContainsKey).OrderBy(lid => levels[lid].Grade))
+                    lv.Add(new JsonArray(levels[lid].Grade, levels[lid].MinLvl, levels[lid].Ap));
+                sp.Add(new JsonArray(sid, s.Name, s.Img, lv));
+            }
+            result.Add(new JsonArray(b.Id, b.Name, b.Img, sp));
+        }
+        return result;
+    }
+
     /// Ce que tu as saisi dans l'onglet (métier, XP, crafts prévus, liste de crafts) : un objet JSON gardé tel quel.
     public string LoadState()
     {
