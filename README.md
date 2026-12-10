@@ -119,6 +119,8 @@ Chaque profil garde sa propre progression. Les données sont téléchargées une
 L'onglet **Outils** (icône marteau, sous Metamob) contient deux outils :
 **XP de métier** (XP qui manque jusqu'au niveau visé et nombre de crafts de chaque recette pour y arriver) et **liste de crafts** (objets à fabriquer avec leur quantité, total des ingrédients à réunir).
 Les données des métiers sont téléchargées une fois, puis l'onglet marche sans internet. Ce qui est saisi est gardé.
+
+**Stuff** (même onglet) : créateur de stuff avec l'équipement, les caractéristiques totales, le capital utilisé et les sorts de la classe, plus une recherche d'objets par nom, niveau, stat et catégorie. Les stuffs sont gardés sur le PC.
 ## Onglet Boss
 
 L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
@@ -142,7 +144,7 @@ Tout ce qui a déjà été chargé reste consultable sans internet : listes de g
 Le hub et l'agent vérifient ce dépôt **à chaque lancement**. S'il y a une nouvelle version, une fenêtre
 avec une barre de progression la télécharge, puis le logiciel redémarre tout seul.
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
-(« HUB v1.0.28 · à jour » / « AGENT v1.0.28 · à jour »). Le bouton ⟳ juste à côté relance la recherche
+(« HUB v1.0.29 · à jour » / « AGENT v1.0.29 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
 
 ## Crédits
