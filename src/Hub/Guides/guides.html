@@ -236,7 +236,7 @@ const SECTIONS = [["mine","Mes guides"],["gp","Officiels (GP)"],["certified","Ce
 
 const PAGE = 40;
 
-let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"",
+let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"", caps:new Map(), captured:new Set(),
              prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profile:"", doneOpen:false};
 
 // ---------- utilitaires ----------
@@ -689,7 +689,32 @@ function renderStep(text){
   const ql=$("qline"); ql.textContent=""; ql.classList.toggle("hidden", !seen.size); ql.classList.toggle("past", past);
   ql.title=past?"Quête des étapes précédentes (cette étape n'en cite pas)":"";
   for(const q of seen.values()) ql.append(questHead("qchip", q));
+  renderCaptures(text, box);
   if(!box.textContent.trim() && !box.querySelector("img")) box.append(el("div","empty","Étape vide."));
+}
+
+// Captures Bworkshop citées par l'étape (<monster>) : case « capturé », partagée avec les onglets Boss et Metamob
+function capKey(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").trim(); }
+function capMap(list){ return new Map((list||[]).map(c=>[capKey(c.n), c])); }
+function renderCaptures(text, box){
+  const found=new Map();
+  for(const m of text.matchAll(/<monster[^>]*>([^<]+)<\/monster>/gi)){ const c=state.caps.get(capKey(m[1])); if(c && !found.has(c.id)) found.set(c.id, c); }
+  if(!found.size) return;
+  const wrap=el("div","caps");
+  for(const c of found.values()){
+    const on=state.captured.has(c.id);
+    const row=el("div","cb"+(on?" on":"")), b=el("span","box"), t=el("div","txt");
+    if(on) b.innerHTML=svgHtml("ok");
+    t.append(c.d==="ocre" ? "Capture Ocre : " : "Capture Émeraude : ", c.n);
+    row.append(b,t);
+    row.onclick=()=>{
+      const v=!state.captured.has(c.id); v ? state.captured.add(c.id) : state.captured.delete(c.id);
+      row.classList.toggle("on", v); b.innerHTML=v ? svgHtml("ok") : "";
+      send({t:"capture", id:c.id, on:v});
+    };
+    wrap.append(row);
+  }
+  box.append(wrap);
 }
 
 // Texte d'une étape (ou d'un bloc de quête) : cases à cocher et images ; ctx.idx numérote les cases sur toute l'étape
@@ -738,7 +763,7 @@ window.chrome.webview.addEventListener("message", ev=>{
   const m=ev.data;
   switch(m.t){
     case "init":
-      state.prefs=m.prefs; state.profile=m.profile||"";
+      state.prefs=m.prefs; state.profile=m.profile||""; state.caps=capMap(m.captures); state.captured=new Set(m.captured||[]);
       drawTabs();
       state.mine=m.mine; openSection(m.mine.length ? "mine" : "gp");
       break;
@@ -766,6 +791,7 @@ window.chrome.webview.addEventListener("message", ev=>{
       if(m.section && state.section===m.section){ state.lists[m.section]=state.lists[m.section]||null; showError(m.text); }
       break;
     case "back": if(state.guide) openSection("mine"); break;
+    case "captured": state.captured=new Set(m.ids||[]); if(state.guide) renderStep((state.guide.steps[state.step-1]||{}).text||""); break;
     case "cmd": runCmd(m.cmd); break;
     case "copyFailed": toast("Copie impossible : presse-papiers occupé, réessaie"); break;
     case "activated": if(!state.guide) openSection(state.section); break;

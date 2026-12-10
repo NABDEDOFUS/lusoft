@@ -11,6 +11,7 @@ public sealed class BossPanel : WebTabPanel
     protected override string[] LinkHosts => Hosts;
 
     readonly BossStore _store = new();
+    readonly MetamobStore _meta = new();
     readonly Dictionary<int, string> _notes;
     readonly Dictionary<string, int> _stats;
     readonly WoodButton _back;
@@ -26,6 +27,7 @@ public sealed class BossPanel : WebTabPanel
         _notes = _store.LoadNotes();
         _stats = _store.LoadStats();
         _back = AddTool(Picto.Back, "Retour à la liste des boss", "back", visible: false);
+        MetamobStore.CaptureChanged += OnCaptureChanged;
         _ = PrefetchAsync(); // dès le lancement du hub, même si l'onglet Boss n'est jamais ouvert
     }
 
@@ -42,7 +44,8 @@ public sealed class BossPanel : WebTabPanel
                 var pictos = _store.CachedPictos(out bool allPictos);
                 LoadProfile();
                 Post(new JsonObject { ["t"] = "init", ["stats"] = stats, ["notes"] = notes, ["closed"] = Arr(_store.LoadClosedSections()), ["pictos"] = pictos,
-                                      ["done"] = Arr(_done), ["profile"] = _profile, ["dofus"] = DofusMap() });
+                                      ["done"] = Arr(_done), ["profile"] = _profile, ["captures"] = MetamobStore.CaptureList(),
+                                      ["captured"] = Arr(_meta.CapturedIds(_profile)) });
                 // premier lancement : téléchargement en arrière-plan, sans retarder la liste
                 if (!allPictos) _ = Task.Run(async () => { var p = await _store.DownloadPictosAsync(); Post(new JsonObject { ["t"] = "pictos", ["pictos"] = p }); });
                 await SendList(false);
@@ -121,18 +124,15 @@ public sealed class BossPanel : WebTabPanel
         }
     }
 
-    /// Nom de capture → Dofus (ocre / émeraude), d'après les données Bworkshop embarquées : pictogramme dans la liste des boss.
-    static JsonObject DofusMap()
-    {
-        var map = new JsonObject();
-        if (JsonNode.Parse(ReadResource("bworkshop.json"))?["items"] is not JsonArray items) return map;
-        foreach (var it in items.OfType<JsonObject>())
-            if (it["cap"]?.GetValue<bool>() == true && it["dofus"]?.GetValue<string>() is string d && it["name"]?.GetValue<string>() is string n)
-                map[n] = d;
-        return map;
-    }
-
     bool _prefetching;
+
+    /// Captures cochées du profil actif (depuis un guide ou l'onglet Metamob) : marque dans la liste des boss.
+    void PostCaptured() => Post(new JsonObject { ["t"] = "captured", ["ids"] = Arr(_meta.CapturedIds(_profile)) });
+
+    void OnCaptureChanged(string profile)
+    {
+        if (profile == _profile) PostCaptured();
+    }
 
     /// Une fois par lancement : fiches complètes (sorts, butin, infos, astuces) et images de tous les boss gardées
     /// sur le disque, pour tout consulter hors ligne. Tourne sur le fil de l'interface (pas d'accès concurrent),
@@ -195,6 +195,7 @@ public sealed class BossPanel : WebTabPanel
         if (_profile == GuideStore.ActiveProfile(_cfg)) return;
         LoadProfile();
         Post(new JsonObject { ["t"] = "done", ["done"] = Arr(_done), ["profile"] = _profile });
+        PostCaptured();
     }
 
     /// L'onglet vient d'être affiché.

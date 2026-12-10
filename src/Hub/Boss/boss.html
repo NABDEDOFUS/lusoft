@@ -72,6 +72,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .egg.btn{cursor:pointer}
 .egg.btn:hover{background:var(--hover)}
 .egg.on{box-shadow:0 0 0 2px var(--gold)}
+.capd{display:inline-flex;vertical-align:-2px;margin-left:6px;width:14px;height:14px;color:var(--green)}
 .row .note{color:var(--sub);font-size:13px}
 .empty,.spin{color:var(--sub);text-align:center;padding:36px 20px}
 .credit{color:var(--muted);font-size:11px;text-align:center;margin-top:16px}
@@ -306,7 +307,7 @@ function picto(k,fallback){
   return w;
 }
 const EFFECT={96:["Eau",3],97:["Terre",1],98:["Air",4],99:["Feu",2],100:["Neutre",0],91:["Eau",3,1],92:["Terre",1,1],93:["Air",4,1],94:["Feu",2,1],95:["Neutre",0,1]};
-let state={boss:null, filter:"", dofus:{}, dofusF:null, sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0, done:new Set(), achNames:{}, profile:""};
+let state={boss:null, filter:"", caps:new Map(), captured:new Set(), dofusF:null, sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0, done:new Set(), achNames:{}, profile:""};
 
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 function img(src,cls){ const i=el("img",cls); try{ if(new URL(src).protocol==="https:") i.src=src; }catch{} i.alt=""; i.referrerPolicy="no-referrer"; i.onerror=()=>i.style.visibility="hidden"; return i; }
@@ -316,7 +317,8 @@ function plain(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowe
 // Pictogramme du Dofus de la capture de ce boss (ocre / émeraude) ; cliquable : ne montre que les boss de ce Dofus
 const EGG={ocre:"#C98A3A", emeraude:"#3FA56A"};
 function dkey(s){ return plain(s).replace(/[’']/g," ").replace(/\s+/g," ").trim(); }
-function dofusOf(b){ return state.dofus[dkey(b.name)]||null; }
+function capOf(b){ return state.caps.get(dkey(b.name))||null; }
+function dofusOf(b){ return capOf(b)?.d||null; }
 function egg(d){
   const s=el("span","egg btn"); s.dataset.d=d; s.title=(d==="ocre"?"Dofus Ocre":"Dofus Émeraude")+" — cliquer pour ne voir que ce Dofus";
   s.innerHTML='<svg viewBox="0 0 12 16" width="11" height="15"><ellipse cx="6" cy="9" rx="5" ry="6.5" fill="'+EGG[d]+'"/></svg>';
@@ -326,6 +328,7 @@ function egg(d){
 function bossRow(b){
   const r=el("div","card row");
   const nm=el("div","name"); const d=dofusOf(b); if(d) nm.append(egg(d)); nm.append(b.name);
+  const cap=capOf(b); if(cap && state.captured.has(cap.id)){ const ok=el("span","capd"); ok.innerHTML=svgHtml("ok"); ok.title="Capturé (coché dans un guide, Metamob ou ici)"; nm.append(ok); }
   r.append(img(b.img), nm);
   const lv=b.grades.map(g=>g.lvl); const lo=Math.min(...lv), hi=Math.max(...lv);
   b._badge=el("span","achb"); achBadge(b);
@@ -810,7 +813,8 @@ function drawInfo(){
 window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   switch(m.t){
-    case "init": state.stats=Object.assign(state.stats,m.stats||{}); state.notes=m.notes||{}; state.closed=Array.isArray(m.closed)?m.closed:[]; state.pictos=m.pictos||{}; state.done=new Set(m.done||[]); state.profile=m.profile||""; state.dofus=Object.fromEntries(Object.entries(m.dofus||{}).map(([k,v])=>[dkey(k),v])); drawList(); break;
+    case "init": state.stats=Object.assign(state.stats,m.stats||{}); state.notes=m.notes||{}; state.closed=Array.isArray(m.closed)?m.closed:[]; state.pictos=m.pictos||{}; state.done=new Set(m.done||[]); state.profile=m.profile||""; state.caps=new Map((m.captures||[]).map(c=>[dkey(c.n),c])); state.captured=new Set(m.captured||[]); drawList(); break;
+    case "captured": state.captured=new Set(m.ids||[]); for(const b of state.boss||[]) delete b._row; drawList(); break;
     case "done": state.done=new Set(m.done||[]); state.profile=m.profile||""; refreshBadges(); if(state.cur) drawInfo(); break;
     case "achnames": Object.assign(state.achNames, m.names||{}); refreshBadges(); break;
     case "pictos": state.pictos=m.pictos||{}; if(state.cur) drawDetail(); break;

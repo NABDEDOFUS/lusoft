@@ -21,6 +21,7 @@ public sealed class MetamobPanel : WebTabPanel
     {
         _cfg = cfg;
         AddTool(Picto.Refresh, "Retélécharger la quête Metamob", "reload");
+        MetamobStore.CaptureChanged += OnCaptureChanged;
         _ = PrefetchAsync(); // après le lancement du hub, sans se mêler aux autres téléchargements
     }
 
@@ -100,6 +101,14 @@ public sealed class MetamobPanel : WebTabPanel
     {
         if (_profile == GuideStore.ActiveProfile(_cfg)) return;
         LoadProfile();
+        Post(new JsonObject { ["t"] = "done", ["done"] = Arr(_done), ["bw"] = JsonNode.Parse(_bw), ["profile"] = _profile });
+    }
+
+    /// Capture cochée depuis un guide ou l'onglet Boss : la checklist se met à jour sans recharger.
+    void OnCaptureChanged(string profile)
+    {
+        if (profile != _profile) return;
+        _bw = _store.LoadBw(_profile);
         Post(new JsonObject { ["t"] = "done", ["done"] = Arr(_done), ["bw"] = JsonNode.Parse(_bw), ["profile"] = _profile });
     }
 

@@ -164,6 +164,39 @@ public sealed class MetamobStore
         try { File.Delete(BwPath(profile)); } catch { }
     }
 
+    /// Une capture cochée (guide, onglet Boss ou Metamob) : les autres onglets se mettent à jour avec le profil concerné.
+    public static event Action<string>? CaptureChanged;
+
+    /// Captures Bworkshop avec un Dofus : nom, id et Dofus (ocre / émeraude). Pour le pictogramme et la coche des guides.
+    public static JsonArray CaptureList()
+    {
+        var list = new JsonArray();
+        using var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("bworkshop.json");
+        if (s == null || JsonNode.Parse(s)?["items"] is not JsonArray items) return list;
+        foreach (var it in items.OfType<JsonObject>())
+            if (it["cap"]?.GetValue<bool>() == true && it["dofus"]?.GetValue<string>() is string d)
+                list.Add(new JsonObject { ["n"] = it["name"]?.GetValue<string>(), ["id"] = it["id"]?.GetValue<string>(), ["d"] = d });
+        return list;
+    }
+
+    /// Ids des captures cochées pour ce profil.
+    public List<string> CapturedIds(string profile) =>
+        (JsonNode.Parse(LoadBw(profile))?["done"] as JsonArray)?.Select(x => x?.GetValue<string>()).OfType<string>().ToList() ?? new();
+
+    /// Coche ou décoche une capture pour ce profil ; les pierres et les autres cases sont gardées.
+    public void SetCaptured(string profile, string id, bool on)
+    {
+        if (GuideStore.CleanName(profile).Length == 0 || id.Length == 0) return;
+        var node = JsonNode.Parse(LoadBw(profile)) as JsonObject ?? new JsonObject();
+        var ids = CapturedIds(profile);
+        ids.Remove(id);
+        if (on) ids.Add(id);
+        node["done"] = new JsonArray(ids.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+        Directory.CreateDirectory(Path.Combine(_dir, "progres"));
+        Write(BwPath(profile), node.ToJsonString());
+        CaptureChanged?.Invoke(profile);
+    }
+
     static void Move(string from, string to)
     {
         try { if (File.Exists(from) && from != to) File.Move(from, to, overwrite: true); } catch { }

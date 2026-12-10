@@ -246,6 +246,9 @@ function buildTier(list, t){
   }
 }
 
+// Dofus (ocre / émeraude) d'une capture portant ce nom, sinon null
+function capDofusByName(n){ const c=BW.items.find(i=>i.cap && i.dofus && plain(i.name)===plain(n)); return c ? c.dofus : null; }
+
 // Quête Ocre : chaque étape est une section avec tous ses monstres ; un boss déjà listé dans un palier partage sa case.
 function buildQuest(list){
   for (const s of D.steps){
@@ -255,7 +258,7 @@ function buildQuest(list){
       const lv="Niv. "+m.a+(m.b!==m.a?"-"+m.b:"");
       const more=m.m?" · +"+m.m+" lieu"+(m.m>1?"x":""):"";
       const bid=revLinks.get(m.id), cap=bid!=null ? BW.items.find(i=>i.id===bid) : null;
-      const dofus = cap ? cap.dofus : (BW.items.find(i=>i.cap && i.dofus && plain(i.name)===plain(m.n))||{}).dofus||null;
+      const dofus = cap ? cap.dofus : capDofusByName(m.n);
       addRow(rec, body, {dofus, step:s.k, kind:"q", key:m.id, name:m.n, meta:lv+(m.z?" · "+m.z:"")+more, tags:cap?"Capture : "+cap.name:"", img:"https://www.metamob.fr/img/monsters/"+m.id+".png"});
     }
   }

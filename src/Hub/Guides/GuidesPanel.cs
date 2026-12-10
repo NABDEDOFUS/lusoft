@@ -18,6 +18,7 @@ public sealed class GuidesPanel : WebTabPanel
 
     readonly HubConfig _cfg;
     readonly GuideStore _store = new();
+    readonly MetamobStore _meta = new(); // captures cochées (partagées avec Boss et Metamob)
     GuideStore.Profile _profile = new();
     readonly GuideStore.Prefs _prefs;
     readonly WoodButton _back;
@@ -29,7 +30,14 @@ public sealed class GuidesPanel : WebTabPanel
         _cfg = cfg;
         _prefs = _store.LoadPrefs();
         _back = AddTool(Picto.Back, "Retour à mes guides", "back", visible: false);
+        MetamobStore.CaptureChanged += OnCaptureChanged;
         _ = Task.Run(PrefetchAsync);
+    }
+
+    /// Capture cochée depuis un autre onglet : les cases des guides ouverts suivent.
+    void OnCaptureChanged(string profile)
+    {
+        if (profile == CurrentProfile()) Post(new JsonObject { ["t"] = "captured", ["ids"] = Arr(_meta.CapturedIds(profile)) });
     }
 
     /// À chaque ouverture du hub : les guides officiels GP absents du PC sont téléchargés en arrière-plan
@@ -235,6 +243,8 @@ public sealed class GuidesPanel : WebTabPanel
                     ["mine"] = mine,
                     ["prefs"] = new JsonObject { ["travel"] = _prefs.Travel },
                     ["profile"] = p,
+                    ["captures"] = MetamobStore.CaptureList(),
+                    ["captured"] = Arr(_meta.CapturedIds(p)),
                 });
                 _ready = true;
                 if (_pendingOpen > 0) { int id = _pendingOpen; _pendingOpen = 0; await OpenGuide(id, 0); }
@@ -312,6 +322,13 @@ public sealed class GuidesPanel : WebTabPanel
                 if (B(m, "on")) list.Add(idx);
                 if (list.Count == 0) _profile.Checks.Remove(key);
                 SaveProfile();
+                break;
+            }
+            case "capture":
+            {
+                string id = S(m, "id");
+                if (id.Length is 0 or > 80) return;
+                _meta.SetCaptured(CurrentProfile(), id, B(m, "on"));
                 break;
             }
             case "prefs":
