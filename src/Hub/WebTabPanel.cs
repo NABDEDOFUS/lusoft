@@ -87,7 +87,9 @@ public abstract class WebTabPanel : Panel
                 finally { deferral.Complete(); }
             };
             // thème posé dès le chargement (pas de flash), puis suivi en direct
-            core.NavigateToString(ReadResource(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{Theme.P.Name}\">"));
+            core.NavigateToString(ReadResource(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{Theme.P.Name}\">")
+                .Replace("{{DOFUS_OCRE}}", GameIcon("dofus-ocre.png", "https://api.dofusdb.fr/img/items/23012.png"))
+                .Replace("{{DOFUS_EMERAUDE}}", GameIcon("dofus-emeraude.png", "https://api.dofusdb.fr/img/items/23002.png")));
             Theme.Changed += ApplyTheme;
             Disposed += (_, _) => Theme.Changed -= ApplyTheme;
         }
@@ -161,6 +163,18 @@ public abstract class WebTabPanel : Panel
     protected abstract Task OnMessage(string type, JsonElement m);
 
     // ---------- Outils ----------
+
+    /// Icône du jeu (dossier skins, hors Git) intégrée à la page ; sans elle, l'adresse publique de secours.
+    static string GameIcon(string file, string fallback)
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        string? name = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(".skins." + file, StringComparison.OrdinalIgnoreCase));
+        using var s = name == null ? null : asm.GetManifestResourceStream(name);
+        if (s == null) return fallback;
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
+    }
 
     protected static string ReadResource(string name)
     {

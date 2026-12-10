@@ -236,7 +236,7 @@ const SECTIONS = [["mine","Mes guides"],["gp","Officiels (GP)"],["certified","Ce
 
 const PAGE = 40;
 
-let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"", caps:new Map(), captured:new Set(),
+let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"", caps:[], captured:new Set(),
              prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profile:"", doneOpen:false};
 
 // ---------- utilitaires ----------
@@ -695,10 +695,13 @@ function renderStep(text){
 
 // Captures Bworkshop citées par l'étape (<monster>) : case « capturé », partagée avec les onglets Boss et Metamob
 function capKey(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[’']/g," ").replace(/\s+/g," ").trim(); }
-function capMap(list){ return new Map((list||[]).map(c=>[capKey(c.n), c])); }
+// Une capture couvre plusieurs monstres : « Les 4 Tynrils » → chaque Tynril, « Minotot + Minotoror », « Gelées Royales » → Gelée Royale Bleue…
+function capWords(s){ return capKey(s).split(" ").map(w=>w.length>3 ? w.replace(/aux$/,"al").replace(/s$/,"") : w).join(" "); }
+function capPrep(list){ return (list||[]).map(c=>({...c, a:c.n.split(/\s*\+\s*/).map(p=>capWords(p.replace(/^(les\s+)?\d+\s+/i,"")))})); }
+function capFind(name){ const k=capWords(name); return state.caps.find(c=>c.a.some(a=>k===a || k.startsWith(a+" ")))||null; }
 function renderCaptures(text, box){
   const found=new Map();
-  for(const m of text.matchAll(/<monster[^>]*>([^<]+)<\/monster>/gi)){ const c=state.caps.get(capKey(m[1])); if(c && !found.has(c.id)) found.set(c.id, c); }
+  for(const m of text.matchAll(/<monster[^>]*>([^<]+)<\/monster>/gi)){ const c=capFind(m[1]); if(c && !found.has(c.id)) found.set(c.id, c); }
   if(!found.size) return;
   const wrap=el("div","caps");
   for(const c of found.values()){
@@ -763,7 +766,7 @@ window.chrome.webview.addEventListener("message", ev=>{
   const m=ev.data;
   switch(m.t){
     case "init":
-      state.prefs=m.prefs; state.profile=m.profile||""; state.caps=capMap(m.captures); state.captured=new Set(m.captured||[]);
+      state.prefs=m.prefs; state.profile=m.profile||""; state.caps=capPrep(m.captures); state.captured=new Set(m.captured||[]);
       drawTabs();
       state.mine=m.mine; openSection(m.mine.length ? "mine" : "gp");
       break;

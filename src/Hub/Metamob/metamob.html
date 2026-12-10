@@ -65,12 +65,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .pct{font-family:var(--display);font-size:26px;color:var(--gold);white-space:nowrap}
 .bar{height:10px;border-radius:999px;background:var(--bdark);box-shadow:var(--shin);margin:12px 0;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--prog);border-radius:999px;transition:width .25s}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.stat{background:var(--input);border:none;border-radius:12px;padding:8px 4px;box-shadow:var(--shin);text-align:center;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stat{background:var(--input);border:none;border-radius:12px;padding:8px 4px;box-shadow:var(--shin);text-align:center;cursor:pointer;color:inherit;font:inherit;min-width:0;overflow:hidden}
 .stat:hover{background:var(--hover)}
 .stat.on{box-shadow:0 0 0 2px var(--gold)}
 .stat b{display:block;font-family:var(--display);font-size:15px;color:var(--gold);white-space:nowrap}
-.stat span{display:block;color:var(--sub);font-size:11px;line-height:1.25}
+.stat span{display:block;color:var(--sub);font-size:10.5px;line-height:1.25;overflow-wrap:anywhere}
 .note{color:var(--sub);font-size:12.5px;margin:10px 2px 0}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .filters input[type=search]{flex:1;min-width:180px}
@@ -126,8 +126,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
     <div class="bar"><i id="bar"></i></div>
     <div class="stats">
       <button class="stat" data-s="dun"><b id="s-dun">0 / 0</b><span>donjons TDM</span></button>
-      <button class="stat" data-s="caps"><b id="s-caps">0</b><span>captures à faire</span></button>
-      <button class="stat" data-s="souls"><b id="s-souls">0 / 0</b><span>âmes obtenues</span></button>
       <button class="stat" data-s="boss"><b id="s-boss">0 / 0</b><span>boss de la quête</span></button>
       <button class="stat" data-s="q"><b id="s-q">0 / 0</b><span>archimonstres de la quête</span></button>
     </div>
@@ -247,7 +245,9 @@ function buildTier(list, t){
 }
 
 // Dofus (ocre / émeraude) d'une capture portant ce nom, sinon null
-function capDofusByName(n){ const c=BW.items.find(i=>i.cap && i.dofus && plain(i.name)===plain(n)); return c ? c.dofus : null; }
+// même correspondance souple que Boss et Guides (« Les 4 Tynrils » → Tynril Ahuri…)
+function capWords(s){ return plain(s).replace(/[’']/g," ").replace(/\s+/g," ").trim().split(" ").map(w=>w.length>3 ? w.replace(/aux$/,"al").replace(/s$/,"") : w).join(" "); }
+function capDofusByName(n){ const k=capWords(n); const c=BW.items.find(i=>i.cap && i.dofus && i.name.split(/\s*\+\s*/).some(p=>{ const a=capWords(p.replace(/^(les\s+)?\d+\s+/i,"")); return k===a || k.startsWith(a+" "); })); return c ? c.dofus : null; }
 
 // Quête Ocre : chaque étape est une section avec tous ses monstres ; un boss déjà listé dans un palier partage sa case.
 function buildQuest(list){
@@ -289,8 +289,6 @@ function refresh(){
     const okN = showNo || !r.nocap;
     // gros carré cliqué : ne garde que les lignes correspondantes
     const okS = !statF || (statF==="dun" ? !!(r.item&&r.item.tdm)
-      : statF==="caps" ? !!(r.item&&r.item.cap)&&!isDone(r)
-      : statF==="souls" ? !!(r.item&&r.item.cap)
       : statF==="boss" ? r.step==="boss"
       : r.kind==="q"&&r.step!=="boss"&&!revLinks.has(r.key));
     r.row.classList.toggle("hidden", !(okF && okQ && okN && okS));
@@ -320,8 +318,6 @@ function stats(){
   $("pct").textContent=Math.round(pct)+" %";
   $("bar").style.width=pct+"%";
   $("s-dun").textContent=dunDone+" / "+tdm.length;
-  $("s-caps").textContent=caps.filter(i=>!bwDone.has(i.id)).length;
-  $("s-souls").textContent=soulsDone+" / "+souls;
   $("s-q").textContent=qDone+" / "+quest.length;
   const bossIds=D ? D.steps.filter(s=>s.k==="boss").flatMap(s=>s.m).map(m=>m.id) : [];
   $("s-boss").textContent=bossIds.filter(id=>done.has(id)).length+" / "+bossIds.length;
@@ -370,11 +366,12 @@ function stonesAndNext(){
 }
 
 // Pictogramme du Dofus de la capture : un œuf coloré par Dofus (ocre ou émeraude)
-const EGG={ocre:"#C98A3A", emeraude:"#3FA56A"};
+// Icônes du jeu (Dofus Unity), insérées par le hub au chargement de la page
+const EGG={ocre:"{{DOFUS_OCRE}}", emeraude:"{{DOFUS_EMERAUDE}}"};
 function egg(d){
   if (!EGG[d]) return null;
-  const s=el("span","egg"); s.title=d==="ocre" ? "Dofus Ocre" : "Dofus Émeraude";
-  s.innerHTML='<svg viewBox="0 0 12 16" width="11" height="15"><ellipse cx="6" cy="9" rx="5" ry="6.5" fill="'+EGG[d]+'"/></svg>';
+  const s=el("span","egg");
+  const i=el("img"); i.src=EGG[d]; i.alt=""; i.width=18; i.height=18; i.referrerPolicy="no-referrer"; s.append(i);
   return s;
 }
 

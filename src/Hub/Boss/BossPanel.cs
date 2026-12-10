@@ -103,6 +103,13 @@ public sealed class BossPanel : WebTabPanel
                 _store.SaveDone(_profile, _done);
                 break;
             }
+            case "capture":
+            {
+                string id = S(m, "id");
+                if (id.Length is 0 or > 80) return;
+                _meta.SetCaptured(_profile, id, B(m, "on")); // les guides et Metamob suivent
+                break;
+            }
             case "note":
             {
                 int id = I(m, "id");

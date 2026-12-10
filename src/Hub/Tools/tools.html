@@ -322,7 +322,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .ph{display:inline-block;border-radius:7px;background:var(--input);box-shadow:var(--shin)}
 .x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}.x:hover{color:var(--red)}
 .qty{width:58px;text-align:center;font-family:var(--display);font-size:14px;padding:2px 4px}
-.drop{position:relative}
+.adder{position:relative}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;max-height:320px;overflow:auto;padding:4px}
 .sugg .rec{margin:0;border-radius:10px;cursor:pointer;box-shadow:none;border:none;background:none}
 .sugg .rec:hover,.sugg .rec.sel{background:var(--hover)}
@@ -522,7 +522,7 @@ function drawNeeds(b,entries,withOwned){
 let sugg=[], suggSel=0, filterList="";
 function drawList(b){
   const top=el("div","card panel"); b.append(top);
-  const d=el("div","drop"), si=el("input"); si.placeholder="Ajouter un objet à crafter (nom)"; si.style.width="100%"; si.value=filterList;
+  const d=el("div","adder"), si=el("input"); si.placeholder="Ajouter un objet à crafter (nom)"; si.style.width="100%"; si.value=filterList;
   const box=el("div","card sugg hidden");
   function search(){
     filterList=si.value; const f=plain(si.value).trim(); box.textContent=""; suggSel=0;
@@ -541,7 +541,7 @@ function drawList(b){
   function add(r){
     const e=S.list.find(x=>x[0]===r.res); if(e) e[1]++; else S.list.push([r.res,1]);
     filterList=""; save(); draw(); toast(item(r.res).name+" ajouté");
-    const ni=document.querySelector(".drop input"); if(ni) ni.focus();
+    const ni=document.querySelector(".adder input"); if(ni) ni.focus();
   }
   si.oninput=search;
   si.onkeydown=e=>{
