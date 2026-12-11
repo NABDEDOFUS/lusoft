@@ -115,6 +115,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .mon.sub{margin-left:16px;border-left:2px solid var(--line);border-radius:0 12px 12px 0}
 .mon.sub img{width:32px;height:32px}
 .mon .egg img{width:16px;height:16px}
+.stones-box > summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.stones-box > summary::after{content:"▾";color:var(--sub);transition:transform .15s}
+.stones-box:not([open]) > summary::after{transform:rotate(-90deg)}
+.stones-box > summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -132,10 +136,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
     </div>
   </section>
   <section class="card">
-    <h2 class="h2">Pierres d’âme</h2>
-    <table class="stn" id="stones"></table>
-    <h3 class="hint">Dofus Émeraude</h3>
-    <table class="stn" id="stones-emer"></table>
+    <details class="stones-box" open>
+      <summary class="h2">Pierres d’âme</summary>
+      <table class="stn" id="stones"></table>
+      <h3 class="hint">Dofus Émeraude</h3>
+      <table class="stn" id="stones-emer"></table>
+    </details>
   </section>
   <section class="card">
     <h2 class="h2">Prochaines captures</h2>
@@ -341,8 +347,7 @@ function stonesAndNext(){
     const own=bwStones[s.v]||0;
     const miss=Math.max(0,need-own);
     needT+=need; ownT+=Math.min(own,need); missT+=miss;
-    const max=Math.max(need,own); const opts=[...Array(max+1).keys()].map(n=>`<option value="${n}"${n===own?" selected":""}>${n}</option>`).join("");
-    out.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td><select class="stone-sel" data-v="${s.v}">${opts}</select></td><td>${miss}</td></tr>`);
+    out.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td><input type="number" class="stone-in" min="0" value="${own}" data-v="${s.v}"></td><td>${miss}</td></tr>`);
   }
   out.push(`<tr><td><b>Total</b></td><td>${needT}</td><td>${ownT}</td><td>${missT}</td></tr>`);
   $("stones").innerHTML=out.join("");
@@ -404,8 +409,8 @@ $("seg").addEventListener("click",e=>{
   refresh();
 });
 $("stones").addEventListener("change",e=>{
-  const s=e.target.closest("select[data-v]"); if(!s) return;
-  bwStones[+s.dataset.v]=+s.value;
+  const s=e.target.closest("input[data-v]"); if(!s) return;
+  bwStones[+s.dataset.v]=Math.max(0,parseInt(s.value)||0);
   bwSave(); refresh();
 });
 
