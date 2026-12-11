@@ -818,7 +818,7 @@ window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   switch(m.t){
     case "init": state.stats=Object.assign(state.stats,m.stats||{}); state.notes=m.notes||{}; state.closed=Array.isArray(m.closed)?m.closed:[]; state.pictos=m.pictos||{}; state.done=new Set(m.done||[]); state.profile=m.profile||""; state.caps=capPrep(m.captures); (state.boss||[]).forEach(b=>delete b._cap); state.captured=new Set(m.captured||[]); drawList(); break;
-    case "captured": state.captured=new Set(m.ids||[]); for(const b of state.boss||[]) delete b._row; drawList(); break;
+    case "captured": { state.captured=new Set(m.ids||[]); for(const b of state.boss||[]) delete b._row; const y=$("list").scrollTop; drawList(); $("list").scrollTop=y; break; }
     case "done": state.done=new Set(m.done||[]); state.profile=m.profile||""; refreshBadges(); if(state.cur) drawInfo(); break;
     case "achnames": Object.assign(state.achNames, m.names||{}); refreshBadges(); break;
     case "pictos": state.pictos=m.pictos||{}; if(state.cur) drawDetail(); break;
