@@ -341,7 +341,8 @@ function stonesAndNext(){
     const own=bwStones[s.v]||0;
     const miss=Math.max(0,need-own);
     needT+=need; ownT+=Math.min(own,need); missT+=miss;
-    out.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td><button class="mini" data-d="-1" data-v="${s.v}">−</button> <b>${own}</b> <button class="mini" data-d="1" data-v="${s.v}">+</button></td><td>${miss}</td></tr>`);
+    const max=Math.max(need,own); const opts=[...Array(max+1).keys()].map(n=>`<option value="${n}"${n===own?" selected":""}>${n}</option>`).join("");
+    out.push(`<tr><td>${s.v} ${s.name}</td><td>${need}</td><td><select class="stone-sel" data-v="${s.v}">${opts}</select></td><td>${miss}</td></tr>`);
   }
   out.push(`<tr><td><b>Total</b></td><td>${needT}</td><td>${ownT}</td><td>${missT}</td></tr>`);
   $("stones").innerHTML=out.join("");
@@ -402,10 +403,9 @@ $("seg").addEventListener("click",e=>{
   for (const x of $("seg").children) x.classList.toggle("on", x===b);
   refresh();
 });
-$("stones").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-v]"); if(!b) return;
-  const v=+b.dataset.v;
-  bwStones[v]=Math.max(0,(bwStones[v]||0)+(+b.dataset.d));
+$("stones").addEventListener("change",e=>{
+  const s=e.target.closest("select[data-v]"); if(!s) return;
+  bwStones[+s.dataset.v]=+s.value;
   bwSave(); refresh();
 });
 
