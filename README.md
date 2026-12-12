@@ -121,6 +121,8 @@ L'onglet **Outils** (icône marteau, sous Metamob) contient deux outils :
 Les données des métiers sont téléchargées une fois, puis l'onglet marche sans internet. Ce qui est saisi est gardé.
 
 **Stuff** (même onglet) : créateur de stuff avec l'équipement, les caractéristiques totales, le capital utilisé et les sorts de la classe, plus une recherche d'objets par nom, niveau, stat et catégorie. Les stuffs sont gardés sur le PC.
+
+**Chasse** (même onglet) : entre ta position, choisis la direction, puis l'indice dans la liste : tu vois sa position et sa distance, et un bouton copie la commande d'auto-pilote (/travel X Y). Les indices déjà cherchés restent consultables hors ligne.
 ## Onglet Boss
 
 L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
