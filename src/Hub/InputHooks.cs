@@ -26,6 +26,9 @@ public sealed class InputHooks : IDisposable
     public event Action<string>? Down;
     public event Action<string>? Up;
 
+    /// Raccourcis actifs à cet instant (les autres passent au jeu comme d'habitude). Nul = tous actifs.
+    public Func<string, bool>? Enabled { get; set; }
+
     public InputHooks(Func<IReadOnlyDictionary<string, Bind>> binds)
     {
         _binds = binds;
@@ -73,7 +76,7 @@ public sealed class InputHooks : IDisposable
         _lastDown[vk] = time;
         foreach (var (name, bind) in _binds())
         {
-            if (!bind.Matches(vk, c, a, s)) continue;
+            if (!bind.Matches(vk, c, a, s) || Enabled?.Invoke(name) == false) continue;
             _held[vk] = name;
             _ui.Post(_ => Down?.Invoke(name), null);
             return true;

@@ -389,7 +389,15 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .tre .treLeft{top:53px;left:0}
 .tre .treRight{top:53px;right:0}
 .tre .treDown{bottom:0;left:53px}
-.tre .treSel{width:100%;margin-top:4px}
+.tre .treCb{position:relative;margin-top:4px}
+.tre .treIn{width:100%;box-sizing:border-box;background:var(--input);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font:inherit;user-select:text}
+.tre .treIn:focus{outline:2px solid var(--gold)}
+.tre .treList{position:absolute;left:0;right:0;top:100%;margin-top:2px;overflow-y:auto;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px var(--shadow);z-index:50}
+.tre .treCb.up .treList{top:auto;bottom:100%;margin:0 0 2px}
+.tre .treOpt{padding:6px 10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tre .treOpt:hover{background:var(--hover)}
+.tre .treOpt.on{background:var(--sel);font-weight:bold}
+.tre .treNone{color:var(--sub);cursor:default}
 .tre .treRes{margin-top:10px;padding:8px;border-radius:8px;background:var(--sel)}</style>
 </head>
 <body>
@@ -721,13 +729,30 @@ function treArrow(v){
   });
   // indice : liste déroulante des indices trouvés
   card.append(el("div","treLab","Indice"));
-  const sel=el("select","treSel");
-  const first=el("option",null,T.loading?"Recherche…":(T.hints?"-- Choisir un indice --":"Indiquez d'abord la direction")); first.value="";
-  sel.append(first);
-  (T.hints||[]).forEach((h,i)=>{ const o=el("option",null,((T.names&&T.names[h.n])||("Indice "+h.n))+" ("+h.d+")"); o.value=String(i); if(T.sel===h) o.selected=true; sel.append(o); });
-  sel.disabled=!T.hints||!T.hints.length;
-  sel.onchange=()=>{ const h=(T.hints||[])[+sel.value]; T.sel=h||null; T.pending=h&&h.i||null; draw(); };
-  card.append(sel);
+  // champ où l'on tape pour filtrer ; la liste s'ouvre sous le champ (ou au-dessus s'il n'y a pas la place)
+  const items=(T.hints||[]).map(h=>({h, label:((T.names&&T.names[h.n])||("Indice "+h.n))+" ("+h.d+")"}));
+  const cur=items.find(it=>it.h===T.sel);
+  const cb=el("div","treCb"), inp=el("input","treIn"), list=el("div","treList");
+  inp.placeholder=T.loading?"Recherche…":(T.hints?"Tape ou choisis un indice…":"Indiquez d'abord la direction");
+  inp.value=cur?cur.label:""; inp.disabled=!items.length; list.hidden=true;
+  const pick=it=>{ T.sel=it.h; T.pending=it.h.i||null; draw(); };
+  const fill=q=>{
+    list.innerHTML=""; const qq=q.toLowerCase(), shown=items.filter(it=>it.label.toLowerCase().includes(qq));
+    if(!shown.length) list.append(el("div","treOpt treNone","Aucun indice"));
+    shown.forEach(it=>{ const o=el("div","treOpt"+(T.sel===it.h?" on":""),it.label); o.onmousedown=e=>{ e.preventDefault(); pick(it); }; list.append(o); });
+  };
+  const open=()=>{
+    fill(inp===document.activeElement&&inp.value!==(cur&&cur.label)?inp.value:"");
+    const r=inp.getBoundingClientRect(), below=innerHeight-r.bottom, up=below<200&&r.top>below;
+    cb.classList.toggle("up",up);
+    list.style.maxHeight=Math.max(120,Math.min(260,(up?r.top:below)-12))+"px";
+    list.hidden=false;
+  };
+  inp.onfocus=()=>{ inp.select(); open(); };
+  inp.oninput=()=>{ fill(inp.value); list.hidden=false; };
+  inp.onkeydown=e=>{ if(e.key==="Enter"){ const f=list.querySelector(".treOpt:not(.treNone)"); if(f) f.onmousedown({preventDefault(){},}); e.preventDefault(); } if(e.key==="Escape"){ list.hidden=true; inp.blur(); } };
+  inp.onblur=()=>setTimeout(()=>{ list.hidden=true; inp.value=cur?cur.label:""; },150);
+  cb.append(inp, list); card.append(cb);
   if(T.mapId){ const rs=el("button","wood","Recommencer"); rs.onclick=()=>{ T.mapId=null; T.dir=""; T.hints=null; T.sel=null; T.err=""; draw(); }; card.append(el("div","more","Étape suivante : choisis la direction ci-dessus.")); card.append(rs); }
   if(T.err) card.append(el("div","more",T.err));
   if(T.hints && !T.hints.length) card.append(el("div","more","Aucun indice dans cette direction."));

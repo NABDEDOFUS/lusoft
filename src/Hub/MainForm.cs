@@ -82,6 +82,8 @@ public sealed class MainForm : Form
         WebTabPanel.Copied += _core.PushClip; // copie depuis le guide : toujours renvoyée au PC distant
         _hooks = new InputHooks(() => _cfg.Binds);
         _hooks.Down += OnBindDown;
+        // raccourcis Guides : captés seulement quand l'onglet Guides est ouvert (index 3), sinon les touches vont au jeu
+        _hooks.Enabled = name => !name.StartsWith("guide", StringComparison.Ordinal) || _side.Selected == 3;
         _hooks.Up += OnBindUp;
         _log.Line += line =>
         {
