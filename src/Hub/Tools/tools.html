@@ -372,24 +372,24 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sugg .rec:hover,.sugg .rec.sel{background:var(--hover)}
 .more{color:var(--sub);font-size:12px;text-align:center;padding:6px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--toast);color:var(--toastfg);border:1px solid var(--border);border-radius:12px;padding:8px 16px;font-family:var(--display);z-index:60;pointer-events:none}
-.tre .treLab{text-align:center;font-size:12px;color:var(--sub);margin:10px 0 4px}
+.tre .treLab{text-align:center;font-size:12px;color:var(--sub);margin:18px 0 10px}
 .tre .trePos{text-align:center}
-.tre .treRow{display:flex;align-items:center;justify-content:center;gap:6px}
+.tre .treRow{display:flex;align-items:center;justify-content:center;gap:12px}
 .tre .treCell{display:flex;align-items:center;gap:4px}
 .tre .treCell input{width:72px;text-align:center}
 .tre .treStep{width:30px;height:30px;border-radius:50%;border:0;background:var(--gold);color:#fff;font-size:18px;cursor:pointer}
 .tre .treSep{font-size:18px;color:var(--gold)}
-.tre .treDpad{position:relative;width:150px;height:150px;margin:0 auto}
+.tre .treDpad{position:relative;width:200px;height:200px;margin:0 auto}
 .tre .treArr{position:absolute;width:44px;height:44px;border:0;padding:0;background:none;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tre .treArr::before{content:"";position:absolute;inset:0;border-radius:6px;background:var(--gold);transform:rotate(45deg);z-index:0}
 .tre .treArr>span{position:relative;z-index:1;line-height:0}
 .tre .treArr svg{display:block}
 .tre .treArr.on::before{box-shadow:0 0 0 2px var(--text)}
-.tre .treUp{top:0;left:53px}
-.tre .treLeft{top:53px;left:0}
-.tre .treRight{top:53px;right:0}
-.tre .treDown{bottom:0;left:53px}
-.tre .treCb{position:relative;margin-top:4px}
+.tre .treUp{top:0;left:78px}
+.tre .treLeft{top:78px;left:0}
+.tre .treRight{top:78px;right:0}
+.tre .treDown{bottom:0;left:78px}
+.tre .treCb{position:relative;margin-top:10px}
 .tre .treIn{width:100%;box-sizing:border-box;background:var(--input);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font:inherit;user-select:text}
 .tre .treIn:focus{outline:2px solid var(--gold)}
 .tre .treList{position:absolute;left:0;right:0;top:100%;margin-top:2px;overflow-y:auto;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px var(--shadow);z-index:50}
@@ -398,7 +398,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .tre .treOpt:hover{background:var(--hover)}
 .tre .treOpt.on{background:var(--sel);font-weight:bold}
 .tre .treNone{color:var(--sub);cursor:default}
-.tre .treRes{margin-top:10px;padding:8px;border-radius:8px;background:var(--sel)}</style>
+.tre .treRes{margin-top:16px;padding:8px;border-radius:8px;background:var(--sel)}</style>
 </head>
 <body>
 <div class="view" id="view">
@@ -715,6 +715,9 @@ function treArrow(v){
     const set=v=>{ T[key]=v; T.mapId=null; T.dir=""; T.hints=null; T.sel=null; draw(); };
     ind.onclick=()=>set(T[key]-1); plus.onclick=()=>set(T[key]+1);
     inp.onchange=()=>set(parseInt(inp.value)||0);
+    // au clic, la valeur est sélectionnée : taper remplace ce qui est écrit
+    let fresh=false; inp.onfocus=()=>{ fresh=true; inp.select(); };
+    inp.onmouseup=e=>{ if(fresh){ e.preventDefault(); fresh=false; } };
     w.append(ind, inp, plus); return w;
   };
   pos.append(el("div","treLab","Position"));
@@ -735,7 +738,9 @@ function treArrow(v){
   const cb=el("div","treCb"), inp=el("input","treIn"), list=el("div","treList");
   inp.placeholder=T.loading?"Recherche…":(T.hints?"Tape ou choisis un indice…":"Indiquez d'abord la direction");
   inp.value=cur?cur.label:""; inp.disabled=!items.length; list.hidden=true;
-  const pick=it=>{ T.sel=it.h; T.pending=it.h.i||null; draw(); };
+  // choisir un indice copie la commande et place la chasse à ses coordonnées (on s'y rend)
+  const pick=it=>{ send({t:"copy", text:"/travel "+it.h.x+" "+it.h.y}); toast("Commande copiée : /travel "+it.h.x+" "+it.h.y);
+    T.x=it.h.x; T.y=it.h.y; T.mapId=it.h.i||null; T.dir=""; T.hints=null; T.sel=null; T.pending=null; T.err=""; draw(); };
   const fill=q=>{
     list.innerHTML=""; const qq=q.toLowerCase(), shown=items.filter(it=>it.label.toLowerCase().includes(qq));
     if(!shown.length) list.append(el("div","treOpt treNone","Aucun indice"));
@@ -984,6 +989,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "treasure": { T.loading=false; const d=m.data||{}; T.sel=null; T.pending=null;
       if(d.error!==undefined){ T.hints=[]; T.err=(T.names&&T.names[d.error])||("Erreur "+d.error); }
       else { T.hints=d.hints||[]; T.err=""; }
+      if(!T.names) send({t:"treasureNames"}); // noms pas reçus : on les redemande
       draw(); break; }
     case "treasureError": T.loading=false; T.err=m.text; draw(); break;
   }
