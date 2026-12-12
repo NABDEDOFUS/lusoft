@@ -372,11 +372,29 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sugg .rec:hover,.sugg .rec.sel{background:var(--hover)}
 .more{color:var(--sub);font-size:12px;text-align:center;padding:6px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--toast);color:var(--toastfg);border:1px solid var(--border);border-radius:12px;padding:8px 16px;font-family:var(--display);z-index:60;pointer-events:none}
-</style>
+.tre .treLab{text-align:center;font-size:12px;color:var(--sub);margin:10px 0 4px}
+.tre .trePos{text-align:center}
+.tre .treRow{display:flex;align-items:center;justify-content:center;gap:6px}
+.tre .treCell{display:flex;align-items:center;gap:4px}
+.tre .treCell input{width:72px;text-align:center}
+.tre .treStep{width:30px;height:30px;border-radius:50%;border:0;background:var(--gold);color:#fff;font-size:18px;cursor:pointer}
+.tre .treSep{font-size:18px;color:var(--gold)}
+.tre .treDpad{position:relative;width:150px;height:150px;margin:0 auto}
+.tre .treArr{position:absolute;width:44px;height:44px;border:0;padding:0;background:none;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tre .treArr::before{content:"";position:absolute;inset:0;border-radius:6px;background:var(--gold);transform:rotate(45deg);z-index:0}
+.tre .treArr>span{position:relative;z-index:1;line-height:0}
+.tre .treArr svg{display:block}
+.tre .treArr.on::before{box-shadow:0 0 0 2px var(--text)}
+.tre .treUp{top:0;left:53px}
+.tre .treLeft{top:53px;left:0}
+.tre .treRight{top:53px;right:0}
+.tre .treDown{bottom:0;left:53px}
+.tre .treSel{width:100%;margin-top:4px}
+.tre .treRes{margin-top:10px;padding:8px;border-radius:8px;background:var(--sel)}</style>
 </head>
 <body>
 <div class="view" id="view">
-  <div class="modes"><button class="wood" id="mXp">XP métier</button><button class="wood" id="mList">Liste de crafts</button><button class="wood" id="mStuff">Stuff</button></div>
+  <div class="modes"><button class="wood" id="mXp">XP métier</button><button class="wood" id="mList">Liste de crafts</button><button class="wood" id="mStuff">Stuff</button><button class="wood" id="mTre">Chasse</button></div>
   <div id="body"><div class="spin">Chargement des métiers…</div></div>
 </div>
 <script>
@@ -392,6 +410,7 @@ window.setTheme=name=>{ document.documentElement.className="t-"+name; };
 let D=null;            // {jobs, types, items, recipes}
 let byResult=new Map(); // objet -> recette
 let S={mode:"xp", job:0, xp:0, coef:100, epic:false, plan:[], list:[], owned:{}, stuffs:[], cur:0, stuffTab:"eq"}; // état sauvegardé
+let T={x:0,y:0,dir:"",mapId:null,hints:null,err:"",loading:false,sel:null,pending:null,names:null}; // chasse au trésor : pas sauvegardé
 let filterXp="", sentIcons=new Set();
 const COEFS=[100,125,150,200,225,250,300,375,400,450,600];
 
@@ -661,11 +680,66 @@ function drawSearch(b,st){
 
 // ---------- affichage ----------
 function draw(){
-  $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list"); $("mStuff").classList.toggle("on",S.mode==="stuff");
+  $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list"); $("mStuff").classList.toggle("on",S.mode==="stuff"); $("mTre").classList.toggle("on",S.mode==="treasure");
   const b=$("body"); b.textContent="";
   if(S.mode==="stuff"){ drawStuff(b); return; }
+  if(S.mode==="treasure"){ drawTreasure(b); return; }
   if(!D){ b.append(el("div","spin",prog||"Chargement des métiers…")); return; }
   if(S.mode==="xp") drawXp(b); else drawList(b);
+}
+// ---------- Chasse au trésor : indices de l'outil public, position et direction saisies ----------
+function askHints(){
+  T.loading=true; T.err=""; T.hints=null; T.sel=null; draw();
+  send({t:"treasure", x:T.x, y:T.y, dir:T.dir, mapId:T.mapId||0});
+}
+// flèche épaisse (trait 3.5) : s'affiche droite, le losange est tourné en CSS seulement
+function treArrow(v){
+  const d={top:"M12 19V5M5 12l7-7 7 7",bottom:"M12 5v14M5 12l7 7 7-7",left:"M19 12H5M12 5l-7 7 7 7",right:"M5 12h14M12 5l7 7-7 7"}[v];
+  return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+}function drawTreasure(b){
+  const card=el("div","card panel tre"); b.append(card);
+  card.append(el("h2",null,"Chasse au trésor"));
+  // position : X et Y avec − / +
+  const pos=el("div","trePos"); card.append(pos);
+  const cell=(lab,key)=>{
+    const w=el("div","treCell"), ind=el("button","treStep","−"), inp=el("input"), plus=el("button","treStep","+");
+    inp.type="number"; inp.value=T[key]; inp.placeholder=lab;
+    const set=v=>{ T[key]=v; T.mapId=null; T.dir=""; T.hints=null; T.sel=null; draw(); };
+    ind.onclick=()=>set(T[key]-1); plus.onclick=()=>set(T[key]+1);
+    inp.onchange=()=>set(parseInt(inp.value)||0);
+    w.append(ind, inp, plus); return w;
+  };
+  pos.append(el("div","treLab","Position"));
+  const row=el("div","treRow"); row.append(cell("X","x"), el("span","treSep",";"), cell("Y","y")); pos.append(row);
+  // direction : croix en losange comme sur le site
+  card.append(el("div","treLab","Direction"));
+  const dp=el("div","treDpad"); card.append(dp);
+  [["top","↑","treUp"],["left","←","treLeft"],["right","→","treRight"],["bottom","↓","treDown"]].forEach(([v,g,c])=>{
+    const bt=el("button","treArr "+c); const sp=el("span"); sp.innerHTML=treArrow(v); bt.append(sp); if(T.dir===v) bt.classList.add("on");
+    bt.title={top:"Haut",right:"Droite",left:"Gauche",bottom:"Bas"}[v];
+    bt.onclick=()=>{ T.dir=v; askHints(); }; dp.append(bt);
+  });
+  // indice : liste déroulante des indices trouvés
+  card.append(el("div","treLab","Indice"));
+  const sel=el("select","treSel");
+  const first=el("option",null,T.loading?"Recherche…":(T.hints?"-- Choisir un indice --":"Indiquez d'abord la direction")); first.value="";
+  sel.append(first);
+  (T.hints||[]).forEach((h,i)=>{ const o=el("option",null,((T.names&&T.names[h.n])||("Indice "+h.n))+" ("+h.d+")"); o.value=String(i); if(T.sel===h) o.selected=true; sel.append(o); });
+  sel.disabled=!T.hints||!T.hints.length;
+  sel.onchange=()=>{ const h=(T.hints||[])[+sel.value]; T.sel=h||null; T.pending=h&&h.i||null; draw(); };
+  card.append(sel);
+  if(T.mapId){ const rs=el("button","wood","Recommencer"); rs.onclick=()=>{ T.mapId=null; T.dir=""; T.hints=null; T.sel=null; T.err=""; draw(); }; card.append(el("div","more","Étape suivante : choisis la direction ci-dessus.")); card.append(rs); }
+  if(T.err) card.append(el("div","more",T.err));
+  if(T.hints && !T.hints.length) card.append(el("div","more","Aucun indice dans cette direction."));
+  // résultat de l'indice choisi
+  if(T.sel){
+    const s=T.sel, name=(T.names&&T.names[s.n])||("Indice "+s.n);
+    const res=el("div","treRes"); res.append(el("b",null,name), el("div",null,"Position : ["+s.x+" ; "+s.y+"]"), el("div",null,"Distance : "+s.d));
+    const cp=el("button","wood","Copier la commande d'auto-pilote");
+    cp.onclick=()=>{ send({t:"copy", text:"/travel "+s.x+" "+s.y}); toast("Commande copiée : /travel "+s.x+" "+s.y); };
+    card.append(res, cp);
+    if(T.pending){ const nb=el("button","wood","Étape suivante"); nb.onclick=()=>{ T.mapId=T.pending; T.x=s.x; T.y=s.y; T.dir=""; T.hints=null; T.sel=null; T.pending=null; draw(); }; card.append(nb); }
+  }
 }
 let prog="";
 
@@ -847,13 +921,14 @@ function prefetchIcons(){
 $("mXp").onclick=()=>setMode("xp");
 $("mList").onclick=()=>setMode("list");
 $("mStuff").onclick=()=>setMode("stuff");
+$("mTre").onclick=()=>{ setMode("treasure"); if(!T.names) send({t:"treasureNames"}); };
 
 window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   switch(m.t){
     case "init":{
       const s=m.state||{};
-      if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff") S.mode=s.mode;
+      if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
       if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, breed:Number.isInteger(x.breed)?x.breed:undefined, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
@@ -880,6 +955,12 @@ window.chrome.webview.addEventListener("message",ev=>{
       SD=m.data; SChars=SD.chars||{}; SItems=new Map((SD.items||[]).map(it=>[it[0],it])); CB=new Map((SD.breeds||[]).map(br=>[br[0],br]));
       draw(); break;
     case "stuffError": stuffErr=m.text; if(S.mode==="stuff") draw(); break;
+    case "treasureNames": T.names=m.names||{}; if(S.mode==="treasure") draw(); break;
+    case "treasure": { T.loading=false; const d=m.data||{}; T.sel=null; T.pending=null;
+      if(d.error!==undefined){ T.hints=[]; T.err=(T.names&&T.names[d.error])||("Erreur "+d.error); }
+      else { T.hints=d.hints||[]; T.err=""; }
+      draw(); break; }
+    case "treasureError": T.loading=false; T.err=m.text; draw(); break;
   }
 });
 // Bulles des « title » aux couleurs de l'app, immédiates.

@@ -11,6 +11,7 @@ public sealed class ToolsPanel : WebTabPanel
     protected override string[] LinkHosts => Hosts;
 
     readonly ToolsStore _store = new();
+    readonly TreasureStore _treasure = new();
 
     public ToolsPanel(FileLog log) : base(log, "tools.html", "Outils", "Chargement des outils…")
     {
@@ -46,6 +47,13 @@ public sealed class ToolsPanel : WebTabPanel
             case "stuff":
                 await SendStuff();
                 break;
+            case "treasureNames":
+                try { PostRaw("{\"t\":\"treasureNames\",\"names\":" + await _treasure.NamesJsonAsync() + "}"); }
+                catch (Exception ex) { Post(new JsonObject { ["t"] = "treasureError", ["text"] = "Noms des indices indisponibles : " + Reason(ex) }); }
+                break;
+            case "treasure":
+                await SendHints(m);
+                break;
             case "big":
                 _big = B(m, "on");
                 BigChanged?.Invoke(_big);
@@ -71,6 +79,17 @@ public sealed class ToolsPanel : WebTabPanel
     {
         try { PostRaw("{\"t\":\"stuffData\",\"data\":" + await _store.StuffJsonAsync() + "}"); }
         catch (Exception ex) { Post(new JsonObject { ["t"] = "stuffError", ["text"] = "Impossible de charger les équipements : " + Reason(ex) + ". Il faut internet une première fois." }); }
+    }
+
+    async Task SendHints(JsonElement m)
+    {
+        int mapId = I(m, "mapId");
+        try
+        {
+            string json = await _treasure.HintsJsonAsync(I(m, "x"), I(m, "y"), S(m, "dir"), mapId > 0 ? mapId : null);
+            PostRaw("{\"t\":\"treasure\",\"data\":" + json + "}");
+        }
+        catch (Exception ex) { Post(new JsonObject { ["t"] = "treasureError", ["text"] = "Indices indisponibles : " + Reason(ex) }); }
     }
 
     /// Fenêtre agrandie pour le stuff (true) ou taille normale (false).
