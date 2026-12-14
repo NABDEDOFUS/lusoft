@@ -1043,7 +1043,7 @@ function drawStuff(b){
   const lvRow=el("div","flv"), lvIn=el("input"); lvIn.type="number"; lvIn.min=1; lvIn.max=200; lvIn.value=st.lv;
   lvIn.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lvIn.value)||200)); save(); draw(); };
   lvRow.append(el("b",null,"Niveau"), lvIn);
-  mid.append(lvRow, cols, dofusRow);
+  mid.append(cols, dofusRow); // le niveau se change dans « Modifier »
   lay.append(left, mid, fright);
   b.append(lay);
 
