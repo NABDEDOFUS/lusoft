@@ -547,6 +547,8 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .tre .treBug{position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tre .treBug.off{opacity:.45}
 .tre .treBug:hover{background:var(--hover);color:var(--gold)}
+/* contour de focus à l'intérieur des champs de quantité : un contour extérieur est rogné par la ligne */
+.need input:focus,.stbar input:focus,.grid input:focus{outline:none!important;box-shadow:inset 0 0 0 2px var(--gold)!important}
 </style>
 </head>
 <body>
