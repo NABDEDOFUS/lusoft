@@ -4,15 +4,17 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace DofusTurnFocus.Hub;
 
-/// Page DofusBook ouverte par l'utilisateur dans le hub. Le bouton reprend le texte affiché (rien n'est
-/// lu sans ce clic, rien n'est demandé au site en dehors de la page elle-même).
+/// Page DofusBook ouverte par l'utilisateur dans le hub. Sur une page d'équipement, le texte affiché est repris
+/// tout seul (le bouton sert de secours). Rien n'est demandé au site en dehors de la page elle-même.
 sealed class DofusBookForm : Form
 {
     readonly WebView2 _web = new() { Dock = DockStyle.Fill };
     readonly Label _info = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.SubText, Font = Theme.BodyFont(9.5f) };
 
-    /// Texte visible de la page, demandé par le bouton.
-    public event Action<string>? PageText;
+    /// Texte visible de la page ; true = relevé automatique, false = bouton.
+    public event Action<string, bool>? PageText;
+    // le contenu arrive après la page : relevé régulier, la page du hub attend qu'il ne bouge plus
+    readonly System.Windows.Forms.Timer _watch = new() { Interval = 1500 };
 
     /// Seules adresses acceptées : https sur dofusbook.net ou d-bk.net.
     public static bool Allowed(string url) =>
@@ -28,8 +30,10 @@ sealed class DofusBookForm : Form
         ShowIcon = false;
         var bar = new Panel { Dock = DockStyle.Top, Height = Theme.Px(44), Padding = Theme.Pad(8, 6, 8, 6) };
         var take = new WoodButton { Text = "Intégrer ce stuff", Dock = DockStyle.Right, Width = Theme.Px(170) };
-        take.Click += async (_, _) => await TakeAsync();
-        _info.Text = "Quand le stuff est affiché, clique sur « Intégrer ce stuff ».";
+        take.Click += async (_, _) => await TakeAsync(false);
+        _watch.Tick += async (_, _) => { if (_web.CoreWebView2?.Source.Contains("/equipement/") == true) await TakeAsync(true); };
+        Disposed += (_, _) => _watch.Dispose();
+        _info.Text = "Le stuff s'intègre tout seul dès qu'il est affiché.";
         bar.Controls.Add(_info);
         bar.Controls.Add(take);
         Controls.Add(_web);
@@ -58,9 +62,10 @@ sealed class DofusBookForm : Form
             core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
         }
         _web.CoreWebView2!.Navigate(url);
+        _watch.Start();
     }
 
-    async Task TakeAsync()
+    async Task TakeAsync(bool auto)
     {
         if (_web.CoreWebView2 == null) return;
         try
@@ -68,8 +73,8 @@ sealed class DofusBookForm : Form
             // texte affiché, puis noms portés par les images (objets montrés en icônes)
             string json = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
-            if (JsonSerializer.Deserialize<string>(json) is { Length: > 0 } text) PageText?.Invoke(text);
+            if (JsonSerializer.Deserialize<string>(json) is { Length: > 0 } text) PageText?.Invoke(text, auto);
         }
-        catch (Exception ex) { Say("Impossible de lire la page : " + ex.Message); }
+        catch (Exception ex) { if (!auto) Say("Impossible de lire la page : " + ex.Message); }
     }
 }

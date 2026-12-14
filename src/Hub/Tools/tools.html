@@ -692,7 +692,7 @@ function readPage(text){
   return {n:"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base:{}, parcho:{}};
 }
 const DBK=/^https:\/\/(?:[a-z]+\.)?(?:dofusbook\.net|d-bk\.net)\/\S*$/i;
-let dbkTarget=null, dbkClose=null;
+let dbkTarget=null, dbkClose=null, dbkWait=false, dbkSeen="";
 function applyStuff(st,target){
   if(target){ target.eq=st.eq; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
   else { if(S.stuffs.length>=50) return false; st.lv=st.lv||200; S.stuffs.push(st); S.cur=S.stuffs.length-1; }
@@ -700,12 +700,15 @@ function applyStuff(st,target){
   toast(Object.keys(st.eq).length+" objets importés");
   return true;
 }
-// texte renvoyé par la fenêtre DofusBook
-function takePage(text){
-  const st=readPage(text), target=S.stuffs.includes(dbkTarget)?dbkTarget:null;
+// texte renvoyé par la fenêtre DofusBook. Relevé automatique : on attend deux fois les mêmes objets
+// (la page finit de s'afficher), et une seule intégration par ouverture.
+function takePage(text,auto){
+  const st=readPage(text);
+  if(auto){ const key=st?JSON.stringify(st.eq):""; const stable=!!key&&key===dbkSeen; dbkSeen=key; if(!dbkWait||!stable) return; }
+  const target=S.stuffs.includes(dbkTarget)?dbkTarget:null;
   if(st&&target) st.link=target.link; else if(st) st.link=dbkTarget&&dbkTarget.link;
   const ok=!!st&&applyStuff(st,target);
-  if(ok&&dbkClose) dbkClose();
+  if(ok){ dbkWait=false; if(dbkClose) dbkClose(); }
   send({t:"dbkDone", ok});
 }
 // sans « target » : nouveau stuff ; avec : lien DofusBook gardé sur ce stuff, et son contenu remplacé
@@ -716,8 +719,8 @@ function importDialog(target){
   const head=el("div","stdhead"); head.append(el("b",null,target?"Lien DofusBook":"Importer un stuff"), x);
   const area=el("textarea"); area.rows=7; area.placeholder="Colle ici un lien DofusBook (ou le texte copié de sa page).";
   const msg=el("div","stmsg");
-  const open=url=>{ dbkTarget=target||{link:url}; dbkClose=close; send({t:"dbk", url}); area.value="";
-    msg.textContent="La page s'ouvre dans LuSoft. Une fois le stuff affiché, clique sur « Intégrer ce stuff »."; };
+  const open=url=>{ dbkTarget=target||{link:url}; dbkClose=close; dbkWait=true; dbkSeen=""; send({t:"dbk", url}); area.value="";
+    msg.textContent="La page s'ouvre dans LuSoft. Le stuff s'intègre dès qu'il est affiché."; };
   const go=()=>{
     const text=area.value.trim(); if(!text) return;
     if(DBK.test(text)){ if(target){ target.link=text; save(); showLink(); } open(text); return; }
@@ -1291,7 +1294,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "allError": allMsg=m.text; allAsked=false; if(S.mode==="stuff") draw(); break;
     case "allProgress": if(!ALL){ allMsg="Chargement de tous les objets ("+Math.floor(m.n*100/m.total)+" %)… Une fois par mois seulement."; if(S.mode==="stuff"&&S.stuffTab==="rech"&&m.n%1000<50) draw(); } break;
     case "heads": CLASS_HEADS=m.data||{}; break;
-    case "dbkText": takePage(String(m.text||"")); break;
+    case "dbkText": takePage(String(m.text||""),m.auto===true); break;
     case "stuffData":
       SD=m.data; SChars=SD.chars||{}; SItems=new Map((SD.items||[]).map(it=>[it[0],it])); CB=new Map((SD.breeds||[]).map(br=>[br[0],br]));
       draw(); break;

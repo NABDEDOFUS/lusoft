@@ -124,7 +124,7 @@ public sealed class ToolsPanel : WebTabPanel
         if (_dbk == null || _dbk.IsDisposed)
         {
             _dbk = new DofusBookForm { TopMost = FindForm()?.TopMost == true };
-            _dbk.PageText += text => Post(new JsonObject { ["t"] = "dbkText", ["text"] = text });
+            _dbk.PageText += (text, auto) => Post(new JsonObject { ["t"] = "dbkText", ["text"] = text, ["auto"] = auto });
             _dbk.Show(FindForm());
         }
         _dbk.Activate();
