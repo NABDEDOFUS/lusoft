@@ -41,6 +41,30 @@ public sealed class BossStore
 
     /// Rogne les marges transparentes puis centre l'image dans un carré : toutes les icônes ont ainsi
     /// la même taille visuelle et le même centre, quelle que soit la marge d'origine.
+#if LINUX
+    // System.Drawing n'existe plus hors Windows : même rognage avec SkiaSharp.
+    static byte[] TrimPicto(byte[] png)
+    {
+        using var src = SkiaSharp.SKBitmap.Decode(png);
+        if (src == null) return png;
+        int minX = src.Width, minY = src.Height, maxX = -1, maxY = -1;
+        for (int y = 0; y < src.Height; y++)
+            for (int x = 0; x < src.Width; x++)
+                if (src.GetPixel(x, y).Alpha > 24) { minX = Math.Min(minX, x); minY = Math.Min(minY, y); maxX = Math.Max(maxX, x); maxY = Math.Max(maxY, y); }
+        if (maxX < 0) return png;
+        int w = maxX - minX + 1, h = maxY - minY + 1, side = Math.Max(w, h);
+        using var dst = new SkiaSharp.SKBitmap(side, side, SkiaSharp.SKColorType.Rgba8888, SkiaSharp.SKAlphaType.Premul);
+        using (var c = new SkiaSharp.SKCanvas(dst))
+        {
+            c.Clear(SkiaSharp.SKColors.Transparent);
+            float dx = (side - w) / 2, dy = (side - h) / 2;
+            c.DrawBitmap(src, new SkiaSharp.SKRect(minX, minY, minX + w, minY + h), new SkiaSharp.SKRect(dx, dy, dx + w, dy + h));
+        }
+        using var img = SkiaSharp.SKImage.FromBitmap(dst);
+        using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+#else
     static byte[] TrimPicto(byte[] png)
     {
         using var src = new System.Drawing.Bitmap(new MemoryStream(png));
@@ -60,6 +84,7 @@ public sealed class BossStore
         dst.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
         return ms.ToArray();
     }
+#endif
 
     /// Pictogrammes déjà sur le disque, en data: URI (lecture locale, instantanée).
     public JsonObject CachedPictos(out bool complete)

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+{{THEME_CSS}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI","Noto Sans",sans-serif;overflow:auto;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:22px 24px 40px;display:flex;flex-direction:column;gap:16px}
+h2{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--h2)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;box-shadow:var(--sh)}
+.sub{color:var(--sub);font-size:12.5px;margin:2px 0 10px}
+.themes{display:flex;gap:12px;flex-wrap:wrap}
+.th{width:150px;border-radius:12px;border:2px solid var(--border);padding:10px;text-align:left;background:var(--head)}
+.th.on{border-color:var(--gold);box-shadow:var(--accglow)}
+.sw{display:flex;gap:4px;margin-bottom:6px}.sw i{flex:1;height:18px;border-radius:5px;display:block}
+.sw.calm i:nth-child(1){background:#EFE9E1}.sw.calm i:nth-child(2){background:#F8F4EE}.sw.calm i:nth-child(3){background:#687F6E}
+.sw.gold i:nth-child(1){background:#19171B}.sw.gold i:nth-child(2){background:#252628}.sw.gold i:nth-child(3){background:#D29F22}
+.sw.galaxy i:nth-child(1){background:#0A1026}.sw.galaxy i:nth-child(2){background:#142B52}.sw.galaxy i:nth-child(3){background:#D4B06A}
+.sw{font-size:0}
+.row{display:flex;align-items:center;gap:12px}
+.row.col{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px}.row.col>div:last-child{flex-wrap:wrap}
+.grow{flex:1}
+.sw2{width:44px;height:26px;border-radius:999px;background:var(--bdark);position:relative;flex:none;box-shadow:none}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--sub);transition:left .12s}
+.sw2.on{background:var(--gold)}
+.sw2::after{box-shadow:none!important;filter:none!important}.sw2.on::after{left:21px;background:var(--onacc)}
+.btn{padding:7px 16px;border-radius:999px;background:var(--head);border:1px solid var(--border);box-shadow:var(--shs)}
+.btn:hover{background:var(--hover)}
+table{border-collapse:collapse;width:100%}td{padding:4px 0}td:first-child{color:var(--sub);width:60%}
+kbd{background:var(--head);border:1px solid var(--border);border-radius:6px;padding:1px 7px;font:12px monospace}
+pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:10px;font:12px/1.5 monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card"><h2>Thème</h2><div class="sub">Appliqué à tout le hub, onglets compris.</div>
+    <div class="themes" id="themes"></div>
+    <div style="margin-top:12px"><button class="sw2" id="sys"></button> <span class="sub">Suivre le thème de KDE (couleurs et accent de Plasma)</span></div></div>
+  <div class="card"><h2>Affichage</h2>
+    <div class="row col"><div class="grow"><div>Taille de la police</div><div class="sub" style="margin:0">Taille de base des pages du hub, 14 px par défaut (la barre latérale garde sa taille).</div></div><div id="fs" style="display:flex;gap:6px"></div></div>
+    <div class="row col"><div class="grow"><div>Taille du texte des guides</div></div><div id="gs" style="display:flex;gap:6px"></div></div>
+    <div class="row"><div class="grow"><div>Boutons Précédente / Suivante en bas des guides</div></div><button class="sw2" id="foot"></button></div>
+    <div class="row col"><div class="grow"><div>Relief et ombres</div><div class="sub" style="margin:0">Aucun : tout à plat · Breeze : léger liseré et ombre courte · Complet : relief marqué.</div></div><div id="rel" style="display:flex;gap:6px"></div></div>
+  </div>
+  <div class="card"><h2>Barre flottante</h2>
+    <div class="row"><div class="grow"><div>Barre toujours au premier plan</div><div class="sub" style="margin:0">Un clic sur un perso le met au premier plan. Position gérée par KDE.</div></div><button class="sw2" id="bar"></button></div></div>
+  <div class="card"><h2>Raccourcis</h2>
+    <div class="sub">Ce sont des raccourcis globaux KDE (Wayland ne laisse pas une appli en surveiller le clavier). Change-les dans Configuration du système → Raccourcis → « LuSoft ».</div>
+    <table>
+      <tr><td>Compte précédent</td><td><kbd>Meta+F1</kbd></td></tr>
+      <tr><td>Compte suivant</td><td><kbd>Meta+F2</kbd></td></tr>
+      <tr><td>Chef de groupe</td><td><kbd>Meta+F3</kbd></td></tr>
+      <tr><td>Roue</td><td><kbd>Meta+F4</kbd></td></tr>
+      <tr><td>Barre flottante</td><td><kbd>Meta+F5</kbd></td></tr>
+    </table>
+    <div style="margin-top:12px"><button class="btn" id="kde">Ouvrir les raccourcis KDE</button></div></div>
+  <div class="card"><h2>Mises à jour</h2>
+    <div class="row"><div class="grow"><div id="ver">LuSoft</div><div class="sub" style="margin:0" id="upd"></div></div><button class="btn" id="chk">Vérifier les mises à jour</button></div></div>
+  <div class="card"><h2>Journal</h2><pre id="log"></pre></div>
+</div>
+<script>
+const send=m=>window.chrome.webview.postMessage(m);
+let S={theme:"calm",bar:false,rel:"full"};
+const NAMES={calm:["Calm","clair"],gold:["Gold","sombre et doré"],galaxy:["Galaxy","bleu nuit et or"]};
+function draw(){
+  document.getElementById("themes").innerHTML=Object.keys(NAMES).map(k=>`<button class="th${S.theme===k?' on':''}" data-th="${k}"><div class="sw ${k}"><i></i><i></i><i></i></div><b>${NAMES[k][0]}</b><div class="sub" style="margin:0">${NAMES[k][1]}</div></button>`).join("");
+  document.getElementById("sys").className="sw2"+(S.sys?" on":"");
+  document.getElementById("rel").innerHTML=[["none","Aucun"],["breeze","Breeze"],["full","Complet"]].map(([k,t])=>`<button class="btn${S.rel===k?" on":""}" data-rel="${k}">${t}</button>`).join("");
+  const SC=[12,13,14,15,16,18,20].map(v=>[v,v+" px"]);
+  const sc=(id,key,cur)=>document.getElementById(id).innerHTML=SC.map(([v,t])=>`<button class="btn${cur===v?" on":""}" data-sc="${key}" data-v="${v}">${t}</button>`).join("");
+  sc("fs","font",S.font||14); sc("gs","guide",S.gpx||14);
+  document.getElementById("foot").className="sw2"+(S.foot!==false?" on":"");
+  document.getElementById("ver").textContent="LuSoft Linux v"+(S.version||"");document.getElementById("upd").textContent=S.update||"";
+  document.getElementById("bar").className="sw2"+(S.bar?" on":"");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.th)send({t:"theme",name:b.dataset.th});
+  if(b.id==="sys")send({t:"sysTheme",on:!S.sys});
+  if(b.dataset.rel)send({t:"relief",mode:b.dataset.rel});
+  if(b.dataset.sc)send({t:"scale",[b.dataset.sc]:+b.dataset.v});
+  if(b.id==="foot")send({t:"guideFooter",on:S.foot===false});
+  if(b.id==="chk")send({t:"refreshUpdate"});
+  if(b.id==="bar")send({t:"bar",on:!S.bar});
+  if(b.id==="kde")send({t:"kdeKeys"});
+});
+const log=document.getElementById("log");
+window.chrome.webview.addEventListener("message",ev=>{
+  const m=ev.data;
+  if(m.t==="state"){S=m;draw();}
+  else if(m.t==="log"){log.textContent+=m.line+"\n";log.scrollTop=log.scrollHeight;}
+});
+window.setTheme=name=>{document.documentElement.className="t-"+name;S.theme=name;draw()};
+draw();send({t:"ready"});
+</script>
+</body>
+</html>

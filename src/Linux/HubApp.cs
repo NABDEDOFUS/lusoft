@@ -1,0 +1,496 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace DofusTurnFocus.Hub;
+
+/// Le hub Linux : fenêtre GTK (barre latérale + onglets web), comptes, profils, options, mise à jour.
+public sealed class HubApp
+{
+    readonly HubConfig _cfg = HubConfig.Load();
+    readonly FileLog _log = new("linux.log");
+    readonly LinuxCore _core;
+    readonly Gtk.Application _app;
+    Gtk.ApplicationWindow _win = null!;
+    readonly Gtk.Stack _stack = Gtk.Stack.New();
+
+    readonly GuidesPanel _guides;
+    readonly BossPanel _boss;
+    readonly RoutePanel _route;
+    readonly MetamobPanel _metamob;
+    readonly ToolsPanel _tools;
+    readonly PagePanel _nav, _accounts, _options, _bar, _radial;
+    Gtk.ApplicationWindow? _barWin, _radialWin;
+    readonly Dictionary<string, WebTabPanel> _tabs = new();
+    string _active = "";
+    string? _lastNamed;
+    string _updateText = "", _updateOk = "";
+
+    public HubApp()
+    {
+        ApplyTheme();
+        // avant les onglets : le profil actif est lu par GuidesPanel à sa création
+        try { if (GanymedeImport.Run(new GuideStore(), _cfg) is { } msg) _log.Write(msg); } catch (Exception ex) { _log.Write("Ganymède : " + ex.Message); }
+        _core = new LinuxCore(_cfg, _log);
+        _app = Gtk.Application.New("org.lusoft.Hub", Gio.ApplicationFlags.NonUnique);
+
+        _guides = new GuidesPanel(_cfg, _log);
+        _route = new RoutePanel(_cfg, _log);
+        _metamob = new MetamobPanel(_cfg, _log);
+        _tools = new ToolsPanel(_log);
+        _boss = new BossPanel(_cfg, _log);
+        _nav = new PagePanel(_log, "nav.html", "Navigation", OnNav);
+        _accounts = new PagePanel(_log, "accounts.html", "Comptes", OnAccounts);
+        _options = new PagePanel(_log, "options.html", "Options", OnOptions);
+        _bar = new PagePanel(_log, "bar.html", "Barre", OnFloat);
+        _radial = new PagePanel(_log, "radial.html", "Roue", OnFloat);
+        _core.UiShortcut += name => WebHost.Run(() => { if (name == "radial") ShowRadial(); else if (name == "bar") ToggleBar(!_cfg.FloatBar); });
+        _tabs["accounts"] = _accounts; _tabs["guides"] = _guides; _tabs["route"] = _route;
+        _tabs["metamob"] = _metamob; _tabs["tools"] = _tools; _tabs["boss"] = _boss; _tabs["options"] = _options;
+
+        _route.OpenGuide += id => { Select("guides"); _guides.OpenFromElsewhere(id); };
+        _guides.OpenAccounts += () => Select("accounts");
+        // Windows agrandit la fenêtre pour le Stuff ; sous Linux elle garde sa taille (le plein écran surprenait)
+        _log.Line += line => { Console.WriteLine(line); _options.Send(new JsonObject { ["t"] = "log", ["line"] = line }); };
+        _core.Changed += () => WebHost.Run(PushAccounts);
+        foreach (var (id, p) in _tabs)
+            foreach (var b in p.Tools) b.Changed += () => WebHost.Run(PushNav);
+        foreach (var p in new WebTabPanel[] { _nav, _bar, _radial }.Concat(_tabs.Values)) p.PageState += err => { if (err != null) _log.Write(err); };
+    }
+
+    public int Run(string[] args)
+    {
+        _app.OnActivate += (_, _) => Activate();
+        return _app.RunWithSynchronizationContext(args);
+    }
+
+    void Activate()
+    {
+        try { Activate2(); } catch (Exception ex) { Console.WriteLine("ERREUR Activate : " + ex); throw; }
+    }
+
+    void Activate2()
+    {
+        Gtk.Window.SetDefaultIconName("lusoft"); // icône installée dans ~/.local/share/icons (voir org.lusoft.Hub.desktop)
+        _win = Gtk.ApplicationWindow.New(_app);
+        _win.SetTitle("LuSoft");
+        // fenêtre : taille et état du dernier lancement
+        int ww = int.TryParse(WebHost.PrefString("winW"), out var w0) ? w0 : 1180, wh = int.TryParse(WebHost.PrefString("winH"), out var h0) ? h0 : 780;
+        _win.SetDefaultSize(Math.Clamp(ww, 360, 4000), Math.Clamp(wh, 300, 3000));
+        if (WebHost.PrefBool("winMax") == true) _win.Maximize();
+        var row = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
+        // la WebView garde sa plus grande largeur demandée : on la loge dans un conteneur de largeur fixe pour pouvoir re-réduire
+        _navHost = Gtk.ScrolledWindow.New();
+        _navHost.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Never);
+        _navHost.SetPropagateNaturalWidth(false);
+        _navHost.SetChild(_nav.Widget);
+        _navHost.SetSizeRequest(_navCompact ? NavNarrow : NavWide, -1);
+        _navHost.Hexpand = false;
+        row.Append(_navHost);
+        _stack.Hexpand = true;
+        row.Append(_stack);
+        foreach (var (id, p) in _tabs) _stack.AddNamed(p.Widget, id);
+        _win.SetChild(row);
+        _win.OnCloseRequest += (_, _) => { SaveWindow(); foreach (var d in _detached.Values.ToList()) d.Close(); Shutdown(); return false; };
+        Console.WriteLine("fenêtre présentée"); _win.Present();
+
+        _ = _nav.EnsureStartedAsync();
+        Select(WebHost.PrefString("lastTab") is { } lt && _tabs.ContainsKey(lt) ? lt : "accounts"); // onglet du dernier lancement
+        if (Environment.GetEnvironmentVariable("LUSOFT_NOKWIN") != "1") _ = StartCoreAsync();
+        if (Environment.GetEnvironmentVariable("LUSOFT_SNAPSHOT") is { } snap && snap.Split('=', 2) is { Length: 2 } sp && _tabs.TryGetValue(sp[0], out var tp))
+        {
+            Select(sp[0]);
+            GLib.Functions.TimeoutAdd(0, 12000, () => { Console.WriteLine("timer 12s"); _ = tp.InspectAsync().ContinueWith(t => { Console.WriteLine("actif=" + _active + " pile=" + _stack.GetVisibleChildName() + " | inspect " + sp[0] + " : " + (t.Exception?.GetBaseException().Message ?? t.Result)); Environment.Exit(0); }); return false; });
+        }
+        if (Environment.GetEnvironmentVariable("LUSOFT_CLICK") is { } click)
+            GLib.Functions.TimeoutAdd(0, 5000, () => { _nav.Eval($"document.querySelector('[data-t={click}]').click()"); return false; });
+        if (Environment.GetEnvironmentVariable("LUSOFT_DETACH") is { } dt)
+            GLib.Functions.TimeoutAdd(0, 5000, () => { Detach(dt); Console.WriteLine("détaché=" + string.Join(",", _detached.Keys) + " actif=" + _active); GLib.Functions.TimeoutAdd(0, 2000, () => { _detached[dt].Close(); Console.WriteLine("refermé : détachés=" + _detached.Count + " pile contient=" + (_stack.GetChildByName(dt) != null)); Environment.Exit(0); return false; }); return false; });
+        if (Environment.GetEnvironmentVariable("LUSOFT_NAVTEST") == "1")
+        {
+            GLib.Functions.TimeoutAdd(0, 4000, () => { Console.WriteLine("w0=" + _navHost!.GetWidth() + " compact=" + _navCompact); _nav.Eval("document.querySelector('.logo').click()"); return false; });
+            GLib.Functions.TimeoutAdd(0, 6000, () => { Console.WriteLine("w1=" + _navHost!.GetWidth() + " compact=" + _navCompact); _nav.Eval("document.querySelector('.logo').click()"); return false; });
+            GLib.Functions.TimeoutAdd(0, 8000, () => { Console.WriteLine("w2=" + _navHost!.GetWidth() + " compact=" + _navCompact); Environment.Exit(0); return false; });
+        }
+        if (Environment.GetEnvironmentVariable("LUSOFT_EVALACC") is { } js)
+            GLib.Functions.TimeoutAdd(0, 5000, () => { _accounts.Eval(js); return false; });
+        if (Environment.GetEnvironmentVariable("LUSOFT_REPORT") == "1")
+            GLib.Functions.TimeoutAdd(0, 9000, () => { Console.WriteLine("actif=" + _active + " pile=" + _stack.GetVisibleChildName() + " chef=" + _cfg.Leader + " comptes=" + string.Join(",", _core.AllAccounts().Select(a => a.Name + "/" + a.Class))); Environment.Exit(0); return false; });
+        _ = UpdateAsync();
+        if (_cfg.FloatBar) ToggleBar(true);
+    }
+
+    async Task StartCoreAsync()
+    {
+        try { await _core.StartAsync(); }
+        catch (Exception ex) { _log.Write("KWin : " + ex.Message); }
+    }
+
+    void SaveWindow()
+    {
+        bool max = _win.IsMaximized();
+        WebHost.SetPref("winMax", max);
+        if (!max) { WebHost.SetPref("winW", _win.GetWidth()); WebHost.SetPref("winH", _win.GetHeight()); } // maximisée : on garde la dernière taille normale
+    }
+
+    void Shutdown()
+    {
+        _guides.FlushProfile();
+        foreach (var p in _tabs.Values) p.Dispose();
+        _core.Dispose();
+    }
+
+    // ---------- Onglets ----------
+
+    // ---------- Fenêtres détachées (double-clic ou clic droit sur un onglet) ----------
+    readonly Dictionary<string, Gtk.Window> _detached = new();
+
+    void Detach(string id)
+    {
+        if (!_tabs.TryGetValue(id, out var panel)) return;
+        if (_detached.TryGetValue(id, out var open)) { open.Present(); return; }
+        _stack.Remove(panel.Widget);
+        var w = Gtk.Window.New();
+        w.SetApplication(_app);
+        w.SetTitle("LuSoft · " + panel.Name);
+        w.SetDefaultSize(id == "accounts" ? 420 : 760, 720);
+        w.SetChild(panel.Widget);
+        w.OnCloseRequest += (_, _) =>
+        {
+            // fermer la fenêtre = remettre l'onglet dans le hub
+            w.SetChild(null);
+            _stack.AddNamed(panel.Widget, id);
+            _detached.Remove(id);
+            if (_active == id) Select("accounts");
+            return false;
+        };
+        _detached[id] = w;
+        w.Present();
+        panel.Visible = true;
+        _ = panel.EnsureStartedAsync();
+        if (_active == id) Select(id == "accounts" ? "guides" : "accounts");
+    }
+
+    void Select(string id)
+    {
+        if (_detached.TryGetValue(id, out var dw)) { dw.Present(); return; }
+        if (id == "guides" && _active == "guides") _tabs["guides"].Eval("window.showList&&showList()"); // re-clic sur Guides : retour à l'accueil
+        _active = id;
+        WebHost.SetPref("lastTab", id);
+        _stack.SetVisibleChildName(id);
+        foreach (var (k, p) in _tabs) p.Visible = k == id || _detached.ContainsKey(k);
+        var panel = _tabs[id];
+        _ = panel.EnsureStartedAsync();
+        switch (id)
+        {
+            case "guides": _guides.Activated(); break;
+            case "route": _route.Activated(); break;
+            case "metamob": _metamob.Activated(); break;
+            case "tools": _tools.Activated(); break;
+            case "boss": _boss.Activated(); break;
+        }
+        if (id != "tools") _tools.Deactivated();
+        PushNav();
+    }
+
+    Gtk.ScrolledWindow? _navHost;
+    bool _navCompact = WebHost.PrefBool("navCompact") ?? true; // barre latérale réduite (icônes seules) ; clic sur le logo pour l'agrandir
+    const int NavWide = 84, NavNarrow = 40;
+
+    void PushNav()
+    {
+        var tools = new JsonArray();
+        if (_tabs.TryGetValue(_active, out var p))
+            foreach (var b in p.Tools.Where(b => b.Visible)) tools.Add(new JsonObject { ["icon"] = b.Icon.ToString(), ["tip"] = b.Tip });
+        _nav.Send(new JsonObject
+        {
+            ["t"] = "nav", ["active"] = _active, ["tools"] = tools, ["version"] = Updater.Short,
+            ["update"] = _updateText, ["ok"] = _updateOk == "ok", ["compact"] = _navCompact,
+        });
+    }
+
+    Task OnNav(string t, JsonElement m)
+    {
+        WebHost.Run(() =>
+        {
+            switch (t)
+            {
+                case "ready": PushNav(); break;
+                case "detach": WebHost.Run(() => Detach(m.GetProperty("id").GetString() ?? "")); break;
+                case "navToggle":
+                    WebHost.Run(() => { _navCompact = !_navCompact; WebHost.SetPref("navCompact", _navCompact); _navHost!.SetSizeRequest(_navCompact ? NavNarrow : NavWide, -1); PushNav(); });
+                    break;
+                case "tab": Select(m.GetProperty("id").GetString() ?? "accounts"); break;
+                case "tool":
+                    if (_tabs.TryGetValue(_active, out var p) && m.GetProperty("i").TryGetInt32(out int i))
+                    {
+                        var visible = p.Tools.Where(b => b.Visible).ToList();
+                        if (i >= 0 && i < visible.Count) visible[i].Press();
+                    }
+                    break;
+                case "refreshUpdate": _ = UpdateAsync(); break;
+            }
+        });
+        return Task.CompletedTask;
+    }
+
+    // ---------- Mise à jour ----------
+
+    async Task UpdateAsync()
+    {
+        _updateText = "vérification…"; _updateOk = "";
+        PushNav(); PushOptions();
+        var progress = new Progress<(long done, long total)>(p =>
+        {
+            _updateText = $"téléchargement {(int)(p.done * 100 / Math.Max(1, p.total))} %";
+            PushNav(); PushOptions();
+        });
+        bool restart = await Updater.CheckNowAsync(progress);
+        _updateText = Updater.Status; _updateOk = Updater.UpToDate ? "ok" : "";
+        PushNav(); PushOptions();
+        if (restart) { Shutdown(); _app.Quit(); }
+    }
+
+    // ---------- Options ----------
+
+    // "system" : palette lue dans ~/.config/kdeglobals (voir KdeTheme)
+    void ApplyTheme() => WebHost.SetTheme(_cfg.Theme is "calm" or "gold" or "galaxy" or "system" ? _cfg.Theme : "calm");
+
+    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar });
+
+    Task OnOptions(string t, JsonElement m)
+    {
+        WebHost.Run(() =>
+        {
+            switch (t)
+            {
+                case "ready": PushOptions(); break;
+                case "theme":
+                    string name = m.GetProperty("name").GetString() ?? "calm";
+                    if (name is "calm" or "gold" or "galaxy") { _cfg.Theme = name; _lastNamed = name; /* choix manuel = fin du suivi système */ _cfg.Save(); WebHost.SetTheme(name); PushOptions(); }
+                    break;
+                case "sysTheme": _cfg.Theme = m.GetProperty("on").GetBoolean() ? "system" : (_lastNamed ?? "gold"); _cfg.Save(); ApplyTheme(); PushOptions(); break;
+                case "scale": WebHost.SetSizes(m.TryGetProperty("font", out var fv) ? fv.GetDouble() : null, m.TryGetProperty("guide", out var gv) ? gv.GetDouble() : null); PushOptions(); break;
+                case "guideFooter": WebHost.SetGuideFooter(m.GetProperty("on").GetBoolean()); PushOptions(); break;
+                case "relief": WebHost.SetRelief(m.GetProperty("mode").GetString() ?? "full"); PushOptions(); break;
+                case "bar": ToggleBar(m.GetProperty("on").GetBoolean()); break;
+                case "refreshUpdate": _ = UpdateAsync(); break;
+                case "kdeKeys": try { System.Diagnostics.Process.Start("systemsettings", "kcm_keys"); } catch { } break;
+            }
+        });
+        return Task.CompletedTask;
+    }
+
+    // ---------- Barre flottante et roue ----------
+    // Fenêtres sans bordure : Wayland ne laisse pas une appli se placer, c'est le script KWin (lusoft-kwin.js) qui les met
+    // au premier plan et qui centre la roue sous la souris, d'après leur titre.
+
+    static bool _cssDone;
+
+    Gtk.ApplicationWindow NewFloat(string title, PagePanel page, int w, int h)
+    {
+        if (!_cssDone)
+        {
+            _cssDone = true;
+            var css = Gtk.CssProvider.New();
+            css.LoadFromString("window.lusoft-float, window.lusoft-float > * { background: transparent; box-shadow: none; }");
+            Gtk.StyleContext.AddProviderForDisplay(Gdk.Display.GetDefault()!, css, 800);
+        }
+        var win = Gtk.ApplicationWindow.New(_app);
+        win.SetTitle(title);
+        win.SetDecorated(false);
+        win.SetDefaultSize(w, h);
+        win.AddCssClass("lusoft-float");
+        page.SetTransparent();
+        win.SetChild(page.Widget);
+        _ = page.EnsureStartedAsync();
+        return win;
+    }
+
+    void ToggleBar(bool on)
+    {
+        _cfg.FloatBar = on; _cfg.Save();
+        if (on)
+        {
+            _barWin ??= NewFloat("LuSoft Barre", _bar, 300, 76);
+            _barWin.OnCloseRequest += (_, _) => { _barWin = null; _cfg.FloatBar = false; _cfg.Save(); PushOptions(); return false; };
+            _barWin.Present();
+            PushAccounts();
+        }
+        else { _barWin?.Close(); _barWin = null; }
+        PushOptions();
+    }
+
+    void ShowRadial()
+    {
+        if (_radialWin == null)
+        {
+            _radialWin = NewFloat("LuSoft Roue", _radial, 400, 400);
+            // la roue se ferme dès qu'elle perd le focus
+            _radialWin.OnNotify += (w, e) => { if (e.Pspec.GetName() == "is-active" && !_radialWin!.IsActive) _radialWin.SetVisible(false); };
+        }
+        PushAccounts();
+        _radialWin.Present();
+    }
+
+    Task OnFloat(string t, JsonElement m)
+    {
+        WebHost.Run(() =>
+        {
+            switch (t)
+            {
+                case "ready": PushAccounts(); break;
+                case "focus":
+                    string name = m.GetProperty("name").GetString() ?? "";
+                    if (_core.AllAccounts().FirstOrDefault(a => a.Name == name) is { } acc) _core.Focus(acc);
+                    break;
+                case "close": _radialWin?.SetVisible(false); break;
+                case "showHub": _win.Present(); break;
+            }
+        });
+        return Task.CompletedTask;
+    }
+
+    // ---------- Comptes et profils (même logique que MainForm du Hub Windows) ----------
+
+    List<string> ProfileChars(string profile) => _cfg.ProfileChars.TryGetValue(profile, out var l) ? l : new List<string>();
+
+    static string CharsLabel(int n) => n == 0 ? "tous les persos" : n == 1 ? "1 perso" : $"{n} persos";
+
+    bool _profileChanged;
+
+    void PushAccounts()
+    {
+        var all = _core.AllAccounts();
+        string profile = _guides.ActiveProfile;
+        var chosen = ProfileChars(profile);
+        var online = all.GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.First());
+        var cur = _core.Current(_core.ForProfile(all));
+
+        var profiles = new JsonArray();
+        foreach (var n in _guides.ProfileNames())
+        {
+            int g = _guides.GuideCount(n);
+            profiles.Add(new JsonObject
+            {
+                ["name"] = n, ["cur"] = n == profile,
+                ["sub"] = $"{CharsLabel(ProfileChars(n).Count)} · " + (g == 0 ? "aucun guide commencé" : g == 1 ? "1 guide commencé" : $"{g} guides commencés"),
+            });
+        }
+        var chars = new JsonArray();
+        foreach (var n in _cfg.Order.Where(n => n.Length > 0).Distinct())
+            chars.Add(new JsonObject
+            {
+                ["name"] = n, ["on"] = chosen.Contains(n), ["online"] = online.ContainsKey(n), ["female"] = _cfg.FemaleChars.Contains(n),
+                ["sub"] = online.TryGetValue(n, out var a) ? $"{a.Class} · {a.Pc ?? "Ce PC"}" : "hors ligne",
+            });
+        var accounts = new JsonArray();
+        foreach (var a in _core.ForProfile(all))
+        {
+            bool female = _cfg.FemaleChars.Contains(a.Name);
+            int hue = Math.Abs(a.Class.GetHashCode()) % 360;
+            accounts.Add(new JsonObject
+            {
+                ["name"] = a.Name, ["cls"] = a.Class, ["pc"] = a.Pc, ["leader"] = a.Name == _cfg.Leader, ["active"] = cur?.Name == a.Name,
+                ["female"] = female, ["head"] = WebTabPanel.ClassKey(a.Class) + (female ? "-f" : ""), ["editable"] = a.Key.Length > 0, ["color"] = $"hsl({hue},40%,48%)",
+            });
+        }
+        string hint = chosen.Count > 0
+            ? $"Aucun perso du profil « {profile} » n'est connecté. Coche d'autres persos dans « Persos », ou décoche-les tous pour voir tout le monde."
+            : "Aucun compte Dofus détecté. Lance Dofus : chaque fenêtre apparaît ici. Dofus Linux ne donne ni pseudo ni classe : renomme-les avec ✎ (retenu par compte).";
+        _accounts.Send(new JsonObject
+        {
+            ["t"] = "state", ["profile"] = profile, ["profiles"] = profiles, ["chars"] = chars, ["accounts"] = accounts, ["hint"] = hint, ["profileChanged"] = _profileChanged,
+        });
+        _profileChanged = false;
+        string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()) }.ToJsonString();
+        _bar.SendRaw(floatJson);
+        _radial.SendRaw(floatJson);
+        if (_barWin != null) _barWin.SetDefaultSize(Math.Max(1, accounts.Count) * 62 + 74, 76);
+    }
+
+    void OnProfileSwitched(string? deleted)
+    {
+        if (deleted != null)
+        {
+            if (_cfg.ProfileChars.Remove(deleted)) _cfg.Save();
+            _boss.ProfileDeleted(deleted);
+            _metamob.ProfileDeleted(deleted);
+            _route.ProfileDeleted(deleted);
+        }
+        else { _boss.ProfileChanged(); _metamob.ProfileChanged(); }
+        _route.ProfileChanged();
+        _profileChanged = true;
+        PushAccounts();
+    }
+
+    Task OnAccounts(string t, JsonElement m)
+    {
+        WebHost.Run(() =>
+        {
+            string S(string k) => m.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+            string name = S("name");
+            switch (t)
+            {
+                case "ready": PushAccounts(); break;
+                case "focus":
+                    if (_core.AllAccounts().FirstOrDefault(a => a.Name == name) is { } acc) _core.Focus(acc);
+                    break;
+                case "edit":
+                    if (_core.EditAccount(name, S("newName"), S("cls")) is { } e) _accounts.Send(new JsonObject { ["t"] = "err", ["text"] = e });
+                    else
+                    {
+                        string nn = S("newName").Trim().Length > 0 ? S("newName").Trim() : name;
+                        _cfg.FemaleChars.Remove(name); _cfg.FemaleChars.Remove(nn);
+                        if (m.TryGetProperty("female", out var fv) && fv.ValueKind == JsonValueKind.True) _cfg.FemaleChars.Add(nn);
+                        _cfg.Save(); PushAccounts();
+                    }
+                    break;
+                case "move": _core.Move(name, m.GetProperty("d").GetInt32()); PushAccounts(); break;
+                case "leader": _core.SetLeader(name); PushAccounts(); break;
+                case "sex":
+                    if (!_cfg.FemaleChars.Remove(name)) _cfg.FemaleChars.Add(name);
+                    _cfg.Save(); PushAccounts();
+                    break;
+                case "forget":
+                    if (_core.AllAccounts().Any(a => a.Name == name)) break; // connecté : il serait aussitôt réajouté
+                    _cfg.Order.Remove(name);
+                    foreach (var key in _cfg.ProfileChars.Keys.ToList())
+                        if (_cfg.ProfileChars[key].Remove(name) && _cfg.ProfileChars[key].Count == 0) _cfg.ProfileChars.Remove(key);
+                    if (_cfg.Leader == name) _cfg.Leader = "";
+                    _cfg.Save(); _log.Write($"Perso oublié : {name}."); PushAccounts();
+                    break;
+                case "attach":
+                {
+                    string profile = _guides.ActiveProfile;
+                    var list = ProfileChars(profile);
+                    if (!list.Remove(name)) list.Add(name);
+                    list = list.Distinct().OrderBy(n => { int i = _cfg.Order.IndexOf(n); return i < 0 ? int.MaxValue : i; }).ToList(); // ordre d'initiative
+                    if (list.Count == 0) _cfg.ProfileChars.Remove(profile); else _cfg.ProfileChars[profile] = list;
+                    _cfg.Save(); PushAccounts();
+                    break;
+                }
+                case "useProfile":
+                    if (name != _guides.ActiveProfile) { _guides.UseProfile(name); OnProfileSwitched(null); }
+                    break;
+                case "newProfile":
+                    if (_guides.AddProfile(name) is { } err) _accounts.Send(new JsonObject { ["t"] = "err", ["text"] = err });
+                    else { _log.Write($"Profil créé : {_guides.ActiveProfile}."); OnProfileSwitched(null); }
+                    break;
+                case "renameProfile":
+                {
+                    string from = S("from"), raw = S("to");
+                    if (_guides.RenameProfile(from, raw) is { } err2) { _accounts.Send(new JsonObject { ["t"] = "err", ["text"] = err2 }); break; }
+                    string to = GuideStore.CleanName(raw);
+                    if (to != from && _cfg.ProfileChars.Remove(from, out var chars)) { _cfg.ProfileChars[to] = chars; _cfg.Save(); }
+                    _boss.ProfileRenamed(from, to); _metamob.ProfileRenamed(from, to); _route.ProfileRenamed(from, to);
+                    _profileChanged = true; PushAccounts();
+                    break;
+                }
+                case "delProfile":
+                    if (_guides.DeleteProfile(name)) { _log.Write($"Profil supprimé : {name}."); OnProfileSwitched(name); }
+                    break;
+            }
+        });
+        return Task.CompletedTask;
+    }
+}

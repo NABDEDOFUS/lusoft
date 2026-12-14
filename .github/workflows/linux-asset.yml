@@ -1,0 +1,38 @@
+# Ajoute LuSoft-Linux (binaire autonome) à chaque release publiée, pour l'auto-mise à jour de la version Linux.
+# Déclenché seulement par une release publiée ou à la main : jamais par une pull request ni par un push.
+name: linux-asset
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release à compléter (ex. v1.0.46)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build et auto-test
+        run: |
+          v="${TAG#v}"
+          sed -i "s|<Version>[^<]*</Version>|<Version>$v</Version>|" src/Linux/Linux.csproj
+          dotnet publish src/Linux -c Release -r linux-x64 --self-contained \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+          out/LuSoft-Linux --selftest
+      - name: Ajout à la release
+        run: gh release upload "$TAG" out/LuSoft-Linux --clobber
