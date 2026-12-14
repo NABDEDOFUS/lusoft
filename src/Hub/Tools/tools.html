@@ -619,6 +619,16 @@ function nextStep(k){ const s0=step(); let s=xpToLevel(replay().xp); for(let i=0
 // ---------- sauvegarde ----------
 let saveT=0;
 function save(){ clearTimeout(saveT); saveT=setTimeout(()=>send({t:"save",state:S}),400); }
+// molette sur un champ numérique : +1 / −1 (input tout de suite, change après une courte pause pour ne pas redessiner à chaque cran)
+document.addEventListener("wheel",e=>{
+  const i=e.target;
+  if(!(i instanceof HTMLInputElement) || i.type!=="number" || i.disabled || i.readOnly) return;
+  e.preventDefault();
+  const min=i.min!==""?+i.min:-Infinity, max=i.max!==""?+i.max:Infinity;
+  i.value=Math.max(min,Math.min(max,(parseInt(i.value,10)||0)+(e.deltaY<0?1:-1)));
+  i.dispatchEvent(new Event("input",{bubbles:true}));
+  clearTimeout(i._wt); i._wt=setTimeout(()=>i.dispatchEvent(new Event("change",{bubbles:true})),350);
+},{passive:false});
 function toast(t){ const o=el("div","toast",t); document.body.append(o); setTimeout(()=>o.remove(),1800); }
 
 // ---------- Stuff : équipements et statistiques (données gardées sur le PC, envoyées par le hub) ----------
