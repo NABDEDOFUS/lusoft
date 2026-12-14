@@ -306,7 +306,7 @@ function picto(k,fallback){
   return w;
 }
 const EFFECT={96:["Eau",3],97:["Terre",1],98:["Air",4],99:["Feu",2],100:["Neutre",0],91:["Eau",3,1],92:["Terre",1,1],93:["Air",4,1],94:["Feu",2,1],95:["Neutre",0,1]};
-let state={boss:null, filter:"", caps:[], captured:new Set(), sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0, done:new Set(), achNames:{}, profile:""};
+let state={boss:null, filter:"", caps:[], captured:new Set(), sort:"lvl", cur:null, grade:0, stats:{rpa:0,rpm:0,fui:0,tac:0,pp:100}, notes:{}, spells:{}, drops:{}, info:{}, tips:{}, showExpe:false, expeList:false, closed:[], showCond:false, dropSel:null, base:1, scroll:0, done:new Set(), achNames:{}, profile:""};
 
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 function img(src,cls){ const i=el("img",cls); try{ if(new URL(src).protocol==="https:") i.src=src; }catch{} i.alt=""; i.referrerPolicy="no-referrer"; i.onerror=()=>i.style.visibility="hidden"; return i; }
@@ -376,7 +376,13 @@ function drawList(){
   const sort=el("select"); [["lvl","Par niveau"],["name","Par nom"]].forEach(([v,t])=>{ const o=el("option",null,t); o.value=v; if(v===state.sort) o.selected=true; sort.append(o); });
   sort.onchange=()=>{ state.sort=sort.value; rows(); };
   const count=el("span","count");
-  tools.append(q,count,sort); box.append(tools);
+  // versions « Expédition » : sans succès, au même nom qu'un boss qui en a ; rangées à part derrière un bouton
+  const named=new Set((state.boss||[]).filter(b=>b.ach?.length).map(b=>b.name));
+  const isExpe=b=>!b.ach?.length && named.has(b.name);
+  const expe=el("button","wood",state.expeList?"‹ Boss normaux":"Expéditions");
+  expe.onclick=()=>{ state.expeList=!state.expeList; state.scroll=0; drawList(); $("list").scrollTop=0; };
+  if(!(state.boss||[]).some(isExpe)){ expe.classList.add("hidden"); state.expeList=false; }
+  tools.append(q,count,expe,sort); box.append(tools);
   const list=el("div"); box.append(list);
   function rows(){
     list.textContent="";
@@ -384,9 +390,9 @@ function drawList(){
     const f=plain(state.filter.trim());
     // nom de recherche et ligne préparés une seule fois par boss : taper dans la recherche ne recrée plus
     // toutes les lignes (ni ne recharge leurs images) à chaque lettre
-    let items=state.boss.filter(b=>(!f || (b._key??=plain(b.name)).includes(f) || String(b.grades[0].lvl)===f));
+    let items=state.boss.filter(b=>isExpe(b)===state.expeList && (!f || (b._key??=plain(b.name)).includes(f) || String(b.grades[0].lvl)===f));
     items.sort(state.sort==="name" ? (a,b)=>a.name.localeCompare(b.name,"fr") : (a,b)=>a.grades[0].lvl-b.grades[0].lvl || a.name.localeCompare(b.name,"fr"));
-    count.textContent=items.length+" boss";
+    count.textContent=items.length+" boss"+(state.expeList?" d’Expédition":"");
     if(!items.length) list.append(el("div","empty","Aucun boss ne correspond."));
     const frag=document.createDocumentFragment();
     for(const b of items) frag.append(b._row ??= bossRow(b));
