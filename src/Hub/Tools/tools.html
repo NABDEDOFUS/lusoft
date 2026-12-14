@@ -654,7 +654,7 @@ const CAP={1:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,
 const capOf=(breed,cid,v)=>{ const tiers=CAP[breed]?.[cid]; if(!tiers||v<=0) return 0; let s=0; for(let x=0;x<v;x++){ let c=tiers[0][1]; for(const [th,cc] of tiers) if(x>=th) c=cc; s+=c; } return s; };
 let SD=null, SItems=new Map(), SChars={}, CB=new Map(), stuffAsked=false, stuffErr="", pickSlot=null, stuffQ="", pStats=new Set(), pMin=1, pMax=200;
 const SLOTS=[ // [clé, nom, types d'objets]
-  ["coiffe","Coiffe",[16]],["cape","Cape",[17]],["familier","Familier",[18]],["amulette","Amulette",[1]],
+  ["coiffe","Coiffe",[16]],["cape","Cape",[17]],["familier","Familier",[18]],["monture","Monture",[121,331,332,333]],["amulette","Amulette",[1]],
   ["anneau1","Anneau",[9]],["anneau2","Anneau",[9]],["ceinture","Ceinture",[10]],["bottes","Bottes",[11]],
   ["dofus1","Dofus",[23]],["dofus2","Dofus",[23]],["dofus3","Dofus",[23]],["dofus4","Dofus",[23]],["dofus5","Dofus",[23]],["dofus6","Dofus",[23]],
   ["bouclier","Bouclier",[82]],["arme","Arme",[2,3,4,5,6,7,8,19,22]]
@@ -981,7 +981,7 @@ function drawStuff(b){
   const cols=el("div","fcols");
   const lc=el("div","fcol"), rc=el("div","fcol");
   [["amulette","Amulette"],["bouclier","Bouclier"],["anneau1","Anneau"],["ceinture","Ceinture"],["bottes","Bottes"]].forEach(([k,l])=>lc.append(slotEl(st,k,l)));
-  [["coiffe","Coiffe"],["arme","Arme"],["anneau2","Anneau"],["cape","Cape"],["familier","Familier"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
+  [["coiffe","Coiffe"],["arme","Arme"],["anneau2","Anneau"],["cape","Cape"],["familier","Familier"],["monture","Monture"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
   const br=CB.get(st.breed);
   const perso=el("div","fperso");
   if(br){ const h=CLASS_HEADS[br[0]]; if(h){ const corps=h[st.f?3:2], im=el("img",corps?"corps":""); im.src=corps||h[st.f?1:0]; im.alt=""; perso.append(im); }
@@ -1028,9 +1028,9 @@ function drawStuff(b){
   }
 }
 // recherche globale : seulement les objets équipables (types d'équipement gardés par l'hub)
-const TYPE_SLOTS={1:["amulette"],9:["anneau1","anneau2"],10:["ceinture"],11:["bottes"],16:["coiffe"],17:["cape"],18:["familier"],82:["bouclier"],
+const TYPE_SLOTS={1:["amulette"],9:["anneau1","anneau2"],10:["ceinture"],11:["bottes"],16:["coiffe"],17:["cape"],18:["familier"],121:["monture"],331:["monture"],332:["monture"],333:["monture"],82:["bouclier"],
   23:["dofus1","dofus2","dofus3","dofus4","dofus5","dofus6"],2:["arme"],3:["arme"],4:["arme"],5:["arme"],6:["arme"],7:["arme"],8:["arme"],19:["arme"],22:["arme"]};
-const RECH_CATS=[["Toutes catégories",null],["Amulette",[1]],["Anneau",[9]],["Ceinture",[10]],["Bottes",[11]],["Coiffe",[16]],["Cape",[17]],["Familier",[18]],["Bouclier",[82]],["Dofus",[23]],["Arme",[2,3,4,5,6,7,8,19,22]]];
+const RECH_CATS=[["Toutes catégories",null],["Amulette",[1]],["Anneau",[9]],["Ceinture",[10]],["Bottes",[11]],["Coiffe",[16]],["Cape",[17]],["Familier",[18]],["Monture",[121,331,332,333]],["Bouclier",[82]],["Dofus",[23]],["Arme",[2,3,4,5,6,7,8,19,22]]];
 // filtre par stat : [identifiant, icône du jeu, pastille, nom] ; une ligne par famille
 const STAT_ICONS=[
   [[1,"actionPoints","","PA"],[23,"movementPoints","","PM"],[19,"range","","Portée"],[11,"vitality","","Vitalité"],[12,"wisdom","","Sagesse"],[10,"strength","","Force"],[15,"intelligence","","Intelligence"],[13,"chance","","Chance"],[14,"agility","","Agilité"],[25,"damagesPercent","","Puissance"],[18,"crit","","Critique"],[26,"summonableCreaturesBoost","","Invocation"],[44,"initiative","","Initiative"],[48,"prospecting","","Prospection"],[49,"heal","","Soins"],[40,"pods","","Pods"]],
