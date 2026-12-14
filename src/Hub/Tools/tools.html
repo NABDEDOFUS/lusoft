@@ -494,6 +494,13 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stbar input,.stbar select{font-size:13px;padding:2px 6px}
 .stbar ~ .modes{margin-bottom:6px}
 .stbar ~ .modes .wood{padding:4px 10px}
+/* très petite fenêtre : les rangées de boutons passent à la ligne au lieu de déborder */
+@media (max-width:520px){
+ .modes{flex-wrap:wrap;gap:6px}.modes .wood,.stbar ~ .modes .wood{flex:1 1 auto;padding:6px 8px;font-size:13px;min-width:0}
+ .stbar.stopen{flex-wrap:wrap;gap:6px}.stbar.stopen>.wood{flex:1 1 auto}
+ .stbar.stopen>b{flex:1 1 100%;order:-1}
+ .sp2 .sp-mid>img{width:34px;height:34px}.sp-ex{min-width:0}
+}
 .stlayout{gap:6px;margin-bottom:4px}
 .stlayout .spanel{gap:5px}
 .stlayout .spcard{padding:4px 8px}
