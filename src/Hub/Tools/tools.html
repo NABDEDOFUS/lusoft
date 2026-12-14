@@ -1327,7 +1327,6 @@ function drawList(b){
 
   S.list=S.list.filter(x=>byResult.has(x[0]));
   if(!S.list.length){ b.append(el("div","empty","Ta liste est vide : cherche un objet ci-dessus pour l'ajouter.")); return; }
-  const h=el("div","sh"); h.append(el("h2",null,"À crafter"),el("span","cnt",S.list.length+" objet"+(S.list.length>1?"s":""))); b.append(h);
   S.list.forEach((x,k)=>{
     const r=byResult.get(x[0]);
     const row=el("div","card rec"); row.append(icon(r.res));
