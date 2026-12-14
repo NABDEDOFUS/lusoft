@@ -125,7 +125,7 @@ Les données des métiers sont téléchargées une fois, puis l'onglet marche sa
 **Chasse** (même onglet) : entre ta position, choisis la direction, puis l'indice dans la liste : tu vois sa position et sa distance, et la commande d'auto-pilote (/travel X Y) est copiée. La liste des indices est intégrée et marche hors ligne ; ceux marqués « probable » sont incertains, et un bouton lance la recherche en ligne si un indice manque.
 ## Onglet Boss
 
-L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
+L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Les versions « Expédition » sont derrière le bouton **Expéditions**. Chaque fiche affiche le boss à son grade le plus haut :
 PV, PA, PM, tacle, fuite et résistances en tête de fiche avec les pictogrammes du jeu (la plus faible est soulignée), les sorts du boss avec leurs effets principaux,
 et une zone de notes personnelles. La partie **Avec tes stats** estime tes chances de retirer PA/PM et les pertes
 au tacle à partir de tes propres stats. Les données viennent de DofusDB et sont gardées sur le PC (liste 3 jours, fiches 14 jours).
