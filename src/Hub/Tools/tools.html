@@ -810,7 +810,9 @@ function readPage(text){
   found.sort((a,c)=>a[0]-c[0]).forEach(([,it])=>{ const k=(TYPE_SLOTS[it[4]]||[]).find(k=>eq[k]==null); if(k&&!seen.has(it[0])){ eq[k]=it[0]; seen.add(it[0]); } });
   if(!seen.size) return null;
   // classe retenue seulement si une seule est nommée (un menu les liste souvent toutes)
-  const cls=[...CB.values()].filter(c=>new RegExp("(^|[^a-z0-9])"+normName(c[1])+"($|[^a-z0-9])").test(t));
+  // plusieurs classes nommées (menu, liste) : on garde celle qui revient le plus, si elle domine seule
+  const cnt=[...CB.values()].map(c=>[c,(t.match(new RegExp("(^|[^a-z0-9])"+normName(c[1])+"(?=$|[^a-z0-9])","g"))||[]).length]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  const cls=cnt.length&&(cnt.length===1||cnt[0][1]>cnt[1][1])?[cnt[0][0]]:[];
   const lv=/niveau\s*:?\s*(\d{1,3})/.exec(t);
   return {n:"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base:{}, parcho:{}};
 }
