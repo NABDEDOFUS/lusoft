@@ -974,7 +974,7 @@ function drawStuff(b){
   const tot=new Map(sb.map(([c,[,z]])=>[c,z]));
   const idOf=n=>{ const e=Object.entries(SChars).find(([,v])=>v===n); return e?+e[0]:null; };
   const val=n=>{ const id=idOf(n); return id==null ? 0 : (tot.get(id)||0); };
-  const lab=(id,text)=>{ const x=id!=null&&statIcon(id); if(!x) return el("span",null,text); const w=el("span"); w.append(statImg(x[1],x[2]), el("em","sname",x[3])); w.title=x[3]; w.setAttribute("aria-label",x[3]); return w; };
+  const lab=(id,text)=>{ const x=id!=null&&statIcon(id); if(!x) return el("span",null,text); const w=el("span"); w.append(statImg(x[1],x[2]), el("em","sname",x[3]==="Dommages"?x[3]:x[3].replace(/Dommages/g,"Dmg").replace(/Résistances?/g,"Rés."))); w.title=x[3]; w.setAttribute("aria-label",x[3]); return w; };
   const sp=(v,label,id)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), lab(id,label)); if(id!=null) d.title=d.lastChild.title; return d; };
   // (le nom du stuff est déjà dans la barre du haut)
   const b1=el("div","spcard spgrid"), c1=el("div","spcol"), c2=el("div","spcol");
