@@ -323,7 +323,6 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .srow b{font-family:var(--display);font-weight:normal;color:var(--green)}
 .spanel{display:flex;flex-direction:column;gap:8px;min-width:0}
 .spcard{background:var(--card,var(--bg));border-radius:10px;box-shadow:var(--shin);padding:8px 10px}
-.spname{font-family:var(--display);color:var(--gold);font-size:15px;text-align:center}
 .spgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .spcol{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sprow{display:flex;align-items:center;gap:6px;font-size:13px;min-height:22px}
@@ -939,7 +938,7 @@ function drawStuff(b){
   const val=n=>{ const id=idOf(n); return id==null ? 0 : (tot.get(id)||0); };
   const lab=(id,text)=>{ const x=id!=null&&statIcon(id); if(!x) return el("span",null,text); const w=el("span"); w.append(statImg(x[1],x[2]), el("em","sname",x[3])); w.title=x[3]; w.setAttribute("aria-label",x[3]); return w; };
   const sp=(v,label,id)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), lab(id,label)); if(id!=null) d.title=d.lastChild.title; return d; };
-  const nameBox=el("div","spcard spname",st.n); left.append(nameBox);
+  // (le nom du stuff est déjà dans la barre du haut)
   const b1=el("div","spcard spgrid"), c1=el("div","spcol"), c2=el("div","spcol");
   // bases du personnage et formules de niveau (équipement + base + parcho)
   const car=n=>{ const k=String(idOf(n)); return val(n)+((st.base||{})[k]||0)+((st.parcho||{})[k]||0); };
