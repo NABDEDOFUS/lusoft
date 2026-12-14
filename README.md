@@ -122,7 +122,7 @@ Les données des métiers sont téléchargées une fois, puis l'onglet marche sa
 
 **Stuff** (même onglet) : créateur de stuff avec l'équipement, les caractéristiques totales, le capital utilisé et les sorts de la classe, plus une recherche d'objets par nom, niveau, stat et catégorie. Les stuffs sont gardés sur le PC.
 
-**Chasse** (même onglet) : entre ta position, choisis la direction, puis l'indice dans la liste : tu vois sa position et sa distance, et un bouton copie la commande d'auto-pilote (/travel X Y). Les indices déjà cherchés restent consultables hors ligne.
+**Chasse** (même onglet) : entre ta position, choisis la direction, puis l'indice dans la liste : tu vois sa position et sa distance, et la commande d'auto-pilote (/travel X Y) est copiée. La liste des indices est intégrée et marche hors ligne ; ceux marqués « probable » sont incertains, et un bouton lance la recherche en ligne si un indice manque.
 ## Onglet Boss
 
 L'onglet **Boss** (icône crâne) liste les boss du jeu avec recherche et tri. Chaque fiche affiche le boss à son grade le plus haut :
