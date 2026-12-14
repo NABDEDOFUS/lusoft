@@ -1036,7 +1036,9 @@ function drawStuff(b){
   cols.append(lc, perso, rc);
   const dofusRow=el("div","fdofus");
   [1,2,3,4,5,6].forEach(i=>dofusRow.append(slotEl(st,"dofus"+i,"Dofus")));
-  const fright=el("div","fright"); fright.append(b4,b5); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
+  const fright=el("div","fright"); fright.append(b4,b5);
+  const fm=[["PA",1],["PM",23],["PO",19]].filter(([k])=>((st.exo||{})[k]||0)>0), fmRow=([k,id])=>[st.exo[k],id];
+  if(fm.length) fright.append(card("Forgemagie globale", fm.filter((_,i)=>i%2===0).map(fmRow), fm.filter((_,i)=>i%2===1).map(fmRow))); // visible seulement quand un exo est posé // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
   const lvRow=el("div","flv"), lvIn=el("input"); lvIn.type="number"; lvIn.min=1; lvIn.max=200; lvIn.value=st.lv;
   lvIn.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lvIn.value)||200)); save(); draw(); };
   lvRow.append(el("b",null,"Niveau"), lvIn);
