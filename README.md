@@ -120,7 +120,7 @@ L'onglet **Outils** (icône marteau, sous Metamob) contient deux outils :
 **XP de métier** (XP qui manque jusqu'au niveau visé et nombre de crafts de chaque recette pour y arriver) et **liste de crafts** (objets à fabriquer avec leur quantité, total des ingrédients à réunir).
 Les données des métiers sont téléchargées une fois, puis l'onglet marche sans internet. Ce qui est saisi est gardé.
 
-**Stuff** (même onglet) : créateur de stuff avec l'équipement, les caractéristiques totales, le capital utilisé et les sorts de la classe, une recherche dans tous les objets du jeu par nom, niveau, stat et catégorie, les statistiques de base du personnage. Les stuffs sont gardés sur le PC.
+**Stuff** (même onglet) : liste de stuffs et fenêtre de création, personnage de la classe en pied, équipement, les caractéristiques totales, le capital utilisé et les sorts de la classe, une recherche dans tous les objets du jeu par nom, niveau, stat et catégorie, les statistiques de base du personnage. Les stuffs sont gardés sur le PC. Les données et les images des outils se téléchargent au lancement (environ 250 Mo la première fois).
 
 **Chasse** (même onglet) : entre ta position, choisis la direction, puis l'indice dans la liste : tu vois sa position et sa distance, et la commande d'auto-pilote (/travel X Y) est copiée. La liste des indices est intégrée et marche hors ligne ; ceux marqués « probable » sont incertains, et un bouton lance la recherche en ligne si un indice manque.
 ## Onglet Boss
