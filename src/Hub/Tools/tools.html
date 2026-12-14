@@ -545,6 +545,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 @media (max-width:340px){ .tre .treSep{display:none} .tre .treRow{gap:8px} }
 .tre{position:relative}
 .tre .treBug{position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tre .treBug.off{opacity:.45}
 .tre .treBug:hover{background:var(--hover);color:var(--gold)}
 </style>
 </head>
@@ -1159,9 +1160,9 @@ function treArrow(v){
   inp.onblur=()=>setTimeout(()=>{ list.hidden=true; inp.value=cur?cur.label:""; },150);
   cb.append(inp, list); card.append(cb);
   // la liste locale n'a pas tous les indices : le site sert de secours, à la demande
-  if(T.hints && T.dir && !T.web){ const w=el("button","treBug"); w.title="Indice absent ? Chercher en ligne"; w.setAttribute("aria-label",w.title);
+  { const w=el("button","treBug"+(T.hints&&T.dir&&!T.web?"":" off")); w.title="Indice absent ? Chercher en ligne"; w.setAttribute("aria-label",w.title);
     w.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0z"/><path d="M12 8v12M8 12H4M16 12h4M8.5 6.5 6 4M15.5 6.5 18 4M8 17l-3 2M16 17l3 2"/></svg>';
-    w.onclick=()=>{ T.web=true; askHints(); }; card.append(w); }
+    w.onclick=()=>{ if(!T.dir){ toast("Choisis d'abord une direction"); return; } T.web=true; askHints(); }; card.append(w); }
   if(T.mapId){ const rs=el("button","wood","Recommencer"); rs.onclick=()=>{ T.mapId=null; T.dir=""; T.hints=null; T.sel=null; T.err=""; draw(); }; card.append(el("div","more","Étape suivante : choisis la direction ci-dessus.")); card.append(rs); }
   if(T.err) card.append(el("div","more",T.err));
   if(T.hints && !T.hints.length) card.append(el("div","more","Aucun indice dans cette direction."));
