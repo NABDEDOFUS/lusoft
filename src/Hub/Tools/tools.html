@@ -526,8 +526,11 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
  .stlayout .fcol .slot .sn,.stlayout .fdofus .slot .sn{display:none}
  .stlayout .fdofus{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
  .stlayout .fperso img.corps{height:190px}
- .stlayout .spgrid{grid-template-columns:1fr}
+ .stlayout .sprow .spn,.stlayout .sprow input{width:42px}
+ .stlayout .sprow b{min-width:34px}
 }
+/* comme la version mobile de Dofusnook : deux colonnes de stats tant qu'il y a ~340 px, une seule en dessous */
+@media (max-width:340px){ .stlayout .spgrid{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
