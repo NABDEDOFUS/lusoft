@@ -44,6 +44,13 @@ Lance ensuite « LuSoft » depuis le menu (ou `gtk-launch org.lusoft.Hub`).
 ## 3. Raccourcis
 Au premier lancement, LuSoft déclare le composant « LuSoft » à KDE : **Configuration du système → Raccourcis → LuSoft** (précédent Meta+F1, suivant Meta+F2, chef Meta+F3, roue Meta+F4, barre Meta+F5). Les boutons de souris ne sont pas acceptés par KDE : passe par input-remapper ou Piper si tu veux.
 
+### Boutons de souris
+KDE n'accepte pas les boutons de souris dans ses raccourcis. Deux solutions :
+- **Intégré** : **Options → Boutons de souris**, active l'écoute puis clique sur une action et appuie sur le bouton voulu. LuSoft lit alors `/dev/input` (lecture seule, seulement les presses des boutons latéraux ; ni clavier ni mouvements). Il faut être dans le groupe `input` : `sudo usermod -aG input $USER`, puis se reconnecter (sur Bazzite/Fedora Atomic, la commande marche aussi).
+- **Sans accès à `/dev/input`** : input-remapper ou Piper associent un bouton à une touche libre (par exemple F13 à F18) ; assigne ensuite cette touche à l'action dans **Configuration du système → Raccourcis → LuSoft**.
+
+Le bouton reste actif dans les autres applications (le « retour » d'un navigateur par exemple).
+
 ## Mises à jour
 Dans le hub : **Options → Mises à jour** (vérification au lancement et bouton). Le binaire est remplacé après vérification de sa somme SHA-256, puis relancé.
 
