@@ -527,9 +527,19 @@ function hit(f,min,max,kind,elem,crit){
   const one=v=>Math.max(0,Math.floor((Math.floor(v*pct/100)+flat)*(100+f.item("Sorts (%)"))/100));
   return [one(min),one(max)];
 }
-function dmgLines(a,f,crit){
+// « Sort A : +3 Portée », « Sort B : +3 Portée »… : un seul bloc repliable au lieu d'une ligne par sort
+function grouped(a){
+  const byEffect=new Map();
+  a.forEach(t=>{ const m=t.match(/^(.+?) : (.+)$/); if(m && !DMG.test(t)) (byEffect.get(m[2])||byEffect.set(m[2],new Set()).get(m[2])).add(m[1]); });
+  const blocks=new Map(), skip=new Set(); // blocs : mêmes sorts concernés, effets réunis
+  byEffect.forEach((names,effect)=>{ if(names.size<3) return; const k=[...names].join(", ");
+    (blocks.get(k)||blocks.set(k,{n:names.size,effects:[]}).get(k)).effects.push(effect); names.forEach(n=>skip.add(n+" : "+effect)); });
+  return {rest:a.filter((t,i)=>!skip.has(t) && (DMG.test(t)||a.indexOf(t)===i)), blocks}; // lignes identiques : une seule fois (sauf dégâts)
+}
+function dmgLines(a,f,crit,own){
   const d=el("div","stats-lines");
-  a.forEach(t=>{
+  const g=grouped(a.filter(t=>t!==own)); // le nom du sort seul n'apprend rien
+  g.rest.forEach(t=>{
     const m=t.match(DMG);
     if(!m){ d.append(el("span",null,t)); return; }
     const min=+m[1], max=m[2]===undefined?min:+m[2];
@@ -540,6 +550,7 @@ function dmgLines(a,f,crit){
     span.title="Base : "+t;
     d.append(span);
   });
+  g.blocks.forEach(v=>{ const x=el("span",null,v.effects.join(" · ").replace(/Portée minimale/g,"PO min").replace(/Portée maximale/g,"PO max").replace(/ \(1 tour\)(?=.*\(1 tour\))/g,"")+" : "+v.n+" sorts"); d.append(x); });
   return d;
 }
 function drawSpells(b,st){
@@ -554,8 +565,8 @@ function drawSpells(b,st){
     if(l){
       if(sp[3].length>1){ const g=el("div","grades"); sp[3].forEach(x=>{ const bt=el("button","wood"+(x===l?" on":""),"Niv. "+x[0]); bt.onclick=()=>{ grade[sp[0]]=x[0]; draw(); }; g.append(bt); }); body.append(g); }
       const f=fighter(st);
-      body.append(el("div","sm",spellInfo(l)), dmgLines(l[10],f,false));
-      if(l[11].length){ body.append(el("div","sm","Coup critique :"), dmgLines(l[11],f,true)); }
+      body.append(el("div","sm",spellInfo(l)), dmgLines(l[10],f,false,sp[1]));
+      if(l[11].length){ body.append(el("div","sm","Coup critique :"), dmgLines(l[11],f,true,sp[1])); }
     } else body.append(el("div","sm","Pas de données"));
     row.append(im,body); list.append(row);
   });
