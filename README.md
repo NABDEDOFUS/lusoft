@@ -42,6 +42,10 @@ Case **Son seulement sur la fenêtre Dofus au premier plan** en haut de l'onglet
 Quand la fenêtre Moonlight est devant, c'est le son du PC distant qui passe et tes Dofus locaux sont coupés ; quand un Dofus local est devant, Moonlight est coupé. L'agent fait de même entre les Dofus du PC distant.
 Si une autre fenêtre passe devant (hub, navigateur, Discord...), le dernier jeu garde le son. Décocher la case ou fermer LuSoft rend le son à tous les jeux. LuSoft n'envoie rien au jeu : c'est Windows qui coupe le son de chaque programme.
 
+## Affichage
+
+Section **Barre flottante** de l'onglet **Options** : taille de la police des pages, taille du texte des guides, relief et ombres, barre toujours au premier plan. La croix quitte LuSoft ; pour le garder ouvert, réduis la fenêtre (il reste dans la barre des tâches).
+
 ## Thèmes et barre flottante
 
 Dans **Options → Thème**, choisis l'apparence du hub : **Calm** (clair, par défaut), **Gold** (sombre et doré) ou **Galaxy** (bleu nuit et or).
