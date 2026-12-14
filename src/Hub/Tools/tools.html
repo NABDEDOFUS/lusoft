@@ -993,7 +993,8 @@ function drawStuff(b){
   });
   const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), lab(25,"Puissance")); b2.append(pu);
   const capT=[10,11,12,13,14,15].reduce((s,cid)=>s+capOf(st.breed,cid,base[String(cid)]||0),0);
-  const cr=el("div","sprow"); cr.append(el("b",null,capT+" / "+5*(st.lv-1)), el("span",null,"Capital utilisé")); b2.append(cr);
+  const reste=5*(st.lv-1)-capT, cr=el("div","sprow"), cv=el("span","spn",String(reste)); cv.title="Points de capital restants ("+capT+" utilisés sur "+5*(st.lv-1)+")"; if(reste<0) cv.style.color="var(--red)";
+  cr.append(el("b",null,""), el("span",null,"Capital restant"), cv, el("span","spn","")); b2.append(cr); // aligné sur la colonne Base
   const b3=el("div","spcard spgrid"), d1=el("div","spcol"), d2=el("div","spcol");
   const agi=tiers("Agilité"), sag=tiers("Sagesse");
   d1.append(sp(agi+val("Fuite"),"Fuite",78), sp(sag+val("Esquive PA"),"Esq. PA",27), sp(sag+val("Esquive PM"),"Esq. PM",28), sp(1000+5*st.lv+5*car("Force")+val("Pods"),"Pods",40));
