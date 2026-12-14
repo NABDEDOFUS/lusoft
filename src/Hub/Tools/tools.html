@@ -1155,12 +1155,16 @@ function drawSearch(b,st){
 // ---------- affichage ----------
 function draw(){
   $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list"); $("mStuff").classList.toggle("on",S.mode==="stuff"); $("mTre").classList.toggle("on",S.mode==="treasure");
-  const b=$("body"); b.textContent="";
-  if(S.mode==="stuff"){ drawStuff(b); return; }
-  if(S.mode==="treasure"){ drawTreasure(b); return; }
-  if(!D){ b.append(el("div","spin",prog||"Chargement des métiers…")); return; }
-  if(S.mode==="xp") drawXp(b); else drawList(b);
+  const b=$("body"), sc=$("view"), key=S.mode+"|"+S.stuffTab+"|"+stOpen+"|"+S.cur+"|"+pickSlot, keep=key===drawKey?sc.scrollTop:0; drawKey=key; b.textContent="";
+  // même vue redessinée (une stat modifiée…) : on garde la position de défilement
+  try {
+    if(S.mode==="stuff"){ drawStuff(b); return; }
+    if(S.mode==="treasure"){ drawTreasure(b); return; }
+    if(!D){ b.append(el("div","spin",prog||"Chargement des métiers…")); return; }
+    if(S.mode==="xp") drawXp(b); else drawList(b);
+  } finally { if(keep) sc.scrollTop=keep; }
 }
+let drawKey="";
 // ---------- Chasse au trésor : liste locale (dofus-map en secours), position et direction saisies ----------
 const hintName=h=>h.name||(T.names&&T.names[h.n])||("Indice "+h.n);
 function askHints(){
