@@ -559,6 +559,11 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .search{margin:22px 0 10px}
 .card.rec{margin-bottom:10px}
 .sh.static+div{margin-top:4px}
+.pager{display:flex;justify-content:center;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
+.pager .pg{min-width:32px;height:32px;padding:0 6px;border:0;border-radius:8px;background:var(--input);color:var(--text);cursor:pointer;font-family:var(--display)}
+.pager .pg:hover:not(:disabled){background:var(--hover)}
+.pager .pg.on{background:var(--gold);color:#fff}
+.pager .pg:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
@@ -580,7 +585,7 @@ let D=null;            // {jobs, types, items, recipes}
 let byResult=new Map(); // objet -> recette
 let S={mode:"xp", job:0, xp:0, coef:100, epic:false, plan:[], list:[], owned:{}, stuffs:[], cur:0, stuffTab:"eq"}; // état sauvegardé
 let T={x:0,y:0,dir:"",mapId:null,hints:null,err:"",loading:false,sel:null,pending:null,names:null,web:false}; // chasse au trésor : pas sauvegardé ; web = indices demandés à dofus-map
-let filterXp="", sentIcons=new Set();
+let filterXp="", sentIcons=new Set(), xpPage=0; const XP_PAGE=10;
 const COEFS=[100,125,150,200,225,250,300,375,400,450,600];
 
 function item(id){ const it=D.items[id]; return it ? {name:it[0], icon:it[1], lvl:it[2], ratio:it[3]} : {name:"Objet "+id, icon:0, lvl:0, ratio:-1}; }
@@ -1207,7 +1212,7 @@ function drawXp(b){
   const lj=el("label",null,"Métier"), sj=el("select");
   sj.append(new Option("Choisir un métier…",0));
   [...D.jobs].sort((a,c)=>a.n.localeCompare(c.n,"fr")).forEach(j=>sj.append(new Option(j.n,j.id)));
-  sj.value=S.job; sj.onchange=()=>{ S.job=+sj.value; S.plan=[]; filterXp=""; save(); draw(); prefetchIcons(); };
+  sj.value=S.job; sj.onchange=()=>{ S.job=+sj.value; S.plan=[]; filterXp=""; xpPage=0; save(); draw(); prefetchIcons(); };
   lj.append(sj);
   const ll=el("label",null,"Niveau"), il=el("input"); il.type="number"; il.min=1; il.max=200; il.value=xpToLevel(S.xp);
   il.onchange=()=>{ S.xp=levelToXp(Math.max(1,Math.min(200,parseInt(il.value,10)||1))); save(); draw(); };
@@ -1256,7 +1261,7 @@ function drawXp(b){
 
   const se=el("div","search"), si=el("input"); si.placeholder="Chercher une recette"; si.value=filterXp;
   const list=el("div");
-  si.oninput=()=>{ filterXp=si.value; drawRecipes(list,lv); };
+  si.oninput=()=>{ filterXp=si.value; xpPage=0; drawRecipes(list,lv); };
   se.append(si); b.append(se,list);
   drawRecipes(list,lv);
 }
@@ -1269,7 +1274,8 @@ function drawRecipes(box,lv){
     .sort((a,c)=>c.lvl-a.lvl || item(a.res).name.localeCompare(item(c.res).name,"fr"));
   if(!all.length){ box.append(el("div","empty",f?"Aucune recette ne correspond.":"Aucune recette à ce niveau.")); return; }
   const hd=el("div","xphead"); ["Objet","Niveau","XP","Ingrédients","Actions"].forEach(t=>hd.append(el("span",null,t))); box.append(hd);
-  all.slice(0,80).forEach(r=>{
+  const pages=Math.ceil(all.length/XP_PAGE); xpPage=Math.min(xpPage,pages-1);
+  all.slice(xpPage*XP_PAGE,(xpPage+1)*XP_PAGE).forEach(r=>{
     const row=el("div","card rec xprec"); row.append(icon(r.res));
     const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl)); row.append(nm);
     row.append(el("span","lv",String(r.lvl)));
@@ -1288,7 +1294,15 @@ function drawRecipes(box,lv){
     });
     row.append(act); box.append(row);
   });
-  if(all.length>80) box.append(el("div","more",(all.length-80)+" autres recettes : précise ta recherche."));
+  if(pages>1){ // pagination comme sur le site : début, précédent, numéros, suivant, fin
+    const pg=el("div","pager"), go=k=>{ xpPage=k; drawRecipes(box,lv); box.scrollIntoView({block:"start"}); };
+    const btn=(t,k,dis,on,title)=>{ const x=el("button","pg"+(on?" on":""),t); x.disabled=!!dis; if(title) x.title=title; x.onclick=()=>go(k); pg.append(x); };
+    btn("⏮",0,xpPage===0,false,"Première page"); btn("‹",xpPage-1,xpPage===0,false,"Page précédente");
+    const from=Math.max(0,Math.min(xpPage-2,pages-5));
+    for(let k=from;k<Math.min(pages,from+5);k++) btn(String(k+1),k,false,k===xpPage);
+    btn("›",xpPage+1,xpPage>=pages-1,false,"Page suivante"); btn("⏭",pages-1,xpPage>=pages-1,false,"Dernière page");
+    box.append(pg);
+  }
 }
 
 /// Ingrédients à réunir pour une liste [objet, quantité], avec ce que tu as déjà (sauvegardé par objet).
