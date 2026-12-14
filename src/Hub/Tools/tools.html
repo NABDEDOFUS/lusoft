@@ -553,7 +553,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 /* en-tête non repliable (Ingrédients à réunir) : pas de main, pas de survol, plus d'espace au-dessus */
 .sh.static{cursor:default;margin-top:22px;user-select:none}
 .sh.static:hover{background:var(--card)}.sh.static:hover h2{color:var(--text)}
-.copyable{cursor:pointer}.copyable:hover{color:var(--gold)}
+.copyable{cursor:pointer}.copyable:hover{color:var(--gold)}.ing.copyable:hover{outline:2px solid var(--gold);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -1269,7 +1269,7 @@ function drawRecipes(box,lv){
     const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl)); row.append(nm);
     row.append(el("span","lv",String(r.lvl)));
     const ings=el("div","ings");
-    r.ings.forEach((id,k)=>{ const c=el("span","ing"); c.append(icon(id)); c.append(el("i",null,String(r.qts[k]))); c.title=r.qts[k]+" × "+item(id).name; ings.append(c); });
+    r.ings.forEach((id,k)=>{ const c=el("span","ing"); c.append(icon(id)); c.append(el("i",null,String(r.qts[k]))); c.title=r.qts[k]+" × "+item(id).name+" — clic : copier le nom"; c.classList.add("copyable"); c.onclick=()=>{ send({t:"copy", text:item(id).name}); toast("Copié : "+item(id).name); }; ings.append(c); });
     const v=craftXp(r,lv); row.append(el("span","xp"+(v?"":" zero"),v?n(v)+" XP":"0 XP"));
     row.append(ings);
     const act=el("div","act");
