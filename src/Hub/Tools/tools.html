@@ -426,6 +426,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}.x:hover{color:var(--red)}
 .qty{width:58px;text-align:center;font-family:var(--display);font-size:14px;padding:2px 4px}
 .adder{position:relative}
+.adderRow{display:flex;gap:8px;align-items:center}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;max-height:320px;overflow:auto;padding:4px}
 .sugg .rec{margin:0;border-radius:10px;cursor:pointer;box-shadow:none;border:none;background:none}
 .sugg .rec:hover,.sugg .rec.sel{background:var(--hover)}
@@ -1337,7 +1338,11 @@ function drawList(b){
     else if(e.key==="Escape"){ si.value=""; search(); }
   };
   si.onblur=()=>setTimeout(()=>box.classList.add("hidden"),120);
-  d.append(si,box); top.append(d);
+  d.append(si,box);
+  // « Vider » à droite du champ d'ajout
+  const ar=el("div","adderRow"); d.style.flex="1"; d.style.minWidth="0"; ar.append(d);
+  if(S.list.length){ const c=el("button","wood","Vider"); c.title="Vider la liste"; c.dataset.lbl="Vider"; c.onclick=()=>{ if(!confirmClear(c)) return; S.list=[]; S.owned={}; save(); draw(); }; ar.append(c); }
+  top.append(ar);
   if(filterList) setTimeout(()=>{ si.focus(); search(); },0);
 
   S.list=S.list.filter(x=>byResult.has(x[0]));
@@ -1351,13 +1356,10 @@ function drawList(b){
     const del=el("button","x","✕"); del.title="Retirer de la liste"; del.onclick=()=>{ S.list.splice(k,1); save(); draw(); };
     row.append(q,del); b.append(row);
   });
-  const bt=el("div","btns");
-  const c=el("button","wood","Vider la liste"); c.onclick=()=>{ if(!confirmClear(c)) return; S.list=[]; S.owned={}; save(); draw(); };
-  bt.append(c); b.append(bt);
   drawNeeds(b,S.list,true);
 }
 // Vider : un 2e clic dans les 3 s confirme (pas de fenêtre de confirmation)
-function confirmClear(btn){ if(btn.dataset.armed) return true; btn.dataset.armed=1; btn.textContent="Clique encore pour vider"; setTimeout(()=>{ delete btn.dataset.armed; btn.textContent="Vider la liste"; },3000); return false; }
+function confirmClear(btn){ if(btn.dataset.armed) return true; btn.dataset.armed=1; btn.textContent="Encore un clic"; setTimeout(()=>{ delete btn.dataset.armed; btn.textContent=btn.dataset.lbl||"Vider"; },3000); return false; }
 function jobName(id){ const j=D.jobs.find(x=>x.id===id); return j?j.n:""; }
 
 /// Métier choisi : ses icônes gardées sur le PC (une fois par métier et par lancement) pour les revoir hors ligne.
