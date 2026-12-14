@@ -86,7 +86,9 @@ public sealed class ToolsPanel : WebTabPanel
         int mapId = I(m, "mapId");
         try
         {
-            string json = await _treasure.HintsJsonAsync(I(m, "x"), I(m, "y"), S(m, "dir"), mapId > 0 ? mapId : null);
+            string json = B(m, "web")
+                ? await _treasure.HintsJsonAsync(I(m, "x"), I(m, "y"), S(m, "dir"), mapId > 0 ? mapId : null)
+                : TreasureStore.LocalJson(I(m, "x"), I(m, "y"), S(m, "dir"));
             PostRaw("{\"t\":\"treasure\",\"data\":" + json + "}");
         }
         catch (Exception ex) { Post(new JsonObject { ["t"] = "treasureError", ["text"] = "Indices indisponibles : " + Reason(ex) }); }

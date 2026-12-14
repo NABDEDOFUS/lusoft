@@ -3,10 +3,32 @@ using System.Text.RegularExpressions;
 
 namespace DofusTurnFocus.Hub;
 
-/// Chasse au trésor : indices de l'outil public de dofus-map.com (sans connexion ni protection anti-bot).
-/// Une requête par action de l'utilisateur, espacées d'au moins 1,5 s, et mises en cache en mémoire.
+/// Chasse au trésor : liste locale (indices-positions.csv, relevée dans les fichiers du jeu), et en secours
+/// l'outil public de dofus-map.com : une requête par action, espacées d'au moins 1,5 s, gardées sur le PC.
 public sealed class TreasureStore
 {
+    // position → indices présents ; chargé à la première recherche
+    static readonly Lazy<ILookup<(int, int), (string Name, bool Probable)>> Local = new(() =>
+    {
+        using var csv = new StreamReader(typeof(TreasureStore).Assembly.GetManifestResourceStream("indices-positions.csv")!);
+        return csv.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Skip(1).Select(l => l.Split(';')) // nom;x;y;mapId;reconnaissance
+            .ToLookup(c => (int.Parse(c[1]), int.Parse(c[2])), c => (c[0], c[4] == "probable"));
+    });
+
+    /// Indices de la liste locale dans une direction : première map de chacun, à 10 maps au plus (comme en jeu).
+    public static string LocalJson(int x, int y, string dir)
+    {
+        (int dx, int dy) = dir switch { "top" => (0, -1), "bottom" => (0, 1), "left" => (-1, 0), "right" => (1, 0), _ => throw new ArgumentException("direction inconnue") };
+        if (Math.Abs(x) > 999 || Math.Abs(y) > 999) throw new ArgumentException("position hors limites");
+        var seen = new HashSet<string>();
+        var hints = new List<object>();
+        for (int d = 1; d <= 10; d++)
+            foreach (var (name, probable) in Local.Value[(x + dx * d, y + dy * d)])
+                if (seen.Add(name)) hints.Add(new { name, p = probable, x = x + dx * d, y = y + dy * d, d });
+        return JsonSerializer.Serialize(new { local = true, hints });
+    }
+
     const string Base = "https://dofus-map.com/huntTool/";
     const string Page = "https://dofus-map.com/hunt";
     static readonly TimeSpan MinGap = TimeSpan.FromSeconds(1.5);
