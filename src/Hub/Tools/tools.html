@@ -330,6 +330,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sprow b{font-family:var(--display);font-weight:normal;min-width:40px;text-align:right}
 .sprow span:not(.spn){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sprow .spn{width:52px;text-align:center}
+.sname{display:none}
 .sprow input{width:52px;text-align:center;font-family:var(--display);font-size:13px;padding:1px 3px}
 .sphead{color:var(--sub);font-size:11.5px;margin-bottom:2px}
 .stlayout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr);gap:8px;align-items:start;margin-bottom:10px}
@@ -527,7 +528,9 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
  .stlayout .fdofus{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
  .stlayout .fperso img.corps{height:190px}
  .stlayout .sprow .spn,.stlayout .sprow input{width:42px}
- .stlayout .sprow b{min-width:34px}
+ .stlayout .sprow b{min-width:0;white-space:nowrap}
+ .stlayout .sprow span:not(.spn){display:flex;align-items:center;gap:6px}
+ .stlayout .sname{display:block;font-style:normal;color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 /* comme la version mobile de Dofusnook : deux colonnes de stats tant qu'il y a ~340 px, une seule en dessous */
 @media (max-width:340px){ .stlayout .spgrid{grid-template-columns:1fr} }
@@ -889,7 +892,7 @@ function drawStuff(b){
   const tot=new Map(sb.map(([c,[,z]])=>[c,z]));
   const idOf=n=>{ const e=Object.entries(SChars).find(([,v])=>v===n); return e?+e[0]:null; };
   const val=n=>{ const id=idOf(n); return id==null ? 0 : (tot.get(id)||0); };
-  const lab=(id,text)=>{ const x=id!=null&&statIcon(id); if(!x) return el("span",null,text); const w=el("span"); w.append(statImg(x[1],x[2])); w.title=x[3]; w.setAttribute("aria-label",x[3]); return w; };
+  const lab=(id,text)=>{ const x=id!=null&&statIcon(id); if(!x) return el("span",null,text); const w=el("span"); w.append(statImg(x[1],x[2]), el("em","sname",x[3])); w.title=x[3]; w.setAttribute("aria-label",x[3]); return w; };
   const sp=(v,label,id)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), lab(id,label)); if(id!=null) d.title=d.lastChild.title; return d; };
   const nameBox=el("div","spcard spname",st.n); left.append(nameBox);
   const b1=el("div","spcard spgrid"), c1=el("div","spcol"), c2=el("div","spcol");
