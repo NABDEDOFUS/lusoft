@@ -111,8 +111,8 @@ public abstract class WebTabPanel : IDisposable
         ApplyTheme();
     }
 
-    /// Taille du texte, agrandie sur grand écran : au-delà de 1400 px de large, tout grossit doucement (≈ ×1,15 à 1900 px, ×1,5 au plus).
-    double Zoom() => (_page == "route.html" ? WebHost.GuidePx / 14 : WebHost.FontScale) * Math.Clamp(1 + (_web.GetWidth() - 1400) / 3400.0, 1, 1.5);
+    /// Taille du texte, agrandie sur grand écran : au-delà de 1000 px de large, tout grossit (≈ ×1,2 à 1400 px, ×1,45 à 1900 px, ×2 au plus).
+    double Zoom() => (_page == "route.html" ? WebHost.GuidePx / 14 : WebHost.FontScale) * Math.Clamp(1 + (_web.GetWidth() - 1000) / 2000.0, 1, 2);
 
     void ApplyTheme()
     {
