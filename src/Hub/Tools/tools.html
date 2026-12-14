@@ -332,6 +332,8 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sname{font-style:normal;color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stlayout .sprow span:not(.spn){display:flex;align-items:center;gap:6px}
 .stlayout .spcard{container-type:inline-size}
+.itip{position:fixed;z-index:60;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:var(--sh);font-size:15px;line-height:1.5;pointer-events:none;color:var(--text)}
+.itip b{display:block;font-size:18px;font-weight:700;margin-bottom:4px}
 .exo{flex:none;margin-left:auto;border:1px solid var(--border);background:var(--input);color:var(--sub);border-radius:6px;font-size:11px;line-height:1;padding:2px 5px;cursor:pointer}.exo.on{background:var(--gold);border-color:var(--gold);color:var(--onacc)}
 .stlayout .sprow span.stimg:not(.spn){flex:none;width:22px;height:22px;display:block}
 @container (max-width:250px){.sname{display:none}} /* panneau trop étroit : icônes seules (le nom reste en infobulle) */
@@ -786,11 +788,22 @@ function ghostImg(key){
   const it=ghosts[key]; if(!it) return null;
   const im=el("img","ghost"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; return im;
 }
+// infobulle d'objet : nom en gras et grand, statistiques colorées par élément
+const TIPC=[[/Vitalité/,"vit"],[/Sagesse/,"sag"],[/Force|Terre/,"terre"],[/Intelligence|Feu/,"feu"],[/Chance|Eau/,"eau"],[/Agilité|Air/,"air"],[/Neutre/,"neutre"],[/\bPA\b/,"pa"],[/\bPM\b/,"pm"],[/Portée/,"po"]];
+let tipEl=null;
+function itemTip(d,it){
+  const move=e=>{ if(!tipEl) return; const w=tipEl.offsetWidth, h=tipEl.offsetHeight; let x=e.clientX+16, y=e.clientY+16; if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=y+"px"; };
+  d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1]));
+    useful(it[6]||[]).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; tipEl.append(el("div",c?"el-"+c:null,l)); });
+    document.body.append(tipEl); move(e); };
+  d.onmousemove=move; d.onmouseleave=hideTip;
+}
+function hideTip(){ if(tipEl){ tipEl.remove(); tipEl=null; } }
 function slotEl(st,key,label){
   const id=st.eq[key], it=id!=null?SItems.get(id):null;
   const d=el("div","slot"+(pickSlot===key?" on":"")+(key==="arme"?" wide":""));
   d.title=label;
-  if(it) d.title=it[1]+"\n"+useful(it[6]||[]).join("\n");
+  if(it){ d.removeAttribute("title"); itemTip(d,it); }
   if(it){ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; d.append(im); } // le nom de l'objet est dans l'infobulle
   else d.append(ghostImg(key)||el("span",null,label));
   d.setAttribute("aria-label",it?it[1]:label);
@@ -1160,6 +1173,7 @@ function drawSearch(b,st){
 
 // ---------- affichage ----------
 function draw(){
+  hideTip();
   $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list"); $("mStuff").classList.toggle("on",S.mode==="stuff"); $("mTre").classList.toggle("on",S.mode==="treasure");
   const b=$("body"), sc=$("view"), key=S.mode+"|"+S.stuffTab+"|"+stOpen+"|"+S.cur+"|"+pickSlot, keep=key===drawKey?sc.scrollTop:0; drawKey=key; b.textContent="";
   // même vue redessinée (une stat modifiée…) : on garde la position de défilement
