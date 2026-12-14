@@ -519,6 +519,15 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stlayout .fperso{min-height:0;gap:2px;padding:4px;align-self:stretch}
 .stlayout .fperso img{width:150px;height:150px;max-width:100%}
 .stlayout .fperso img.corps{width:auto;height:240px}
+/* très petite fenêtre : le personnage et ses emplacements se réduisent à la largeur disponible, les panneaux passent l'un sous l'autre */
+@media (max-width:420px){
+ .stlayout .fcols{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);gap:4px}
+ .stlayout .fcol .slot{width:100%;height:auto;aspect-ratio:1;min-width:0}
+ .stlayout .fcol .slot .sn,.stlayout .fdofus .slot .sn{display:none}
+ .stlayout .fdofus{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+ .stlayout .fperso img.corps{height:190px}
+ .stlayout .spgrid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
