@@ -36,6 +36,7 @@ public sealed class HubApp
         _guides = new GuidesPanel(_cfg, _log);
         _route = new RoutePanel(_cfg, _log);
         _metamob = new MetamobPanel(_cfg, _log);
+        _metamob.SyncState += o => _options.Send(o);
         _tools = new ToolsPanel(_log);
         _boss = new BossPanel(_cfg, _log);
         _nav = new PagePanel(_log, "nav.html", "Navigation", OnNav);
@@ -274,6 +275,7 @@ public sealed class HubApp
                 case "relief": WebHost.SetRelief(m.GetProperty("mode").GetString() ?? "full"); PushOptions(); break;
                 case "bar": ToggleBar(m.GetProperty("on").GetBoolean()); break;
                 case "refreshUpdate": _ = UpdateAsync(); break;
+                case "syncGet" or "syncSave" or "syncTest" or "syncNow": _ = _metamob.SyncMessage(m.Clone()); break;
                 case "kdeKeys": try { System.Diagnostics.Process.Start("systemsettings", "kcm_keys"); } catch { } break;
             }
         });

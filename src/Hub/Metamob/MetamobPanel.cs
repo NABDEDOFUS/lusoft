@@ -15,6 +15,11 @@ public sealed class MetamobPanel : WebTabPanel
     readonly HubConfig _cfg;
     string _profile = "";            // profil actif (le même que pour les guides)
     HashSet<int> _done = new();      // monstres cochés par ce profil (quête Metamob)
+    readonly MetamobSyncConfig _sync = MetamobSyncConfig.Load();
+    readonly SemaphoreSlim _syncGate = new(1, 1);
+    CancellationTokenSource? _debounce;
+    DateTime _lastTry = DateTime.MinValue;
+    string _syncStatus = "";
     string _bw = "{}";               // checklist Tour du Monde : cases et pierres du profil
 
     public MetamobPanel(HubConfig cfg, FileLog log) : base(log, "metamob.html", "Metamob", "Chargement de l’onglet…")
@@ -53,7 +58,27 @@ public sealed class MetamobPanel : WebTabPanel
                 {
                     _done = arr.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out _)).Select(e => e.GetInt32()).ToHashSet();
                     _store.SaveDone(_profile, _done);
+                    SyncSoon();
                 }
+                break;
+            case "syncGet":
+                PostSync();
+                break;
+            case "syncSave":
+                _sync.Enabled = B(m, "enabled");
+                string key = S(m, "key").Trim();
+                if (key.Length > 0) { _sync.Key = key; _sync.User = ""; }
+                _sync.Slug = S(m, "slug");
+                _sync.User = S(m, "user");
+                _sync.Save();
+                PostSync();
+                SyncSoon(0);
+                break;
+            case "syncTest":
+                await SyncTest(S(m, "key").Trim());
+                break;
+            case "syncNow":
+                await SyncNow();
                 break;
             case "savebw":
                 if (m.TryGetProperty("state", out var st))
@@ -74,6 +99,80 @@ public sealed class MetamobPanel : WebTabPanel
     {
         try { PostRaw("{\"t\":\"data\",\"data\":" + await _store.DataJsonAsync(force) + "}"); }
         catch (Exception ex) { Post(Error("Impossible de charger la quête Metamob : " + Reason(ex) + ". Il faut internet une première fois.")); }
+    }
+
+    /// Réglages de synchro : l'hôte (page Options) les pilote par ces deux points d'entrée.
+    public event Action<JsonObject>? SyncState;
+    public Task SyncMessage(JsonElement m) => OnMessage(S(m, "t"), m);
+
+    void PostSync(JsonArray? quests = null)
+    {
+        var o = new JsonObject
+        {
+            ["t"] = "sync", ["enabled"] = _sync.Enabled, ["hasKey"] = _sync.Key.Length > 0, ["slug"] = _sync.Slug,
+            ["user"] = _sync.User, ["last"] = _sync.LastUtc, ["status"] = _syncStatus, // la clé ne repart jamais vers la page
+        };
+        if (quests != null) o["quests"] = quests;
+        Post(o);
+        SyncState?.Invoke(o);
+    }
+
+    /// Teste la clé (saisie ou enregistrée) et liste les quêtes du compte ; la quête Ocre est choisie d'office.
+    async Task SyncTest(string key)
+    {
+        if (key.Length == 0) key = _sync.Key;
+        try
+        {
+            if (key.Length == 0) throw new InvalidOperationException("clé API manquante");
+            var api = new MetamobApi(key);
+            string user = await api.Me();
+            var quests = await api.Quests();
+            var arr = new JsonArray();
+            foreach (var q in quests) arr.Add(new JsonObject { ["slug"] = q.slug, ["label"] = q.label, ["ocre"] = q.type == "ocre" });
+            _syncStatus = quests.Count == 0 ? "Clé valide, mais aucune quête sur ce compte." : "Clé valide : " + user + ".";
+            PostSync(arr);
+        }
+        catch (Exception ex) { _syncStatus = "Échec : " + Reason(ex); PostSync(); }
+    }
+
+    void SyncSoon(int seconds = 4)
+    {
+        if (!_sync.Enabled) return;
+        _debounce?.Cancel();
+        var cts = _debounce = new CancellationTokenSource();
+        _ = Task.Delay(TimeSpan.FromSeconds(seconds), cts.Token).ContinueWith(t => { if (!t.IsCanceled) _ = SyncNow(); });
+    }
+
+    /// Miroir avec metamob.fr : voir MetamobApi.Merge. Une case cochée pendant la synchro la relance au lieu d'être écrasée.
+    async Task SyncNow()
+    {
+        if (_profile.Length == 0) LoadProfile(); // onglet pas encore ouvert
+        if (!_sync.Enabled || _sync.Key.Length == 0 || _sync.Slug.Length == 0 || _profile.Length == 0) return;
+        if (!await _syncGate.WaitAsync(0)) return;
+        _lastTry = DateTime.UtcNow;
+        try
+        {
+            _syncStatus = "Synchronisation…"; PostSync();
+            string profile = _profile;
+            var local = _done.ToHashSet();
+            var merged = await new MetamobApi(_sync.Key).Sync(_sync.Slug, await _store.KnownIdsAsync(), _store.LoadSync(profile), local);
+            _store.SaveSync(profile, merged);
+            if (profile == _profile && _done.SetEquals(local))
+            {
+                if (!merged.SetEquals(local))
+                {
+                    _done = merged;
+                    _store.SaveDone(profile, _done);
+                    Post(new JsonObject { ["t"] = "done", ["done"] = Arr(_done), ["bw"] = JsonNode.Parse(_bw), ["profile"] = _profile });
+                }
+                _syncStatus = "Synchronisé.";
+            }
+            else { _syncStatus = "Synchronisé (cases changées entre-temps, nouvelle passe)."; SyncSoon(1); }
+            _sync.LastUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            _sync.Save();
+        }
+        catch (Exception ex) { _syncStatus = "Échec : " + Reason(ex); Log.Write("Synchro Metamob : " + Reason(ex)); }
+        finally { _syncGate.Release(); PostSync(); }
     }
 
     void LoadProfile()
@@ -117,5 +216,6 @@ public sealed class MetamobPanel : WebTabPanel
     {
         ProfileChanged();
         Post(new JsonObject { ["t"] = "activated" });
+        if (DateTime.UtcNow - _lastTry > TimeSpan.FromMinutes(5)) SyncSoon(1);
     }
 }

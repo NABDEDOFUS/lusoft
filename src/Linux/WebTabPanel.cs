@@ -111,12 +111,15 @@ public abstract class WebTabPanel : IDisposable
         ApplyTheme();
     }
 
+    /// Taille du texte, agrandie sur grand écran : au-delà de 1400 px de large, tout grossit doucement (≈ ×1,15 à 1900 px, ×1,5 au plus).
+    double Zoom() => (_page == "route.html" ? WebHost.GuidePx / 14 : WebHost.FontScale) * Math.Clamp(1 + (_web.GetWidth() - 1400) / 3400.0, 1, 1.5);
+
     void ApplyTheme()
     {
         if (!_pageLoaded) return;
         WebHost.Eval(_web, WebHost.ThemeJs);
         // taille de police : zoom de la WebView (pages de contenu seulement : la barre latérale, la barre flottante et la roue ont des tailles fixes)
-        if (_page is not ("nav.html" or "bar.html" or "radial.html")) WebHost.Run(() => _web.SetZoomLevel(WebHost.FontScale));
+        if (_page is not ("nav.html" or "bar.html" or "radial.html")) WebHost.Run(() => _web.SetZoomLevel(Zoom()));
     }
 
     protected void Post(JsonObject msg) => PostRaw(msg.ToJsonString());
@@ -139,6 +142,10 @@ public abstract class WebTabPanel : IDisposable
             string t = S(m, "t");
             switch (t)
             {
+                case "vw": // fenêtre redimensionnée : la taille automatique suit la largeur
+                    if (_page is "nav.html" or "bar.html" or "radial.html") break;
+                    WebHost.Run(() => { double z = Zoom(); if (Math.Abs(z - _web.GetZoomLevel()) > 0.03) _web.SetZoomLevel(z); });
+                    break;
                 case "gtabs": // onglets de guides ouverts (guides-tabs.js) : repris au prochain lancement
                     if (JsonNode.Parse(S(m, "json")) is JsonArray ga) File.WriteAllText(Path.Combine(AppPaths.Dir, "guide-tabs.json"), ga.ToJsonString());
                     break;

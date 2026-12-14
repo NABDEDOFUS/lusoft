@@ -127,6 +127,28 @@ public sealed class MetamobStore
         return new();
     }
 
+    string SyncPath(string profile) => Path.Combine(_dir, "progres", GuideStore.CleanName(profile) + ".sync.json");
+
+    /// Cases cochées à la dernière synchro avec metamob.fr (référence pour savoir quel côté a changé).
+    public HashSet<int> LoadSync(string profile)
+    {
+        try { if (File.Exists(SyncPath(profile))) return JsonSerializer.Deserialize<HashSet<int>>(File.ReadAllText(SyncPath(profile))) ?? new(); } catch { }
+        return new();
+    }
+
+    public void SaveSync(string profile, HashSet<int> done)
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "progres"));
+        Write(SyncPath(profile), JsonSerializer.Serialize(done.OrderBy(i => i)));
+    }
+
+    /// Ids des monstres de la quête affichée (ceux que la synchro a le droit de toucher).
+    public async Task<HashSet<int>> KnownIdsAsync()
+    {
+        using var doc = JsonDocument.Parse(await DataJsonAsync());
+        return doc.RootElement.GetProperty("steps").EnumerateArray().SelectMany(s => s.GetProperty("m").EnumerateArray()).Select(m => m.GetProperty("id").GetInt32()).ToHashSet();
+    }
+
     public void SaveDone(string profile, HashSet<int> done)
     {
         if (GuideStore.CleanName(profile).Length == 0) return;
@@ -154,13 +176,14 @@ public sealed class MetamobStore
     public void RenameDone(string from, string to)
     {
         Move(DonePath(from), DonePath(to));
+        Move(SyncPath(from), SyncPath(to));
         Move(BwPath(from), BwPath(to));
     }
 
     public void DeleteDone(string profile)
     {
         if (GuideStore.CleanName(profile).Length == 0) return;
-        try { File.Delete(DonePath(profile)); } catch { }
+        try { File.Delete(DonePath(profile)); File.Delete(SyncPath(profile)); } catch { }
         try { File.Delete(BwPath(profile)); } catch { }
     }
 

@@ -49,7 +49,52 @@ static class SelfTest
         using (var d2 = JsonDocument.Parse("[{\"id\":7,\"currentStep\":3,\"steps\":{\"0\":{\"checkboxes\":[0,1]}}}]"))
             Check(GanymedeImport.Merge(prof, d2.RootElement, _ => 0) == (0, 0), "Ganymède : second passage sans changement");
 
+        // synchro Metamob : fusion en miroir, puis un tour complet contre un faux serveur
+        Check(MetamobApi.Merge(new() { 1, 2 }, new() { 1, 3 }, new() { 2, 4 }).SetEquals(new[] { 3, 4 }), "Metamob : fusion miroir");
+        Check(MetamobApi.Merge(new(), new() { 1 }, new() { 2 }).SetEquals(new[] { 1, 2 }), "Metamob : première synchro = union");
+        MetamobFake().GetAwaiter().GetResult();
+
         Console.WriteLine(_fails == 0 ? "selftest OK" : $"selftest : {_fails} échec(s)");
         return _fails == 0 ? 0 : 1;
+    }
+
+    static async Task MetamobFake()
+    {
+        var qty = new Dictionary<int, int> { [1] = 1, [2] = 3, [3] = 0, [4] = 0 }; // le site : 1 et 2 possédés (2 en 3 exemplaires)
+        var patches = new List<string>();
+        int port = new Random().Next(20000, 40000);
+        using var srv = new System.Net.HttpListener();
+        srv.Prefixes.Add($"http://127.0.0.1:{port}/api/");
+        srv.Start();
+        bool authOk = true;
+        var loop = Task.Run(async () =>
+        {
+            while (srv.IsListening)
+            {
+                System.Net.HttpListenerContext c;
+                try { c = await srv.GetContextAsync(); } catch { return; }
+                if (c.Request.Headers["Authorization"] != "Bearer secret") authOk = false;
+                string path = c.Request.Url!.AbsolutePath, body = new StreamReader(c.Request.InputStream).ReadToEnd(), res = "{}";
+                if (path.EndsWith("/v1/me")) res = "{\"data\":{\"username\":\"toto\"}}";
+                else if (path.EndsWith("/v1/quests")) res = "{\"data\":[{\"slug\":\"abc\",\"character_name\":\"Iop\",\"quest_template\":{\"quest_type\":{\"slug\":\"ocre\"}}}]}";
+                else if (c.Request.HttpMethod == "PATCH") { patches.Add(body); foreach (var m in JsonDocument.Parse(body).RootElement.GetProperty("monsters").EnumerateArray()) qty[m.GetProperty("monster_id").GetInt32()] = m.GetProperty("quantity").GetInt32(); }
+                else res = "{\"data\":{\"monsters\":[" + string.Join(",", qty.Select(k => $"{{\"id\":{k.Key},\"quantity\":{k.Value}}}")) + "],\"pagination\":{\"total\":4}}}";
+                var bytes = System.Text.Encoding.UTF8.GetBytes(res);
+                c.Response.ContentType = "application/json"; c.Response.OutputStream.Write(bytes); c.Response.Close();
+            }
+        });
+        Environment.SetEnvironmentVariable("LUSOFT_METAMOB_API", $"http://127.0.0.1:{port}/api");
+        var api = new MetamobApi("secret");
+        Check(await api.Me() == "toto" && (await api.Quests())[0].type == "ocre", "Metamob : /me et /quests");
+        var known = new HashSet<int> { 1, 2, 3, 4, 99 };
+        // première synchro : local {3, 99 hors quête} + site {1,2} -> {1,2,3} ; la quantité 3 du monstre 2 reste intacte
+        var m1 = await api.Sync("abc", known, new(), new() { 3, 99 });
+        Check(m1.SetEquals(new[] { 1, 2, 3, 99 }) && qty[3] == 1 && qty[2] == 3 && !qty.ContainsKey(99), "Metamob : première synchro");
+        // décocher 2 en local : le site passe à 0 ; cocher 4 sur le site : revient en local
+        qty[4] = 1;
+        var m2 = await api.Sync("abc", known, m1, new() { 1, 3, 99 });
+        Check(m2.SetEquals(new[] { 1, 3, 4, 99 }) && qty[2] == 0 && qty[4] == 1, "Metamob : décochage propagé, ajout distant repris");
+        srv.Stop(); await loop;
+        Check(authOk, "Metamob : clé envoyée en Bearer");
     }
 }

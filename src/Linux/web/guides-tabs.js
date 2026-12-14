@@ -21,7 +21,14 @@
 #gtabs .gt img{pointer-events:none;-webkit-user-drag:none}
 #gtabs .sep{flex:none;width:1px;height:22px;background:var(--border)}`;
   document.head.appendChild(css);
-  const app=document.querySelector(".app"); app.insertBefore(bar,app.firstChild);
+  // profil actif : à droite de la rangée d'icônes (hors de la zone qui défile, donc jamais recouvert)
+  const wrap=document.createElement("div"); wrap.id="gwrap"; const prof=document.createElement("button"); prof.id="gprof";
+  prof.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+  prof.onclick=()=>send({t:"accounts"}); wrap.append(bar,prof);
+  const gcss=document.createElement("style");
+  gcss.textContent="#gwrap{display:flex;align-items:center;background:var(--head);border-bottom:1px solid var(--border)}#gwrap #gtabs{flex:1;min-width:0;border-bottom:0}#gprof{flex:none;width:34px;height:34px;margin:0 8px 0 2px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center}#gprof:hover{background:var(--hover);color:var(--text)}.tab.right{display:none}";
+  document.head.appendChild(gcss);
+  const app=document.querySelector(".app"); app.insertBefore(wrap,app.firstChild);
   const color=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},45%,40%)`};
   const ini=n=>{const t=n.replace(/\[[^\]]*\]/g,"").trim()||n;const w=t.split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:t.slice(0,2)).toUpperCase()};
   const home='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>';
@@ -30,6 +37,7 @@
   function draw(){
     try{send({t:'gtabs',json:JSON.stringify(tabs)})}catch(e){}
     bar.textContent="";
+    prof.classList.toggle("hidden",!state.profile); prof.title="Profil actif : "+state.profile+"\nClic : changer ou créer un profil (onglet Comptes)";
     const h=document.createElement("button"); h.className="hm"+(reading()?"":" on"); h.title="Accueil (liste des guides)"; h.innerHTML=home; h.onclick=()=>showList(); bar.append(h);
     if(tabs.length){const s=document.createElement("div");s.className="sep";bar.append(s)}
     for(const t of tabs){
@@ -144,6 +152,12 @@
 }
 /* fenêtre étroite : on allège (titre masqué, il reste dans l'onglet) */
 @media (max-width:460px){
+ .head{padding:6px 8px;gap:4px}
+ .tab{font-size:11.5px;letter-spacing:0;padding:4px 7px}
+ .list{padding:8px 8px 12px}
+ .tools{flex-wrap:wrap;gap:4px 8px}.tools input{min-width:0;flex:1 1 100%}
+ .g{padding:8px 10px;gap:8px;border-radius:14px}.g .name{font-size:14.5px}
+ .gi{width:32px;height:32px;font-size:12px}
  #reader .rhead{flex-wrap:wrap;gap:6px;padding:8px 10px}
  #reader .rtitle{display:none}
  #reader .rhead .nav{flex:1 1 100%;justify-content:flex-end}

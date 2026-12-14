@@ -56,6 +56,12 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
       <tr><td>Barre flottante</td><td><kbd>Meta+F5</kbd></td></tr>
     </table>
     <div style="margin-top:12px"><button class="btn" id="kde">Ouvrir les raccourcis KDE</button></div></div>
+  <div class="card"><h2>Metamob</h2>
+    <div class="sub">Miroir complet avec ton compte metamob.fr : cocher ou décocher ici le fait aussi là-bas (et l’inverse). Décocher remet la quantité à 0, même si elle était plus haute. Clé API : metamob.fr → Paramètres → Clé API.</div>
+    <div class="row"><div class="grow">Synchroniser avec mon compte <span class="sub" id="syncSum"></span></div><button class="sw2" id="syncOn"></button></div>
+    <div class="row"><input id="syncKey" type="password" autocomplete="off" placeholder="Clé API" style="flex:1"><button class="btn" id="syncTest">Tester</button></div>
+    <div class="row"><select id="syncQuest" style="flex:1"></select><button class="btn" id="syncNow">Synchroniser</button></div>
+    <div class="sub" id="syncStatus"></div></div>
   <div class="card"><h2>Mises à jour</h2>
     <div class="row"><div class="grow"><div id="ver">LuSoft</div><div class="sub" style="margin:0" id="upd"></div></div><button class="btn" id="chk">Vérifier les mises à jour</button></div></div>
   <div class="card"><h2>Journal</h2><pre id="log"></pre></div>
@@ -86,14 +92,33 @@ document.addEventListener("click",e=>{
   if(b.id==="bar")send({t:"bar",on:!S.bar});
   if(b.id==="kde")send({t:"kdeKeys"});
 });
+// Metamob : la clé n'est jamais renvoyée par l'hôte (seulement hasKey).
+const $=id=>document.getElementById(id);
+let SY={quests:[]};
+function syncSave(on){ send({t:"syncSave",enabled:on,key:$("syncKey").value,slug:$("syncQuest").value,user:SY.user||""}); $("syncKey").value=""; }
+function syncShow(m){
+  SY={...SY,...m}; $("syncOn").className="sw2"+(SY.enabled?" on":"");
+  $("syncKey").placeholder=SY.hasKey?"Clé enregistrée (laisser vide pour la garder)":"Clé API";
+  const q=$("syncQuest"), qs=m.quests||SY.quests||[]; SY.quests=qs; q.textContent="";
+  if(!qs.length&&SY.slug){const o=document.createElement("option");o.value=SY.slug;o.textContent="Quête enregistrée";q.append(o);}
+  for(const x of qs){const o=document.createElement("option");o.value=x.slug;o.textContent=x.label;q.append(o);}
+  q.value=qs.some(x=>x.slug===SY.slug)?SY.slug:(qs.find(x=>x.ocre)||qs[0]||{slug:SY.slug||""}).slug;
+  const last=SY.last?"dernière synchro "+new Date(SY.last*1000).toLocaleString():"";
+  $("syncStatus").textContent=[SY.status,last].filter(Boolean).join(" · ");
+}
+$("syncOn").onclick=()=>syncSave(!SY.enabled);
+$("syncQuest").onchange=()=>syncSave(!!SY.enabled);
+$("syncTest").onclick=()=>send({t:"syncTest",key:$("syncKey").value});
+$("syncNow").onclick=()=>{syncSave(!!SY.enabled);send({t:"syncNow"});};
 const log=document.getElementById("log");
 window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   if(m.t==="state"){S=m;draw();}
+  else if(m.t==="sync")syncShow(m);
   else if(m.t==="log"){log.textContent+=m.line+"\n";log.scrollTop=log.scrollHeight;}
 });
 window.setTheme=name=>{document.documentElement.className="t-"+name;S.theme=name;draw()};
-draw();send({t:"ready"});
+draw();send({t:"ready"});send({t:"syncGet"});
 </script>
 </body>
 </html>

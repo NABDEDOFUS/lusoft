@@ -123,6 +123,7 @@ public static class WebHost
         addEventListener:(t,f)=>{if(t==='message')l.push(f)},
         removeEventListener:(t,f)=>{const i=l.indexOf(f);if(i>=0)l.splice(i,1)}
       };
+      let vt;const vw=()=>{clearTimeout(vt);vt=setTimeout(()=>window.webkit.messageHandlers.lusoft.postMessage('{"t":"vw"}'),200)};addEventListener('resize',vw);addEventListener('load',vw);
       window.__lusoftRecv=d=>l.slice().forEach(f=>f({data:d}));
       const R=u=>(typeof u==='string'&&u.startsWith('https://'))?'app://img?u='+encodeURIComponent(u):u;
       const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');

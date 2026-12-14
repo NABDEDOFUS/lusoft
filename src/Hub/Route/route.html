@@ -63,6 +63,7 @@ svg.i{width:1.1em;height:1.1em;vertical-align:-.2em;display:inline-block;flex:no
 .sum .nx{font-family:var(--display);font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .filters{display:flex;gap:8px;margin-top:10px}
 .filters input{flex:1;min-width:0}
+@media (max-width:560px){.filters{flex-wrap:wrap}.filters input{flex:1 1 100%}.filters select{flex:1 1 0;min-width:0}.top{flex-wrap:wrap}.top .sum{flex:1 1 120px;min-width:0}}
 input,select{background:var(--card);color:var(--text);border:0;border-radius:10px;padding:6px 10px;font:13px "Segoe UI",sans-serif;outline:none;box-shadow:var(--shin)}
 input:focus,select:focus{box-shadow:var(--shin),0 0 0 2px var(--posbd)}
 select{max-width:190px}

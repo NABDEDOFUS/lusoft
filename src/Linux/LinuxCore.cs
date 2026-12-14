@@ -53,6 +53,8 @@ public sealed class LinuxCore : IDisposable
         return all.Where(a => keep.Contains(a.Name)).ToList();
     }
 
+    string? _setKey;
+
     /// Tous les persos détectés, dans l'ordre d'initiative.
     public List<Account> AllAccounts()
     {
@@ -74,6 +76,18 @@ public sealed class LinuxCore : IDisposable
         lock (_cfg)
             foreach (var acc in list)
                 if (!_cfg.Order.Contains(acc.Name)) { _cfg.Order.Add(acc.Name); changed = true; }
+        // Une fenêtre apparaît ou disparaît : l'ordre mémorisé reprend l'ordre d'ouverture des fenêtres (les flèches ◀ ▶ jouent ensuite).
+        string setKey = string.Join("|", list.Where(a => a.Pc == null).Select(a => a.Name).Order());
+        if (setKey != _setKey)
+        {
+            _setKey = setKey;
+            lock (_cfg)
+            {
+                var local = list.Where(a => a.Pc == null).Select(a => a.Name).ToList();
+                var slots = local.Select(n => _cfg.Order.IndexOf(n)).Order().ToList();
+                for (int k = 0; k < local.Count; k++) if (_cfg.Order[slots[k]] != local[k]) { _cfg.Order[slots[k]] = local[k]; changed = true; }
+            }
+        }
         if (changed) _cfg.Save();
         return list.OrderBy(a => _cfg.Order.IndexOf(a.Name)).ToList();
     }
