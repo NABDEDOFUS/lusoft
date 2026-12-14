@@ -1127,15 +1127,15 @@ let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat="0";
 // tous les autres objets du jeu : chargés seulement quand on les demande
 let ALL=null, allAsked=false, allMsg="";
 // panoplies : nom, pièces connues, bonus complet ; un clic équipe toutes les pièces
-function fillSets(list,st,f){
+function fillSets(list,st,f,max){
   const pieces=new Map(); SItems.forEach(it=>{ if(it[7]>0){ if(!pieces.has(it[7])) pieces.set(it[7],[]); pieces.get(it[7]).push(it); } });
   const names=[...rStats].map(c=>c);
   const rows=Object.entries((SD&&SD.sets)||{}).filter(([,v])=>typeof v[0]==="string").map(([id,[n,bon]])=>({id:+id,n,bon,items:pieces.get(+id)||[]}))
     .filter(x=>x.items.length>1 && (!f||plain(x.n).includes(f)) && Math.max(...x.items.map(i=>i[3]))>=rMin && Math.max(...x.items.map(i=>i[3]))<=rMax
       && names.every(c=>x.bon.some(l=>l.some(e=>e[0]===c))||x.items.some(i=>i[5].some(e=>e[0]===c))))
     .sort((a,c)=>Math.max(...c.items.map(i=>i[3]))-Math.max(...a.items.map(i=>i[3]))||a.n.localeCompare(c.n,"fr"));
-  if(!rows.length){ list.append(el("div","more",SD&&SD.sets?"Aucune panoplie ne correspond.":"Panoplies pas encore téléchargées (relance l'onglet Stuff).")); return; }
-  rows.slice(0,100).forEach(x=>{
+  if(!rows.length){ if(!max) list.append(el("div","more",SD&&SD.sets?"Aucune panoplie ne correspond.":"Panoplies pas encore téléchargées (relance l'onglet Stuff).")); return 0; }
+  rows.slice(0,max||100).forEach(x=>{
     const lvl=Math.max(...x.items.map(i=>i[3])), full=[...x.bon].reverse().find(l=>l.length)||[];
     const row=el("div","rec"), nm=el("div","nm");
     const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+x.items[0][2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
@@ -1144,7 +1144,8 @@ function fillSets(list,st,f){
     row.onclick=()=>{ x.items.forEach(it=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(keys.length) st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; }); S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Panoplie équipée : "+x.n); };
     list.append(row);
   });
-  if(rows.length>100) list.append(el("div","more","… "+(rows.length-100)+" autres : affine la recherche"));
+  if(rows.length>(max||100)) list.append(el("div","more","… "+(rows.length-(max||100))+" autres panoplies : choisis « Panoplies »"));
+  return rows.length;
 }
 function drawSearch(b,st){
   const box=el("div","card pick");
@@ -1165,6 +1166,7 @@ function drawSearch(b,st){
   const fill=()=>{
     list.textContent="";
     if(rCat==="sets"){ fillSets(list,st,plain(rQ)); return; }
+    const nSets=rCat==="0"&&rQ.trim()?fillSets(list,st,plain(rQ),6):0; // recherche par nom : les panoplies correspondantes d'abord
     const f=plain(rQ), types=rCat[0]==="t"?[+rCat.slice(1)]:(RECH_CATS[+rCat]||[])[1];
     const names=[...rStats].map(c=>SChars[c]||"");
     const pool=rCat==="all"?[...SItems.values(), ...(ALL?ALL.items:[])]:(rCat[0]==="t"?(ALL?ALL.items:[]):[...SItems.values()]);
@@ -1172,7 +1174,7 @@ function drawSearch(b,st){
     const has=it=>Array.isArray(it[6]) ? [...rStats].every(c=>it[5].some(e=>e[0]===c)) : names.every(n=>it[5].some(t=>t.includes(n)));
     const rows=pool.filter(it=>(!types||types.includes(it[4])) && it[3]>=(everything?0:rMin) && it[3]<=rMax && (!f||plain(it[1]).includes(f)) && has(it))
       .sort((a,c)=>c[3]-a[3]||a[1].localeCompare(c[1],"fr"));
-    if(!rows.length){ list.append(el("div","more","Aucun objet ne correspond.")); return; }
+    if(!rows.length){ if(!nSets) list.append(el("div","more","Aucun objet ne correspond.")); return; }
     rows.slice(0,100).forEach(it=>{
       const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
       const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines((Array.isArray(it[6])?it[6]:it[5])||[]));
