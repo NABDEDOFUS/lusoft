@@ -802,6 +802,7 @@ const normName=s=>plain(s).replace(/[’´`]/g,"'").replace(/[^\S\n]+/g," ").tri
 function readPage(text){
   const nm=/^@@NOM@@(.*)$/m.exec(text); const stuffName=nm?nm[1].trim().slice(0,40):""; // nom du stuff : champ en haut de la page DofusBook
   if(nm) text=text.replace(nm[0],"");
+  const exo={}; text=text.replace(/^@@EXO@@(PA|PM|PO)=(\d+)$/gm,(_,n,v)=>{ exo[n]=+v; return ""; }); // exos PA / PM / PO (pastilles « +1 » à côté des stats)
   const base={}, parcho={}; // caractéristiques de base et parchemins lues dans le tableau de la page
   text=text.replace(/^@@CAR@@(.+?)=(-?\d+),(-?\d+)$/gm,(_,n,a,b)=>{ const e=Object.entries(SChars).find(([,v])=>v===n); if(e){ base[e[0]]=+a; parcho[e[0]]=+b; } return ""; });
   let t=normName(text);
@@ -819,12 +820,12 @@ function readPage(text){
   const cnt=[...CB.values()].map(c=>[c,(t.match(new RegExp("(^|[^a-z0-9])"+normName(c[1])+"(?=$|[^a-z0-9])","g"))||[]).length]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
   const cls=cnt.length&&(cnt.length===1||cnt[0][1]>cnt[1][1])?[cnt[0][0]]:[];
   const lv=/niveau\s*:?\s*(\d{1,3})/.exec(t);
-  return {n:stuffName||"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base, parcho};
+  return {n:stuffName||"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base, parcho, exo};
 }
 const DBK=/^https:\/\/(?:[a-z]+\.)?(?:dofusbook\.net|d-bk\.net)\/\S*$/i;
 let dbkTarget=null, dbkClose=null, dbkWait=false, dbkSeen="";
 function applyStuff(st,target){
-  if(target){ target.base=st.base; target.parcho=st.parcho; target.eq=st.eq; if(st.n&&st.n!=="Import") target.n=st.n; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
+  if(target){ target.exo=st.exo; target.base=st.base; target.parcho=st.parcho; target.eq=st.eq; if(st.n&&st.n!=="Import") target.n=st.n; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
   else { if(S.stuffs.length>=50) return false; st.lv=st.lv||200; S.stuffs.push(st); S.cur=S.stuffs.length-1; }
   S.stuffTab="eq"; stOpen=true; pickSlot=null; save(); draw();
   toast(Object.keys(st.eq).length+" objets importés");
@@ -958,9 +959,9 @@ function drawStuff(b){
   const car=n=>{ const k=String(idOf(n)); return val(n)+((st.base||{})[k]||0)+((st.parcho||{})[k]||0); };
   const tiers=n=>Math.floor(Math.max(0,car(n))/10);
   const pdv=50+5*st.lv+car("Vitalité");
-  const pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")), pm=Math.min(6,3+val("PM"));
+  const ex=st.exo||{}, pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")+(ex.PA||0)), pm=Math.min(6,3+val("PM")+(ex.PM||0));
   const ini=val("Initiative")+["Force","Intelligence","Chance","Agilité"].reduce((s,n)=>s+car(n),0);
-  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), sp(pa,"PA",1), sp(pm,"PM",23), sp(Math.min(6,val("Portée")),"PO",19));
+  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), sp(pa,"PA",1), sp(pm,"PM",23), sp(val("Portée")+(ex.PO||0),"PO",19));
   c2.append(sp(ini,"Initiative",44), sp(val("Critique"),"Critique",18), sp(1+val("Invocation"),"Invoc.",26), sp(val("Soins"),"Soins",49));
   b1.append(c1,c2);
   const b2=el("div","spcard"), base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
