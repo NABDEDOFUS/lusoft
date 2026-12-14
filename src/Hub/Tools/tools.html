@@ -550,6 +550,9 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .tre .treBug:hover{background:var(--hover);color:var(--gold)}
 /* contour de focus à l'intérieur des champs de quantité : un contour extérieur est rogné par la ligne */
 .need input:focus,.stbar input:focus,.grid input:focus{outline:none!important;box-shadow:inset 0 0 0 2px var(--gold)!important}
+/* en-tête non repliable (Ingrédients à réunir) : pas de main, pas de survol, plus d'espace au-dessus */
+.sh.static{cursor:default;margin-top:22px;user-select:none}
+.sh.static:hover{background:var(--card)}.sh.static:hover h2{color:var(--text)}
 </style>
 </head>
 <body>
@@ -1287,7 +1290,7 @@ function drawNeeds(b,entries,withOwned){
   const need=new Map();
   entries.forEach(([id,q])=>{ const r=byResult.get(id); if(!r) return; r.ings.forEach((ing,k)=>need.set(ing,(need.get(ing)||0)+r.qts[k]*q)); });
   if(!need.size) return;
-  const h=el("div","sh"); h.append(el("h2",null,"Ingrédients à réunir"),el("span","cnt",need.size+" ressource"+(need.size>1?"s":""))); b.append(h);
+  const h=el("div","sh static"); h.append(el("h2",null,"Ingrédients à réunir"),el("span","cnt",need.size+" ressource"+(need.size>1?"s":""))); b.append(h);
   const box=el("div"); b.append(box);
   [...need].sort((a,c)=>item(a[0]).name.localeCompare(item(c[0]).name,"fr")).forEach(([id,q])=>{
     const own=withOwned?(S.owned[id]||0):0;
