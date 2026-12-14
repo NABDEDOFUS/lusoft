@@ -1282,8 +1282,11 @@ function drawNeeds(b,entries,withOwned){
     row.append(icon(id), el("span","nm",item(id).name), el("span","q","× "+n(q)));
     if(withOwned){
       const i=el("input"); i.type="number"; i.min=0; i.value=own||""; i.placeholder="0"; i.title="Combien tu en as déjà";
-      i.onchange=()=>{ const v=Math.max(0,parseInt(i.value,10)||0); if(v) S.owned[id]=v; else delete S.owned[id]; save(); draw(); };
-      row.append(i, el("span","left",own>=q?"complet":"manque "+n(q-own)));
+      const left=el("span","left",own>=q?"complet":"manque "+n(q-own));
+      // mise à jour sur place (pas de redessin) : sinon le champ est recréé à chaque clic et on ne peut plus enchaîner les clics sur ▲ ▼
+      i.oninput=()=>{ const v=Math.max(0,parseInt(i.value,10)||0); if(v) S.owned[id]=v; else delete S.owned[id]; save();
+        left.textContent=v>=q?"complet":"manque "+n(q-v); row.classList.toggle("ok",v>=q); };
+      row.append(i, left);
     }
     box.append(row);
   });
