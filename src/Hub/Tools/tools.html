@@ -839,13 +839,15 @@ function readPage(text){
   const out={n:stuffName||pageName||"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base, parcho, exo};
   // exos, bonus « Voyageur »… : tout ce que la page affiche en plus de nos calculs (objets, panoplies, base du personnage) est gardé en bonus PA / PM / PO
   if(Object.keys(shown).length){ const tot=new Map(statsOf(out).map(([c,[,z]])=>[c,z])), lvl=out.lv||200, calc={PA:6+(lvl>=100?1:0)+(tot.get(1)||0), PM:3+(tot.get(23)||0), PO:tot.get(19)||0};
-    out.exo={}; for(const n of ["PA","PM","PO"]) if(n in shown) out.exo[n]=Math.max(0,shown[n]-calc[n]); }
+    // exo : 1 PA, 1 PM et 1 PO au plus (pastille « +1 » de la page) ; le reste (bonus Voyageur…) est gardé à part dans « autre »
+    out.exo={}; out.autre={};
+    for(const n of ["PA","PM","PO"]){ if(!(n in shown)) continue; const m=/^\+(\d+)$/.exec(ln[ln.indexOf(n)+1]||""); out.exo[n]=Math.min(1,m?+m[1]:0); out.autre[n]=Math.max(0,shown[n]-calc[n]-out.exo[n]); } }
   return out;
 }
 const DBK=/^https:\/\/(?:[a-z]+\.)?(?:dofusbook\.net|d-bk\.net)\/\S*$/i;
 let dbkTarget=null, dbkClose=null, dbkWait=false, dbkSeen="";
 function applyStuff(st,target){
-  if(target){ target.exo=st.exo; target.base=st.base; target.parcho=st.parcho; target.eq=st.eq; if(st.n&&st.n!=="Import") target.n=st.n; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
+  if(target){ target.exo=st.exo; target.autre=st.autre; target.base=st.base; target.parcho=st.parcho; target.eq=st.eq; if(st.n&&st.n!=="Import") target.n=st.n; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
   else { if(S.stuffs.length>=50) return false; st.lv=st.lv||200; S.stuffs.push(st); S.cur=S.stuffs.length-1; }
   S.stuffTab="eq"; stOpen=true; pickSlot=null; save(); draw();
   toast(Object.keys(st.eq).length+" objets importés");
@@ -979,10 +981,10 @@ function drawStuff(b){
   const car=n=>{ const k=String(idOf(n)); return val(n)+((st.base||{})[k]||0)+((st.parcho||{})[k]||0); };
   const tiers=n=>Math.floor(Math.max(0,car(n))/10);
   const pdv=50+5*st.lv+car("Vitalité");
-  const ex=st.exo||{}, pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")+(ex.PA||0)), pm=Math.min(6,3+val("PM")+(ex.PM||0));
+  const ex=st.exo||{}, au=st.autre||{}, pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")+(ex.PA||0)+(au.PA||0)), pm=Math.min(6,3+val("PM")+(ex.PM||0)+(au.PM||0));
   const ini=val("Initiative")+["Force","Intelligence","Chance","Agilité"].reduce((s,n)=>s+car(n),0);
-  const exoBtn=(row,k)=>{ const n=(st.exo||{})[k]||0, b=el("button","exo"+(n?" on":""),"+"+n); b.title="Exo "+k+" (clic : +1, puis retour à 0)"; b.onclick=()=>{ st.exo=st.exo||{}; st.exo[k]=(n+1)%3; save(); draw(); }; row.append(b); return row; };
-  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), exoBtn(sp(pa,"PA",1),"PA"), exoBtn(sp(pm,"PM",23),"PM"), exoBtn(sp(val("Portée")+(ex.PO||0),"PO",19),"PO"));
+  const exoBtn=(row,k)=>{ const n=(st.exo||{})[k]||0, b=el("button","exo"+(n?" on":""),"+"+n); b.title="Exo "+k+" : 1 au maximum par stuff"+((st.autre||{})[k]?" (+"+st.autre[k]+" d'autres bonus importés)":""); b.onclick=()=>{ st.exo=st.exo||{}; st.exo[k]=n?0:1; save(); draw(); }; row.append(b); return row; };
+  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), exoBtn(sp(pa,"PA",1),"PA"), exoBtn(sp(pm,"PM",23),"PM"), exoBtn(sp(val("Portée")+(ex.PO||0)+(au.PO||0),"PO",19),"PO"));
   c2.append(sp(ini,"Initiative",44), sp(val("Critique"),"Critique",18), sp(1+val("Invocation"),"Invoc.",26), sp(val("Soins"),"Soins",49));
   b1.append(c1,c2);
   const b2=el("div","spcard"), base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
