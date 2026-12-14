@@ -35,7 +35,7 @@ public static class WebHost
     public static double FontPx { get; private set; } = PrefNum("fontPx", 14);
     public static double GuidePx { get; private set; } = PrefNum("guidePx", 14);
     public static double FontScale => FontPx / 14; // la WebView est zoomée du rapport px choisi / 14
-    static double PrefNum(string key, double def)
+    public static double PrefNum(string key, double def)
     {
         try { return File.Exists(PrefsFile) && System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PrefsFile))?[key]?.GetValue<double>() is { } v && v is >= 9 and <= 32 ? v : def; } catch { return def; }
     }

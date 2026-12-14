@@ -31,6 +31,9 @@ public sealed class LinuxCore : IDisposable
 
     public Task StartAsync() { Remote.Start(); return Kwin.StartAsync(_log.Write); }
 
+    /// Même action qu'un raccourci KDE (bouton de souris par exemple).
+    public void RunShortcut(string name) { var id = OnShortcut(name); if (id.Length > 0) Kwin.Activate(id); }
+
     string OnShortcut(string name)
     {
         switch (name)

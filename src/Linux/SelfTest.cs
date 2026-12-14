@@ -49,6 +49,9 @@ static class SelfTest
         using (var d2 = JsonDocument.Parse("[{\"id\":7,\"currentStep\":3,\"steps\":{\"0\":{\"checkboxes\":[0,1]}}}]"))
             Check(GanymedeImport.Merge(prof, d2.RootElement, _ => 0) == (0, 0), "Ganymède : second passage sans changement");
 
+        // boutons de souris : BTN_LEFT..BTN_TASK = bits 16 à 23 du 5e bloc de 64 bits (le plus fort écrit en premier)
+        Check(MouseButtons.HasSideButtonsCaps("ff0000 0 0 0 0") && MouseButtons.HasSideButtonsCaps("70000 0 0 0 0") == false && MouseButtons.HasSideButtonsCaps("1f0000 0 0 0 0"), "souris : boutons latéraux reconnus");
+        Check(!MouseButtons.HasSideButtonsCaps("1 80000000000000 0 0 0") && !MouseButtons.HasSideButtonsCaps(""), "souris : un clavier n'est pas une souris");
         // synchro Metamob : fusion en miroir, puis un tour complet contre un faux serveur
         Check(MetamobApi.Merge(new() { 1, 2 }, new() { 1, 3 }, new() { 2, 4 }).SetEquals(new[] { 3, 4 }), "Metamob : fusion miroir");
         Check(MetamobApi.Merge(new(), new() { 1 }, new() { 2 }).SetEquals(new[] { 1, 2 }), "Metamob : première synchro = union");

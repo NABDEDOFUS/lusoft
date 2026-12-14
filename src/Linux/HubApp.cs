@@ -12,6 +12,10 @@ public sealed class HubApp
     readonly Gtk.Application _app;
     Gtk.ApplicationWindow _win = null!;
     readonly Gtk.Stack _stack = Gtk.Stack.New();
+    readonly MouseButtons _mouse = new();
+    string? _mouseLearn;                 // action en attente d'un bouton (mode « Assigner »)
+    string _mouseMsg = "";
+    static readonly string[] MouseActions = { "prev", "next", "leader", "radial", "bar" };
 
     readonly GuidesPanel _guides;
     readonly BossPanel _boss;
@@ -37,6 +41,7 @@ public sealed class HubApp
         _route = new RoutePanel(_cfg, _log);
         _metamob = new MetamobPanel(_cfg, _log);
         _metamob.SyncState += o => _options.Send(o);
+        _mouse.Pressed += code => WebHost.Run(() => OnMouse(code));
         _tools = new ToolsPanel(_log);
         _boss = new BossPanel(_cfg, _log);
         _nav = new PagePanel(_log, "nav.html", "Navigation", OnNav);
@@ -97,6 +102,7 @@ public sealed class HubApp
         _ = _nav.EnsureStartedAsync();
         Select(WebHost.PrefString("lastTab") is { } lt && _tabs.ContainsKey(lt) ? lt : "accounts"); // onglet du dernier lancement
         if (Environment.GetEnvironmentVariable("LUSOFT_NOKWIN") != "1") _ = StartCoreAsync();
+        if (WebHost.PrefBool("mouseOn") == true) StartMouse();
         if (Environment.GetEnvironmentVariable("LUSOFT_SNAPSHOT") is { } snap && snap.Split('=', 2) is { Length: 2 } sp && _tabs.TryGetValue(sp[0], out var tp))
         {
             Select(sp[0]);
@@ -256,7 +262,26 @@ public sealed class HubApp
     // "system" : palette lue dans ~/.config/kdeglobals (voir KdeTheme)
     void ApplyTheme() => WebHost.SetTheme(_cfg.Theme is "calm" or "gold" or "galaxy" or "system" ? _cfg.Theme : "calm");
 
-    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar });
+    JsonObject MouseBinds() { var o = new JsonObject(); foreach (var a in MouseActions) o[a] = (int)WebHost.PrefNum("mouse." + a, 0); return o; }
+    static JsonObject MouseNames() { var o = new JsonObject(); foreach (var (k, v) in MouseButtons.Names) o[k.ToString()] = v; return o; }
+
+    void StartMouse()
+    {
+        int n = _mouse.Start();
+        _mouseMsg = n > 0 ? n + " souris détectée" + (n > 1 ? "s" : "") + "." : "Aucune souris accessible : il faut être dans le groupe « input » (sudo usermod -aG input $USER, puis se reconnecter).";
+    }
+
+    void OnMouse(int code)
+    {
+        if (_mouseLearn is { } a)
+        {
+            foreach (var other in MouseActions) if (other != a && (int)WebHost.PrefNum("mouse." + other, 0) == code) WebHost.SetPref("mouse." + other, 0); // un bouton = une action
+            WebHost.SetPref("mouse." + a, code); _mouseLearn = null; PushOptions(); return;
+        }
+        foreach (var act in MouseActions) if ((int)WebHost.PrefNum("mouse." + act, 0) == code) { _core.RunShortcut(act); return; }
+    }
+
+    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg });
 
     Task OnOptions(string t, JsonElement m)
     {
@@ -276,6 +301,11 @@ public sealed class HubApp
                 case "bar": ToggleBar(m.GetProperty("on").GetBoolean()); break;
                 case "refreshUpdate": _ = UpdateAsync(); break;
                 case "syncGet" or "syncSave" or "syncTest" or "syncNow": _ = _metamob.SyncMessage(m.Clone()); break;
+                case "mouseOn":
+                    if (m.GetProperty("on").GetBoolean()) StartMouse(); else { _mouse.Stop(); _mouseMsg = ""; _mouseLearn = null; }
+                    WebHost.SetPref("mouseOn", m.GetProperty("on").GetBoolean()); PushOptions(); break;
+                case "mouseLearn": _mouseLearn = m.GetProperty("action").GetString(); PushOptions(); break;
+                case "mouseClear": WebHost.SetPref("mouse." + m.GetProperty("action").GetString(), 0); _mouseLearn = null; PushOptions(); break;
                 case "kdeKeys": try { System.Diagnostics.Process.Start("systemsettings", "kcm_keys"); } catch { } break;
             }
         });

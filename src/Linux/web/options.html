@@ -56,6 +56,10 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
       <tr><td>Barre flottante</td><td><kbd>Meta+F5</kbd></td></tr>
     </table>
     <div style="margin-top:12px"><button class="btn" id="kde">Ouvrir les raccourcis KDE</button></div></div>
+  <div class="card"><h2>Boutons de souris</h2>
+    <div class="sub">KDE n'accepte pas les boutons de souris dans ses raccourcis : LuSoft peut les écouter lui-même. Il lit seulement les presses des boutons latéraux (pas le clavier, pas les mouvements), ne garde rien et n'envoie rien au jeu. Il faut être dans le groupe « input » (<code>sudo usermod -aG input $USER</code>, puis se reconnecter). Un bouton reste actif dans les autres applis (le « retour » du navigateur par exemple). Sinon, input-remapper ou Piper peuvent associer un bouton à une touche, à régler ensuite dans les raccourcis KDE.</div>
+    <div class="row"><div class="grow">Écouter les boutons latéraux <span class="sub" id="mouseMsg"></span></div><button class="sw2" id="mouseOn"></button></div>
+    <div id="mouseRows"></div></div>
   <div class="card"><h2>Metamob</h2>
     <div class="sub">Miroir complet avec ton compte metamob.fr : cocher ou décocher ici le fait aussi là-bas (et l’inverse). Décocher remet la quantité à 0, même si elle était plus haute. Clé API : metamob.fr → Paramètres → Clé API.</div>
     <div class="row"><div class="grow">Synchroniser avec mon compte <span class="sub" id="syncSum"></span></div><button class="sw2" id="syncOn"></button></div>
@@ -80,6 +84,16 @@ function draw(){
   document.getElementById("foot").className="sw2"+(S.foot!==false?" on":"");
   document.getElementById("ver").textContent="LuSoft Linux v"+(S.version||"");document.getElementById("upd").textContent=S.update||"";
   document.getElementById("bar").className="sw2"+(S.bar?" on":"");
+  drawMouse();
+}
+const MACT=[["prev","Compte précédent"],["next","Compte suivant"],["leader","Chef de groupe"],["radial","Roue"],["bar","Barre flottante"]];
+function drawMouse(){
+  document.getElementById("mouseOn").className="sw2"+(S.mouseOn?" on":"");
+  document.getElementById("mouseMsg").textContent=S.mouseOn?(S.mouseMsg||""):"";
+  document.getElementById("mouseRows").innerHTML=S.mouseOn?MACT.map(([k,t])=>{
+    const c=(S.mouse||{})[k], nm=c?((S.mouseNames||{})[c]||("Bouton "+c)):"—", wait=S.mouseLearn===k;
+    return `<div class="row"><div class="grow">${t}</div><button class="btn${wait?" on":""}" data-ml="${k}">${wait?"Appuie sur un bouton…":nm}</button>${c?`<button class="btn" data-mc="${k}" title="Retirer">✕</button>`:""}</div>`;
+  }).join(""):"";
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -91,6 +105,9 @@ document.addEventListener("click",e=>{
   if(b.id==="chk")send({t:"refreshUpdate"});
   if(b.id==="bar")send({t:"bar",on:!S.bar});
   if(b.id==="kde")send({t:"kdeKeys"});
+  if(b.id==="mouseOn")send({t:"mouseOn",on:!S.mouseOn});
+  if(b.dataset.ml)send({t:"mouseLearn",action:b.dataset.ml});
+  if(b.dataset.mc)send({t:"mouseClear",action:b.dataset.mc});
 });
 // Metamob : la clé n'est jamais renvoyée par l'hôte (seulement hasKey).
 const $=id=>document.getElementById(id);
