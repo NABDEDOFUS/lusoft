@@ -19,7 +19,7 @@ public static class AudioFocus
     static readonly Dictionary<(int pid, int n), (float level, float gain)> Fades = new();
     static System.Threading.Timer? _step;
     static long _last;
-    const int FadeMs = 300, StepMs = 20;
+    const int FadeMs = 800, StepMs = 20;
 
     /// Processus gérés : clients Dofus, et streams Moonlight si demandé (hub).
     static bool Managed(string name) =>
