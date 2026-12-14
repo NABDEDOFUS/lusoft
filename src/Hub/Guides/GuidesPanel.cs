@@ -94,6 +94,7 @@ public sealed class GuidesPanel : WebTabPanel
     /// vérifiée une fois ; si elle n'existe pas, la recherche du site sur ce nom.
     async Task<string> QuestUrlAsync(string name)
     {
+        name = System.Net.WebUtility.HtmlDecode(name); // les données des guides portent « l&#039;eau » : sans ça ni l'adresse déduite ni la recherche ne trouvent la quête
         if (_questUrls.TryGetValue(name, out var known)) return known;
         string search = "https://www.dofuspourlesnoobs.com/apps/search?q=" + Uri.EscapeDataString(name);
         var sb = new System.Text.StringBuilder();
@@ -108,6 +109,18 @@ public sealed class GuidesPanel : WebTabPanel
             {
                 using var resp = await QuestHttp.GetAsync(page, System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
                 if (resp.IsSuccessStatusCode) url = page;
+            }
+            catch { }
+        }
+        if (url == search)
+        {
+            // le site fabrique des adresses que le nom ne permet pas de deviner (« l'électricité » → leacutelectriciteacute) :
+            // on prend la page dont le titre est exactement ce nom dans les résultats de sa recherche
+            try
+            {
+                string html = await QuestHttp.GetStringAsync(search);
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(html, @"<li>\s*<a href=""(/[^""]+\.html)"">\s*<h3>\s*([^<]+?)\s*</h3>"))
+                    if (string.Equals(System.Net.WebUtility.HtmlDecode(m.Groups[2].Value), name, StringComparison.OrdinalIgnoreCase)) { url = "https://www.dofuspourlesnoobs.com" + m.Groups[1].Value; break; }
             }
             catch { }
         }
