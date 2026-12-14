@@ -14,6 +14,7 @@ Ce dépôt contient le code source et les versions publiées (onglet **Releases*
 | `LuSoft-Hub.exe` | PC principal (celui où tu joues) | nécessite le [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) |
 | `LuSoft-Agent.exe` | PC distant (streamé par Moonlight) | nécessite le .NET 8 Desktop Runtime |
 | `LuSoft-Hub-autonome.exe` / `LuSoft-Agent-autonome.exe` | | sans rien à installer (~69 Mo) |
+| `LuSoft-Linux` | PC Linux (KDE Plasma 6 / Wayland) | voir [Version Linux](#version-linux) |
 
 Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à jour automatique fonctionne.
 
@@ -152,6 +153,14 @@ avec une barre de progression la télécharge, puis le logiciel redémarre tout 
 En haut à droite, le hub affiche sa version et celle de l'agent, l'une sous l'autre
 (« HUB v1.0.29 · à jour » / « AGENT v1.0.29 · à jour »). Le bouton ⟳ juste à côté relance la recherche
 sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône → **Rechercher les mises à jour**.
+
+## Version Linux
+
+Une version native pour **Linux (KDE Plasma 6 / Wayland)** existe dans `src/Linux` : même hub, mêmes pages (Guides, Route, Metamob, Outils, Boss), interface GTK4 + WebKitGTK. Elle ne touche jamais au jeu non plus : elle ne fait que changer la fenêtre active.
+
+- Fichier de la release : `LuSoft-Linux` (binaire autonome, à rendre exécutable : `chmod +x LuSoft-Linux`). Il se met à jour tout seul.
+- Données dans `~/.local/share/lusoft/`.
+- Détails (installation, raccourcis KDE, limites, compilation) : [`src/Linux/README.md`](src/Linux/README.md).
 
 ## Crédits
 
