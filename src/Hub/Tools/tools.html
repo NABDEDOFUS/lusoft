@@ -376,7 +376,18 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stic.on{outline:2px solid var(--gold);background:var(--hover)}
 .rec .act{display:flex;gap:5px;flex:none}
 .rec .act .wood{padding:2px 8px;font-size:12.5px}
-@media (max-width:560px){.card.rec{flex-wrap:wrap}.card.rec .nm{flex:1 1 calc(100% - 60px)}.card.rec .ings{max-width:none;justify-content:start;order:5}.card.rec .xp{margin-left:auto}}
+@media (max-width:560px){.card.rec:not(.xprec){flex-wrap:wrap}.card.rec:not(.xprec) .nm{flex:1 1 calc(100% - 60px)}.card.rec:not(.xprec) .ings{max-width:none;justify-content:start;order:5}.card.rec:not(.xprec) .xp{margin-left:auto}}
+/* recettes d'XP métier : tableau Objet / Niveau / XP / Ingrédients / Actions, centré verticalement ; en fenêtre étroite il se replie en cartes */
+.xprec,.xphead{display:grid;grid-template-columns:34px minmax(120px,2fr) 60px 90px minmax(0,4fr) auto;gap:10px;align-items:center}
+.xphead{padding:2px 10px 6px;color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
+.xphead span:first-child{grid-column:1/3}.xphead span:nth-child(2),.xphead span:nth-child(3){text-align:center}
+.xphead span:last-child{text-align:right}
+.xprec .nm>span{display:none}
+.xprec .lv{text-align:center;color:var(--sub)}
+.xprec .xp{text-align:center;min-width:0}
+.xprec .ings{display:flex;flex-wrap:wrap;gap:6px 4px;justify-content:flex-start;max-width:none}
+.xprec .act{justify-self:end}
+@media (max-width:760px){.xphead{display:none}.xprec{grid-template-columns:34px 1fr auto}.xprec .nm>span{display:block}.xprec .lv{display:none}.xprec .xp{text-align:right}.xprec .ings{grid-column:1/-1}.xprec .act{grid-column:1/-1;justify-self:start}}
 .ings{display:grid;grid-template-columns:repeat(4,28px);gap:4px;justify-content:end;align-content:center;flex:none;max-width:46%}
 .ing{position:relative;width:28px;height:28px;border-radius:7px;background:var(--input);box-shadow:var(--shin);display:flex;align-items:center;justify-content:center;flex:none}
 .ing img,.ing .ph{width:24px;height:24px;object-fit:contain;display:block}
@@ -1153,13 +1164,15 @@ function drawRecipes(box,lv){
     .filter(r=>!f || plain(item(r.res).name).includes(f))
     .sort((a,c)=>c.lvl-a.lvl || item(a.res).name.localeCompare(item(c.res).name,"fr"));
   if(!all.length){ box.append(el("div","empty",f?"Aucune recette ne correspond.":"Aucune recette à ce niveau.")); return; }
+  const hd=el("div","xphead"); ["Objet","Niveau","XP","Ingrédients","Actions"].forEach(t=>hd.append(el("span",null,t))); box.append(hd);
   all.slice(0,80).forEach(r=>{
-    const row=el("div","card rec"); row.append(icon(r.res));
+    const row=el("div","card rec xprec"); row.append(icon(r.res));
     const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl)); row.append(nm);
+    row.append(el("span","lv",String(r.lvl)));
     const ings=el("div","ings");
     r.ings.forEach((id,k)=>{ const c=el("span","ing"); c.append(icon(id)); c.append(el("i",null,String(r.qts[k]))); c.title=r.qts[k]+" × "+item(id).name; ings.append(c); });
-    row.append(ings);
     const v=craftXp(r,lv); row.append(el("span","xp"+(v?"":" zero"),v?n(v)+" XP":"0 XP"));
+    row.append(ings);
     const act=el("div","act");
     const a1=el("button","wood","+1"); a1.title="Ajouter 1 craft"; a1.onclick=()=>{ addCrafts(r,1); save(); draw(); };
     act.append(a1);
