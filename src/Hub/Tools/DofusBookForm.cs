@@ -72,7 +72,7 @@ sealed class DofusBookForm : Form
         {
             // texte affiché, puis noms portés par les images (objets montrés en icônes)
             string json = await _web.CoreWebView2.ExecuteScriptAsync(
-                "(((i=>i?'@@NOM@@'+i.value+'\\n':'')(document.querySelector('input[type=text],input:not([type])')))+document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
+                "(((()=>{const o=[];const v=[...document.querySelectorAll('input[type=text],input:not([type])')].map(i=>i.value.trim()).find(x=>x.length>1&&!/^https?:/i.test(x)&&!/^[\\d\\s.,+-]+$/.test(x));if(v)o.push('@@NOM@@'+v);for(const n of ['Vitalité','Sagesse','Force','Intelligence','Chance','Agilité']){const e=[...document.querySelectorAll('*')].filter(x=>x.children.length===0&&x.textContent.trim()===n).find(x=>{let p=x;for(let k=0;k<4&&p;k++,p=p.parentElement)if(p.querySelectorAll('input').length>=2)return true;return false});if(!e)continue;let p=e;while(p.querySelectorAll('input').length<2)p=p.parentElement;const ii=[...p.querySelectorAll('input')];o.push('@@CAR@@'+n+'='+ii[0].value+','+ii[1].value)}return o.length?o.join('\\n')+'\\n':''})())+document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
             if (JsonSerializer.Deserialize<string>(json) is { Length: > 0 } text) PageText?.Invoke(text, auto);
         }
         catch (Exception ex) { if (!auto) Say("Impossible de lire la page : " + ex.Message); }

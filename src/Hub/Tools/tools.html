@@ -802,6 +802,8 @@ const normName=s=>plain(s).replace(/[’´`]/g,"'").replace(/[^\S\n]+/g," ").tri
 function readPage(text){
   const nm=/^@@NOM@@(.*)$/m.exec(text); const stuffName=nm?nm[1].trim().slice(0,40):""; // nom du stuff : champ en haut de la page DofusBook
   if(nm) text=text.replace(nm[0],"");
+  const base={}, parcho={}; // caractéristiques de base et parchemins lues dans le tableau de la page
+  text=text.replace(/^@@CAR@@(.+?)=(-?\d+),(-?\d+)$/gm,(_,n,a,b)=>{ const e=Object.entries(SChars).find(([,v])=>v===n); if(e){ base[e[0]]=+a; parcho[e[0]]=+b; } return ""; });
   let t=normName(text);
   const word=c=>!!c&&/[a-z0-9]/.test(c), found=[];
   [...SItems.values()].map(it=>[normName(it[1]),it]).sort((a,c)=>c[0].length-a[0].length).forEach(([n,it])=>{
@@ -817,12 +819,12 @@ function readPage(text){
   const cnt=[...CB.values()].map(c=>[c,(t.match(new RegExp("(^|[^a-z0-9])"+normName(c[1])+"(?=$|[^a-z0-9])","g"))||[]).length]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
   const cls=cnt.length&&(cnt.length===1||cnt[0][1]>cnt[1][1])?[cnt[0][0]]:[];
   const lv=/niveau\s*:?\s*(\d{1,3})/.exec(t);
-  return {n:stuffName||"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base:{}, parcho:{}};
+  return {n:stuffName||"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base, parcho};
 }
 const DBK=/^https:\/\/(?:[a-z]+\.)?(?:dofusbook\.net|d-bk\.net)\/\S*$/i;
 let dbkTarget=null, dbkClose=null, dbkWait=false, dbkSeen="";
 function applyStuff(st,target){
-  if(target){ target.eq=st.eq; if(st.n&&st.n!=="Import") target.n=st.n; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
+  if(target){ target.base=st.base; target.parcho=st.parcho; target.eq=st.eq; if(st.n&&st.n!=="Import") target.n=st.n; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
   else { if(S.stuffs.length>=50) return false; st.lv=st.lv||200; S.stuffs.push(st); S.cur=S.stuffs.length-1; }
   S.stuffTab="eq"; stOpen=true; pickSlot=null; save(); draw();
   toast(Object.keys(st.eq).length+" objets importés");
