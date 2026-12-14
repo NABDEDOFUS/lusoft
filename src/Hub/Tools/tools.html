@@ -362,7 +362,9 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .grid select{-webkit-appearance:none;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important}
 .grid input{text-align:center}
 .chk{flex-direction:row!important;align-items:center;gap:6px!important;padding-bottom:6px;cursor:pointer;white-space:nowrap}
-.chk input{width:16px!important;height:16px;margin:0;accent-color:var(--gold)}
+.chk input{width:16px!important;height:16px;margin:0;-webkit-appearance:none;appearance:none;border:1px solid var(--border);border-radius:4px;background:var(--input);display:grid;place-content:center;cursor:pointer}
+.chk input:checked{background:var(--gold);border-color:var(--gold)}
+.chk input:checked::after{content:"";width:8px;height:4px;border:solid var(--onacc);border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
 .lv{display:flex;align-items:baseline;gap:8px;justify-content:center;margin:12px 0 6px;font-family:var(--display)}
 .lv .a{font-size:24px;color:var(--gold)}.lv .b{font-size:24px;color:var(--green)}.lv .g{color:var(--sub);font-size:13px}
 .prog{height:8px;border-radius:99px;background:var(--card);box-shadow:var(--shin);overflow:hidden}
