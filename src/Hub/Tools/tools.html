@@ -1153,7 +1153,6 @@ function drawXp(b){
     drawNeeds(b, S.plan.map(pl=>[pl[0],pl[1]]), false);
   }
 
-  const h=el("div","sh"); h.append(el("h2",null,"Recettes")); b.append(h);
   const se=el("div","search"), si=el("input"); si.placeholder="Chercher une recette"; si.value=filterXp;
   const list=el("div");
   si.oninput=()=>{ filterXp=si.value; drawRecipes(list,lv); };
