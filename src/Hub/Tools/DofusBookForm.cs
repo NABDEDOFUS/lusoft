@@ -72,7 +72,7 @@ sealed class DofusBookForm : Form
         {
             // texte affiché, puis noms portés par les images (objets montrés en icônes)
             string json = await _web.CoreWebView2.ExecuteScriptAsync(
-                "(document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
+                "(((i=>i?'@@NOM@@'+i.value+'\\n':'')(document.querySelector('input[type=text],input:not([type])')))+document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
             if (JsonSerializer.Deserialize<string>(json) is { Length: > 0 } text) PageText?.Invoke(text, auto);
         }
         catch (Exception ex) { if (!auto) Say("Impossible de lire la page : " + ex.Message); }

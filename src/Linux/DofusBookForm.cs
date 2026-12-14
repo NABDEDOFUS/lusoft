@@ -80,7 +80,7 @@ public sealed class DofusBookForm
         {
             // texte affiché, puis noms portés par les images (objets montrés en icônes)
             var v = await _web.EvaluateJavascriptAsync(
-                "(document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
+                "(((i=>i?'@@NOM@@'+i.value+'\\n':'')(document.querySelector('input[type=text],input:not([type])')))+document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
             string text = v?.ToString() ?? "";
             if (text.Length > 0) PageText?.Invoke(text, auto);
         }
