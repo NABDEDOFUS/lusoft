@@ -119,6 +119,8 @@ L'onglet **Metamob** (icône cible, sous Route) affiche une seule liste, sans co
 Les archimonstres de la **quête Ocre** qui ne sont pas dans ces paliers sont ajoutés en bas, par étape. Un boss présent dans les deux est coché une seule fois.
 Chaque profil garde sa propre progression. Les données sont téléchargées une fois, puis l'onglet marche sans internet.
 
+**Synchronisation avec metamob.fr (optionnelle, désactivée par défaut)** : avec ta clé API (metamob.fr → Paramètres → Clé API), LuSoft garde tes cases cochées identiques à celles de ta quête Metamob, dans les deux sens. Cocher ou décocher d'un côté se répercute de l'autre (décocher remet la quantité à 0 sur Metamob, même si elle était plus haute). Elle se lance à l'ouverture de l'onglet et peu après une case cochée. Réglages : **Options → Metamob** (version Linux ; pas encore d'interface côté Windows). La clé est gardée dans un fichier à part de ton dossier de données, jamais affichée ni écrite dans les journaux.
+
 ## Onglet Outils
 
 L'onglet **Outils** (icône marteau, sous Metamob) contient deux outils :
@@ -158,9 +160,12 @@ sur le hub et sur l'agent connecté. Côté agent : clic droit sur son icône �
 
 Une version native pour **Linux (KDE Plasma 6 / Wayland)** existe dans `src/Linux` : même hub, mêmes pages (Guides, Route, Metamob, Outils, Boss), interface GTK4 + WebKitGTK. Elle ne touche jamais au jeu non plus : elle ne fait que changer la fenêtre active.
 
-- Fichier de la release : `LuSoft-Linux` (binaire autonome, à rendre exécutable : `chmod +x LuSoft-Linux`). Il se met à jour tout seul.
-- Données dans `~/.local/share/lusoft/`.
-- Détails (installation, raccourcis KDE, limites, compilation) : [`src/Linux/README.md`](src/Linux/README.md).
+- **Installation** : fichier `LuSoft-Linux` de la release (binaire autonome, `chmod +x`), lanceur et icône : voir [`src/Linux/INSTALL.md`](src/Linux/INSTALL.md). Prérequis : GTK 4, WebKitGTK 6, `wl-clipboard`.
+- **Mises à jour** : au lancement et dans **Options → Mises à jour** ; le binaire est vérifié (SHA-256) avant d'être remplacé. Elle suit les releases de ce dépôt (l'asset `LuSoft-Linux` est ajouté par le workflow `linux-asset`).
+- **Raccourcis** : raccourcis globaux KDE, composant « LuSoft » (Configuration du système → Raccourcis) ; Meta+F1 précédent, F2 suivant, F3 chef, F4 roue, F5 barre.
+- **Fenêtres Dofus** : repérées par KWin, comptes rangés dans l'ordre d'ouverture des fenêtres (flèches ◀ ▶ pour le changer).
+- **Interface** : onglets de guides ouverts façon Ganymède, notes d'étape, mise en page compacte en petite fenêtre et agrandissement automatique sur grand écran, tailles de police réglables, thème qui peut suivre KDE, onglets détachables dans leur fenêtre.
+- Données dans `~/.local/share/lusoft/`. Détails techniques et compilation : [`src/Linux/README.md`](src/Linux/README.md).
 
 ## Crédits
 
