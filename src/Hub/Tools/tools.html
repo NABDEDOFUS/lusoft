@@ -806,6 +806,18 @@ function readPage(text){
   const shown={}; text=text.replace(/^@@VAL@@(PA|PM|PO)=(\d+)$/gm,(_,n,v)=>{ shown[n]=+v; return ""; }); // valeurs affichées par la page
   const base={}, parcho={}; // caractéristiques de base et parchemins lues dans le tableau de la page
   text=text.replace(/^@@CAR@@(.+?)=(-?\d+),(-?\d+)$/gm,(_,n,a,b)=>{ const e=Object.entries(SChars).find(([,v])=>v===n); if(e){ base[e[0]]=+a; parcho[e[0]]=+b; } return ""; });
+  // texte de la page DofusBook, une valeur par ligne : « 3855 / PdV », « 12 / PA / +1 », « 2805 / Vitalité / 5 / 100 » (total, nom, base, parchemin)
+  const ln=text.split("\n").map(x=>x.trim()), isN=x=>/^-?\d+$/.test(x||"");
+  const iv=ln.indexOf("PdV");
+  if(!stuffName&&iv>1&&isN(ln[iv-1])&&ln[iv-2]) { const c=ln[iv-2].slice(0,40); if(!/^(Stuff public|Stuff privé)$/i.test(c)) var pageName=c; }
+  ["Vitalité","Sagesse","Force","Intelligence","Chance","Agilité"].forEach(n=>{
+    const i=ln.indexOf(n); if(i<1||!isN(ln[i-1])) return;
+    const nums=[]; for(let j=i+1;j<ln.length&&isN(ln[j]);j++) nums.push(+ln[j]);
+    if(nums.length&&ln[i+1+nums.length]) nums.pop(); // le dernier nombre est le total de la ligne suivante
+    const e=Object.entries(SChars).find(([,v])=>v===n);
+    if(e&&nums.length>=2&&!(e[0] in base)){ base[e[0]]=nums[nums.length-2]; parcho[e[0]]=nums[nums.length-1]; }
+  });
+  ["PA","PM","PO"].forEach(n=>{ const i=ln.indexOf(n); if(i<1||n in shown) return; const k=/^\+\d+$/.test(ln[i-1])?i-2:i-1; if(isN(ln[k])) shown[n]=+ln[k]; }); // « 6 / PM / +1 » : la pastille +1 vient après le libellé
   let t=normName(text);
   const word=c=>!!c&&/[a-z0-9]/.test(c), found=[];
   [...SItems.values()].map(it=>[normName(it[1]),it]).sort((a,c)=>c[0].length-a[0].length).forEach(([n,it])=>{
@@ -821,7 +833,7 @@ function readPage(text){
   const cnt=[...CB.values()].map(c=>[c,(t.match(new RegExp("(^|[^a-z0-9])"+normName(c[1])+"(?=$|[^a-z0-9])","g"))||[]).length]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
   const cls=cnt.length&&(cnt.length===1||cnt[0][1]>cnt[1][1])?[cnt[0][0]]:[];
   const lv=/niveau\s*:?\s*(\d{1,3})/.exec(t);
-  const out={n:stuffName||"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base, parcho, exo};
+  const out={n:stuffName||pageName||"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base, parcho, exo};
   // exos, bonus « Voyageur »… : tout ce que la page affiche en plus de nos calculs (objets, panoplies, base du personnage) est gardé en bonus PA / PM / PO
   if(Object.keys(shown).length){ const tot=new Map(statsOf(out).map(([c,[,z]])=>[c,z])), lvl=out.lv||200, calc={PA:6+(lvl>=100?1:0)+(tot.get(1)||0), PM:3+(tot.get(23)||0), PO:tot.get(19)||0};
     out.exo={}; for(const n of ["PA","PM","PO"]) if(n in shown) out.exo[n]=Math.max(0,shown[n]-calc[n]); }
