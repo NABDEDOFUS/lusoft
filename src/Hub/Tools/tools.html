@@ -1098,7 +1098,7 @@ function treArrow(v){
   // position : X et Y avec − / +
   const pos=el("div","trePos"); card.append(pos);
   const cell=(lab,key)=>{
-    const w=el("div","treCell"), ind=el("button","treStep","−"), inp=el("input"), plus=el("button","treStep","+");
+    const w=el("div","treCell"), ind=el("button","treStep","−"), inp=el("input"), plus=el("button","treStep","+"); ind.tabIndex=-1; plus.tabIndex=-1; // Tab passe de X à Y sans s'arrêter sur − / +
     inp.type="number"; inp.value=T[key]; inp.placeholder=lab;
     const set=v=>{ T[key]=v; T.mapId=null; T.dir=""; T.hints=null; T.sel=null; draw(); };
     ind.onclick=()=>set(T[key]-1); plus.onclick=()=>set(T[key]+1);
