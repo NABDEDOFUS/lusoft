@@ -27,6 +27,7 @@
   prof.onclick=()=>send({t:"accounts"}); wrap.append(bar,prof);
   const gcss=document.createElement("style");
   gcss.textContent="#gwrap{display:flex;align-items:center;background:var(--head);border-bottom:1px solid var(--border)}#gwrap #gtabs{flex:1;min-width:0;border-bottom:0}#gprof{flex:none;width:34px;height:34px;margin:0 8px 0 2px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center}#gprof:hover{background:var(--hover);color:var(--text)}.tab.right{display:none}";
+  gcss.textContent+="#qline{display:none!important}"; // bandeau récapitulatif des quêtes de l'étape : retiré (les blocs de quête restent dans le texte)
   document.head.appendChild(gcss);
   const app=document.querySelector(".app"); app.insertBefore(wrap,app.firstChild);
   const color=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},45%,40%)`};
