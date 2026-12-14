@@ -7,6 +7,8 @@ Version native Linux du hub (KDE Plasma 6 / Wayland) : interface GTK4 + WebKitGT
 - Les seuls changements dans le code existant : deux blocs `#if LINUX` (`Hub/Boss/BossStore.cs` : rognage d'image avec SkiaSharp ; `Shared/Protocol.cs` : dossier de données `~/.local/share/lusoft`). Le build Windows est inchangé.
 - Les ajouts Linux sur les pages du hub (onglets de guides, notes, icônes…) sont des scripts injectés au chargement (`web/guides-tabs.js`) : les pages Windows ne sont pas modifiées.
 
+Installation : voir [INSTALL.md](INSTALL.md).
+
 ## Compiler
 ```
 dotnet publish src/Linux -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o out
