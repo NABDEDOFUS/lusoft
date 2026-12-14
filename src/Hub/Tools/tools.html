@@ -1127,6 +1127,27 @@ let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat="0";
 // tous les autres objets du jeu : chargés seulement quand on les demande
 let ALL=null, allAsked=false, allMsg="";
 // panoplies : nom, pièces connues, bonus complet ; un clic équipe toutes les pièces
+// choix des pièces d'une panoplie à équiper (toutes cochées par défaut)
+function setDialog(x,st){
+  const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); };
+  const esc=e=>{ if(e.key==="Escape") close(); };
+  const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
+  const head=el("div","stdhead"); head.append(el("b",null,x.n), xb);
+  const checks=[], list=el("div","list items");
+  x.items.slice().sort((a,c)=>a[4]-c[4]||a[1].localeCompare(c[1],"fr")).forEach(it=>{
+    const row=el("label","rec"), cb=el("input"); cb.type="checkbox"; cb.checked=true; checks.push([cb,it]);
+    const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
+    const nm=el("div","nm"); nm.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines(it[6]||[]));
+    row.append(cb,im,nm); list.append(row);
+  });
+  const cancel=el("button","wood","Annuler"); cancel.onclick=close;
+  const good=el("button","wood on","Équiper la sélection");
+  good.onclick=()=>{ let n=0; checks.forEach(([cb,it])=>{ if(!cb.checked) return; const keys=TYPE_SLOTS[it[4]]||[]; if(keys.length){ st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; n++; } }); close(); S.stuffTab="eq"; pickSlot=null; save(); draw(); toast(n+" pièce"+(n>1?"s":"")+" équipée"+(n>1?"s":"")+" : "+x.n); };
+  const foot=el("div","stfoot"); foot.append(cancel,good);
+  box.append(head,list,foot); back.append(box);
+  back.onclick=e=>{ if(e.target===back) close(); };
+  document.addEventListener("keydown",esc); document.body.append(back);
+}
 function fillSets(list,st,f,max){
   const pieces=new Map(); SItems.forEach(it=>{ if(it[7]>0){ if(!pieces.has(it[7])) pieces.set(it[7],[]); pieces.get(it[7]).push(it); } });
   const names=[...rStats].map(c=>c);
@@ -1140,8 +1161,8 @@ function fillSets(list,st,f,max){
     const row=el("div","rec"), nm=el("div","nm");
     const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+x.items[0][2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
     nm.append(el("b",null,x.n), el("span",null,"Niv. "+lvl+" · "+x.items.length+" pièces"), statLines(full.map(([c,a,z])=>(z&&z!==a?a+" à "+z:a)+" "+(SChars[c]||""))));
-    row.append(im,nm); row.title="Équiper toute la panoplie : "+x.items.map(i=>i[1]).join(", ");
-    row.onclick=()=>{ x.items.forEach(it=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(keys.length) st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; }); S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Panoplie équipée : "+x.n); };
+    row.append(im,nm); row.title="Choisir les pièces à équiper : "+x.items.map(i=>i[1]).join(", ");
+    row.onclick=()=>setDialog(x,st);
     list.append(row);
   });
   if(rows.length>(max||100)) list.append(el("div","more","… "+(rows.length-(max||100))+" autres panoplies : choisis « Panoplies »"));
