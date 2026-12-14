@@ -667,7 +667,10 @@ function curStuff(){
 }
 function statsOf(st){
   const tot=new Map();
-  Object.values(st.eq).forEach(id=>{ const it=SItems.get(id); if(it) it[5].forEach(([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z||a; tot.set(c,t); }); });
+  const add=([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z||a; tot.set(c,t); };
+  const inSet=new Map();
+  Object.values(st.eq).forEach(id=>{ const it=SItems.get(id); if(it){ it[5].forEach(add); if(it[7]) inSet.set(it[7],(inSet.get(it[7])||0)+1); } });
+  inSet.forEach((n,sid)=>{ const b=((SD&&SD.sets)||{})[sid]; if(b&&n>1&&b[n-1]) b[n-1].forEach(add); }); // bonus de panoplie : total pour n pièces équipées
   return [...tot.entries()].sort((x,y)=>(SChars[x[0]]||"").localeCompare(SChars[y[0]]||"","fr"));
 }
 const sgn=v=>(v>0?"+":"")+v;

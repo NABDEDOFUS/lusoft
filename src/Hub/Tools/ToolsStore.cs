@@ -153,7 +153,7 @@ public sealed class ToolsStore
     // types d'objets équipables : 1 amulette, 9 anneau, 10 ceinture, 11 bottes, 16 coiffe, 17 cape, 18 familier, 23 dofus ;
     // armes : 2 arc, 3 baguette, 4 bâton, 5 dague, 6 épée, 7 marteau, 8 pelle, 19 hache, 22 faux
     static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 121, 331, 332, 333, 23, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
-    string StuffPath => Path.Combine(_dir, "stuff-v4.json"); // v4 : montures ; v3 : effets en texte et détail des sorts
+    string StuffPath => Path.Combine(_dir, "stuff-v5.json"); // v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
     string AllPath => Path.Combine(_dir, "objets-v1.json");
     static readonly TimeSpan AllAge = TimeSpan.FromDays(30); // 21 000 objets : on ne les reprend pas chaque semaine
     static readonly int[] Weapons = { 2, 3, 4, 5, 6, 7, 8, 19, 22 };
@@ -177,7 +177,7 @@ public sealed class ToolsStore
     }
 
     const string ItemSelect = "&$select[]=id&$select[]=name&$select[]=iconId&$select[]=level&$select[]=typeId&$select[]=possibleEffects" +
-                              "&$select[]=apCost&$select[]=minRange&$select[]=range&$select[]=criticalHitProbability&$select[]=criticalHitBonus";
+                              "&$select[]=apCost&$select[]=minRange&$select[]=range&$select[]=criticalHitProbability&$select[]=criticalHitBonus&$select[]=itemSetId";
 
     /// Tous les objets hors équipements : {types: {id: nom}, items: [[id, nom, icône, niveau, type, [lignes]]]}.
     public async Task<string> AllItemsJsonAsync()
@@ -280,15 +280,43 @@ public sealed class ToolsStore
                         int c = GuideStore.Int(e["characteristic"]);
                         if (chars.ContainsKey(c.ToString())) eff.Add(new JsonArray(c, GuideStore.Int(e["from"]), GuideStore.Int(e["to"])));
                     }
-                    items.Add(new JsonArray(GuideStore.Int(it["id"]), Fr(it["name"]), GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), GuideStore.Int(it["typeId"]), eff, ItemLines(it)));
+                    items.Add(new JsonArray(GuideStore.Int(it["id"]), Fr(it["name"]), GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), GuideStore.Int(it["typeId"]), eff, ItemLines(it), GuideStore.Int(it["itemSetId"])));
                 }
                 if (data.Count < 50) break;
             }
         if (items.Count < 1500) throw new InvalidDataException("équipements incomplets"); // API à moitié répondue : le vieux fichier reste
-        return new JsonObject { ["chars"] = chars, ["items"] = items, ["breeds"] = await DownloadBreedsAsync() }.ToJsonString();
+        return new JsonObject { ["chars"] = chars, ["items"] = items, ["breeds"] = await DownloadBreedsAsync(), ["sets"] = await DownloadSetsAsync(chars) }.ToJsonString();
     }
 
     /// Classes et leurs sorts : [id, nom, image, [[id du sort, nom, image, [[niveau du sort, niveau requis, PA]...]]...]].
+    /// Bonus de panoplie : {idPanoplie: [bonus à 1 pièce, à 2 pièces, …]}, chaque bonus = [[carac, min, max]…] (seulement les caracs visibles).
+    async Task<JsonObject> DownloadSetsAsync(JsonObject chars)
+    {
+        var sets = new JsonObject();
+        for (int skip = 0; skip < 5000; skip += 50)
+        {
+            var data = await PageAsync($"/item-sets?$limit=50&$skip={skip}&$select[]=id&$select[]=effects&$select[]=isCosmetic");
+            foreach (var st in data.OfType<JsonObject>())
+            {
+                if (st["isCosmetic"]?.GetValue<bool>() == true) continue;
+                var byCount = new JsonArray();
+                foreach (var lvl in (st["effects"] as JsonArray ?? new()))
+                {
+                    var one = new JsonArray();
+                    foreach (var e in (lvl as JsonArray ?? new()).OfType<JsonObject>())
+                    {
+                        int c = GuideStore.Int(e["characteristic"]);
+                        if (chars.ContainsKey(c.ToString())) one.Add(new JsonArray(c, GuideStore.Int(e["from"]), GuideStore.Int(e["to"])));
+                    }
+                    byCount.Add(one);
+                }
+                sets[GuideStore.Int(st["id"]).ToString()] = byCount;
+            }
+            if (data.Count < 50) break;
+        }
+        return sets;
+    }
+
     async Task<JsonArray> DownloadBreedsAsync()
     {
         var breeds = new List<(int Id, string Name, string Img, int[] Spells)>();
