@@ -45,6 +45,7 @@ public sealed class ToolsStore
 
     async Task<string> LoadAsync(bool force)
     {
+        if (!force && ReadCache(out DateTime at) is { } fresh0 && DateTime.UtcNow - at < CacheAge) return _json = fresh0;
         await _gate.WaitAsync();
         try
         {
@@ -181,6 +182,7 @@ public sealed class ToolsStore
     /// Tous les objets hors équipements : {types: {id: nom}, items: [[id, nom, icône, niveau, type, [lignes]]]}.
     public async Task<string> AllItemsJsonAsync()
     {
+        if (Fresh(AllPath, AllAge) is { } ready) return ready;
         await _gate.WaitAsync();
         try
         {
@@ -235,6 +237,7 @@ public sealed class ToolsStore
     /// Même principe que les métiers : téléchargé une fois, gardé 7 jours, le vieux fichier sert hors ligne.
     public async Task<string> StuffJsonAsync(bool force = false)
     {
+        if (!force && Fresh(StuffPath, CacheAge) is { } ready) return ready;
         await _gate.WaitAsync();
         try
         {
@@ -360,6 +363,30 @@ public sealed class ToolsStore
 
     /// Icônes des objets d'un métier gardées sur le disque, pour les revoir hors ligne.
     public static IEnumerable<string> IconUrls(IEnumerable<int> iconIds) => iconIds.Where(i => i > 0).Distinct().Select(i => $"{Api}/img/items/{i}.png");
+
+    // les fichiers sont écrits d'un bloc (.tmp puis renommage) : lisibles sans verrou
+    static string? Fresh(string path, TimeSpan age)
+    {
+        try { return File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < age ? File.ReadAllText(path) : null; }
+        catch { return null; }
+    }
+
+    /// Adresses de toutes les images de l'onglet Outils : objets, sorts et pictogrammes nommés dans la page.
+    public static List<string> ImageUrls(string jobs, string stuff, string all, string page)
+    {
+        using var j = JsonDocument.Parse(jobs);
+        using var s = JsonDocument.Parse(stuff);
+        using var a = JsonDocument.Parse(all);
+        var icons = j.RootElement.GetProperty("items").EnumerateObject().Select(p => p.Value[1].GetInt32())
+            .Concat(s.RootElement.GetProperty("items").EnumerateArray().Select(i => i[2].GetInt32()))
+            .Concat(a.RootElement.GetProperty("items").EnumerateArray().Select(i => i[2].GetInt32()));
+        var urls = IconUrls(icons).ToList();
+        urls.AddRange(s.RootElement.GetProperty("breeds").EnumerateArray().SelectMany(b => b[3].EnumerateArray()).Select(sp => sp[2].GetString() ?? ""));
+        int from = page.IndexOf("const STAT_ICONS", StringComparison.Ordinal), to = page.IndexOf("const statIcon", StringComparison.Ordinal);
+        if (from >= 0 && to > from)
+            urls.AddRange(Regex.Matches(page[from..to], @"\[\d+,""([A-Za-z]+)""").Select(m => $"https://dofusdb.fr/icons/characteristics/tx_{m.Groups[1].Value}.png"));
+        return urls.Where(u => u.Length > 0).Distinct().ToList();
+    }
 
     static void Write(string path, string content)
     {

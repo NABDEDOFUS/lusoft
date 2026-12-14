@@ -282,7 +282,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 /* ---------- onglet Outils ---------- */
 .modes{display:flex;gap:8px;margin-bottom:12px}
 .modes .wood{flex:1;padding:7px 12px}
-.stbar{padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.stbar{padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:4px}
 .stbar .r{display:flex;gap:6px;align-items:center}
 .stbar input,.stbar select{font-family:var(--display);font-size:14px;padding:4px 6px;min-width:0;flex:1}
 .stbar .lv{flex:none;width:64px}
@@ -295,6 +295,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .slot.wide{grid-column:1/-1}
 .pick{padding:8px 10px;margin-bottom:10px}
 .pick .list{max-height:260px;overflow:auto;margin-top:6px}
+.pick .list.items{max-height:62vh;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-content:start;padding:2px}
 .pick .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .pick input{font-family:var(--display);font-size:14px;padding:4px 6px;min-width:0;flex:1}
 .pick .lv{flex:none;width:60px}
@@ -313,17 +314,18 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sprow .spn{width:52px;text-align:center}
 .sprow input{width:52px;text-align:center;font-family:var(--display);font-size:13px;padding:1px 3px}
 .sphead{color:var(--sub);font-size:11.5px;margin-bottom:2px}
-.stlayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;align-items:start;margin-bottom:10px}
+.stlayout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr);gap:8px;align-items:start;margin-bottom:10px}
 .figure{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fcols{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center}
 .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .fcol .slot{min-height:44px;padding:2px 8px;font-size:10.5px}
 .fcol .slot img{width:22px;height:22px}
 .fperso{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;background:var(--input);box-shadow:var(--shin);min-height:150px;text-align:center;font-size:12px;color:var(--sub);padding:6px}
-.fperso img{width:150px;height:150px;object-fit:contain}
+.fperso img{width:96px;height:96px;object-fit:contain}
 .stats-lines{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--sub);margin-top:3px}
 .spell{align-items:flex-start}
-.el-neutre,.el-terre,.el-feu,.el-eau,.el-air{font-weight:600}
+.el-neutre,.el-terre,.el-feu,.el-eau,.el-air,.el-vit,.el-sag,.el-pa,.el-pm,.el-po{font-weight:600}
+.el-vit{color:#d9557f} .el-sag{color:#9063c8} .el-pa{color:#c99a16} .el-pm{color:#5c8f3a} .el-po{color:#2a9d9a}
 .el-neutre{color:#8d8d8d} .el-terre{color:#a9712f} .el-feu{color:#e0533d} .el-eau{color:#2f8fd8} .el-air{color:#3fa34d}
 .spell .sdesc{font-size:12px;color:var(--sub);margin:3px 0}
 .grades{display:flex;gap:4px;margin:4px 0}
@@ -354,9 +356,23 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .rec>img,.rec>.ph{width:34px;height:34px;object-fit:contain;flex:none}
 .rec .nm{flex:1;min-width:0}
 .rec .nm b{display:block;font-family:var(--display);font-weight:normal;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rec .nm span{color:var(--sub);font-size:12px}
+.rec .nm>span{color:var(--sub);font-size:12px}
 .rec .xp{font-family:var(--display);color:var(--green);font-size:15px;white-space:nowrap;min-width:64px;text-align:right}
 .rec .xp.zero{color:var(--muted)}
+.items .rec{align-items:flex-start;margin:0;cursor:pointer;min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--input);box-shadow:var(--shin)}
+.items .stats-lines{flex-direction:column;gap:1px}
+.items .more{grid-column:1/-1}
+.sticons{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.stline{display:flex;flex-wrap:wrap;gap:4px}
+.stic{position:relative;width:32px;height:32px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--input);cursor:pointer}
+.stimg{position:relative;display:inline-block;width:22px;height:22px;flex:none;vertical-align:middle}
+.stimg img{position:relative;width:100%;height:100%;object-fit:contain}
+.stimg.bg::before{content:"";position:absolute;inset:18%;border-radius:2px;transform:rotate(45deg);background:#4a4a4a;border:1px solid #333}
+.stic .stimg{width:100%;height:100%}
+.stimg.bg img{transform:scale(1.3)}
+.sprow:hover .stimg i,.stic:hover .stimg i{opacity:1;transition:opacity 0s 1s}
+.stimg i{opacity:0;z-index:1;position:absolute;right:-1px;bottom:-2px;font:normal 700 9px/1 sans-serif;color:var(--text);background:var(--input);border-radius:3px;padding:1px 2px}
+.stic.on{outline:2px solid var(--gold);background:var(--hover)}
 .rec .act{display:flex;gap:5px;flex:none}
 .rec .act .wood{padding:2px 8px;font-size:12.5px}
 .ings{display:grid;grid-template-columns:repeat(4,28px);gap:4px;justify-content:end;align-content:center;flex:none;max-width:46%}
@@ -405,7 +421,58 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .tre .treOpt:hover{background:var(--hover)}
 .tre .treOpt.on{background:var(--sel);font-weight:bold}
 .tre .treNone{color:var(--sub);cursor:default}
-.tre .treRes{margin-top:16px;padding:8px;border-radius:8px;background:var(--sel)}</style>
+.tre .treRes{margin-top:16px;padding:8px;border-radius:8px;background:var(--sel)}/* menu des stuffs et fenêtre de création */
+.stbar.stopen{flex-direction:row;align-items:center;gap:10px;padding:0;margin-bottom:6px}
+.stopen b{font-family:var(--display);font-weight:normal;color:var(--gold);font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stnew{display:block;margin:0 auto 10px}
+.stgridm{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.stcard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--input);box-shadow:var(--shin);color:var(--sub);font-size:12px;min-width:0}
+.stcard img,.stcard .nohead{width:64px;height:64px;object-fit:contain;line-height:64px;font-size:26px}
+.stcard b{font-family:var(--display);font-weight:normal;color:var(--text);font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stcard:hover{background:var(--hover)}
+.stdlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.stdlg .card{width:100%;max-width:580px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.stdhead{display:flex;justify-content:space-between;align-items:center}
+.stdhead b{font-family:var(--display);font-weight:normal;font-size:18px;color:var(--gold);text-transform:uppercase}
+.stheads{display:flex;flex-wrap:wrap;gap:4px}
+.sthead{width:44px;height:44px;padding:2px;cursor:pointer;border:1px solid transparent;border-radius:8px;background:none}
+.sthead img{width:100%;height:100%;object-fit:contain}
+.sthead:hover{background:var(--hover)}
+.sthead.on{background:var(--input);outline:2px solid var(--gold)}
+.stfields{display:grid;grid-template-columns:1fr 120px;gap:12px}
+.stfields label{display:flex;flex-direction:column;gap:3px;min-width:0}
+.stfields input{font-family:var(--display);font-size:15px;padding:5px 8px;min-width:0}
+.stfoot{display:flex;justify-content:center;gap:8px}
+/* équipement resserré */
+.stmenu summary{cursor:pointer;display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--input)}
+.stmenu summary::after{content:"▾";margin-left:auto}
+.stmenu[open] summary::after{content:"▴"}
+.stmenu summary img{width:20px;height:20px}
+.stmenu .sticons{margin-top:6px}
+.stlayout .slot img.ghost{width:40px;height:40px;filter:grayscale(1);opacity:.3}
+.stbar .wood{padding:3px 10px;font-size:13px}
+.stbar input,.stbar select{font-size:13px;padding:2px 6px}
+.stbar ~ .modes{margin-bottom:6px}
+.stbar ~ .modes .wood{padding:4px 10px}
+.stlayout{gap:6px;margin-bottom:4px}
+.stlayout .spanel{gap:5px}
+.stlayout .spcard{padding:4px 8px}
+.stlayout .spgrid{gap:6px}
+.stlayout .spcol{gap:0}
+.stlayout .sprow{min-height:19px;font-size:12.5px;gap:4px}
+.stlayout .sprow input{padding:0 2px;font-size:12px}
+.stlayout .stimg{width:20px;height:20px;display:block}
+.stlayout .figure,.stlayout .fcol{gap:5px}
+.stlayout .fcols{gap:6px}
+.stlayout .fcols{grid-template-columns:60px minmax(0,253px) 60px;justify-content:center} /* même largeur que la rangée des Dofus */
+.stlayout .fcol .slot{width:60px;height:60px;min-height:0;padding:2px}
+.stlayout .fdofus .slot{width:100%;aspect-ratio:1;min-width:0;min-height:0;padding:2px}
+.stlayout .fdofus .slot img.ghost{max-width:80%;height:auto}
+.stlayout .fdofus{grid-template-columns:repeat(6,minmax(0,60px));justify-content:center;gap:5px}
+.stlayout .fperso{min-height:0;gap:2px;padding:4px;align-self:stretch}
+.stlayout .fperso img{width:150px;height:150px;max-width:100%}
+.stlayout .fperso img.corps{width:auto;height:240px}
+</style>
 </head>
 <body>
 <div class="view" id="view">
@@ -481,7 +548,7 @@ function toast(t){ const o=el("div","toast",t); document.body.append(o); setTime
 let CLASS_HEADS={}; // portraits envoyés par le hub (trop lourds pour la page)
 const CAP={1:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},2:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},3:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},4:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},5:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},6:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},7:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},8:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},9:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},10:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},11:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},12:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},13:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},14:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},15:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},16:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},17:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},18:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},20:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},21:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]}};
 const capOf=(breed,cid,v)=>{ const tiers=CAP[breed]?.[cid]; if(!tiers||v<=0) return 0; let s=0; for(let x=0;x<v;x++){ let c=tiers[0][1]; for(const [th,cc] of tiers) if(x>=th) c=cc; s+=c; } return s; };
-let SD=null, SItems=new Map(), SChars={}, CB=new Map(), stuffAsked=false, stuffErr="", pickSlot=null, stuffQ="", delArm=false, pStats=new Set(), pMin=1, pMax=200;
+let SD=null, SItems=new Map(), SChars={}, CB=new Map(), stuffAsked=false, stuffErr="", pickSlot=null, stuffQ="", pStats=new Set(), pMin=1, pMax=200;
 const SLOTS=[ // [clé, nom, types d'objets]
   ["coiffe","Coiffe",[16]],["cape","Cape",[17]],["familier","Familier",[18]],["amulette","Amulette",[1]],
   ["anneau1","Anneau",[9]],["anneau2","Anneau",[9]],["ceinture","Ceinture",[10]],["bottes","Bottes",[11]],
@@ -502,7 +569,12 @@ function statsOf(st){
 const sgn=v=>(v>0?"+":"")+v;
 function levelAt(sp,lv){ let best=null; for(const l of sp[3]) if(l[1]<=lv) best=l; return best; }
 const grade={}; // grade affiché par sort (sinon : celui du niveau du personnage)
-const statLines=a=>{ const d=el("div","stats-lines"); a.forEach(t=>d.append(el("span",null,t))); return d; };
+// couleur de chaque stat d'objet : élément (et sa caractéristique), vitalité, sagesse, PA, PM, portée
+const STAT_COLORS=[[/\bTerre\b|\bForce\b/,"terre"],[/\bFeu\b|Intelligence/,"feu"],[/\bEau\b|\bChance\b/,"eau"],[/\bAir\b|Agilité/,"air"],[/\bNeutre\b/,"neutre"],
+  [/Vitalité/,"vit"],[/Sagesse/,"sag"],[/\bPA\b/,"pa"],[/\bPM\b/,"pm"],[/Portée/,"po"]];
+const statColor=t=>{ const c=!t.includes("·") && STAT_COLORS.find(([re])=>re.test(t)); return c?"el-"+c[1]:null; }; // « · » : ligne d'arme, laissée neutre
+const useful=a=>a.filter(t=>!/^(Échangeable.*|\d+)$/.test(t)); // « Échangeable » et les numéros seuls n'apprennent rien
+const statLines=a=>{ const d=el("div","stats-lines"); useful(a).forEach(t=>d.append(el("span",statColor(t),t))); return d; };
 function spellInfo(l){
   const t=[l[2]+" PA", "Portée "+(l[3]===l[4]?l[4]:l[3]+"-"+l[4])];
   if(l[5]) t.push("Critique "+l[5]+" %");
@@ -519,12 +591,13 @@ function fighter(st){
   const eq={}; statsOf(st).forEach(([c,[,z]])=>{ const n=SChars[c]||""; eq[n]=(eq[n]||0)+z; });
   const id=n=>(Object.entries(SChars).find(([,v])=>v===n)||[])[0];
   const item=n=>eq[n]||0;
-  return {item, car:n=>item(n)+((st.base||{})[id(n)]||0)+((st.parcho||{})[id(n)]||0)};
+  const sorts=(statsOf(st).find(([c])=>c===123)||[0,[0,0]])[1][1];
+  return {item, sorts, car:n=>item(n)+((st.base||{})[id(n)]||0)+((st.parcho||{})[id(n)]||0)};
 }
 function hit(f,min,max,kind,elem,crit){
   const pct=Math.max(0,100+f.car(ELEMS[elem][0])+(kind==="soins"?0:f.car("Puissance")));
   const flat=kind==="soins" ? f.item("Soins") : f.item("Dommages")+f.item(elem)+(crit?f.item("Critiques"):0);
-  const one=v=>Math.max(0,Math.floor((Math.floor(v*pct/100)+flat)*(100+f.item("Sorts (%)"))/100));
+  const one=v=>Math.max(0,Math.floor((Math.floor(v*pct/100)+flat)*(100+f.sorts)/100));
   return [one(min),one(max)];
 }
 // « Sort A : +3 Portée », « Sort B : +3 Portée »… : un seul bloc repliable au lieu d'une ligne par sort
@@ -572,46 +645,83 @@ function drawSpells(b,st){
   });
   b.append(list);
 }
+// dessin d'une case vide : l'objet de plus bas niveau de ce type, grisé
+const ghosts={};
+function ghostImg(key){
+  if(!(key in ghosts)){ const types=(SLOTS.find(s=>s[0]===key)||[0,0,[]])[2];
+    ghosts[key]=[...SItems.values()].filter(it=>types.includes(it[4])).sort((a,c)=>a[3]-c[3]||a[0]-c[0])[0]; }
+  const it=ghosts[key]; if(!it) return null;
+  const im=el("img","ghost"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; return im;
+}
 function slotEl(st,key,label){
   const id=st.eq[key], it=id!=null?SItems.get(id):null;
   const d=el("div","slot"+(pickSlot===key?" on":"")+(key==="arme"?" wide":""));
   d.title=label;
-  if(it) d.title=it[1]+"\n"+(it[6]||[]).join("\n");
+  if(it) d.title=it[1]+"\n"+useful(it[6]||[]).join("\n");
   if(it){ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; d.append(im, el("span","sn",it[1])); }
-  else d.append(el("span",null,label));
+  else d.append(ghostImg(key)||el("span",null,label));
+  d.setAttribute("aria-label",it?it[1]:label);
   d.onclick=()=>{ pickSlot=pickSlot===key?null:key; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
   if(it){ const x=el("button","sx","×"); x.title="Retirer"; x.onclick=e=>{ e.stopPropagation(); delete st.eq[key]; save(); draw(); }; d.append(x); }
   return d;
+}
+let stOpen=false; // false : le menu des stuffs
+const headImg=(breed,f)=>{ const h=CLASS_HEADS[breed]; if(!h) return null; const im=el("img"); im.src=h[f?1:0]; im.alt=""; return im; };
+function drawStuffMenu(b){
+  const add=el("button","wood on stnew","+ Créer un stuff"); add.onclick=()=>stuffDialog(null); b.append(add);
+  if(!S.stuffs.length){ b.append(el("div","more","Aucun stuff pour l'instant.")); return; }
+  const grid=el("div","stgridm");
+  S.stuffs.forEach((x,i)=>{ const br=CB.get(x.breed), c=el("button","stcard");
+    c.append(headImg(x.breed,x.f)||el("span","nohead","?"), el("b",null,x.n), el("span",null,(br?br[1]+" · ":"")+"Niv. "+x.lv));
+    c.onclick=()=>{ S.cur=i; S.stuffTab="eq"; stOpen=true; pickSlot=null; save(); draw(); }; grid.append(c); });
+  b.append(grid);
+}
+// fenêtre de création (st = null) ou de modification d'un stuff : classe, nom, niveau
+function stuffDialog(st){
+  const d={breed:st?st.breed:undefined, f:!!(st&&st.f)};
+  const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); };
+  const esc=e=>{ if(e.key==="Escape") close(); };
+  const x=el("button","wood","×"); x.setAttribute("aria-label","Fermer"); x.onclick=close;
+  const head=el("div","stdhead"); head.append(el("b",null,st?"Modifier le stuff":"Créer un stuff"), x);
+  const list=el("div","stheads");
+  [...CB.values()].sort((a,c)=>a[0]-c[0]).forEach(br=>{ const c=el("button","sthead"+(br[0]===d.breed?" on":"")); c.title=br[1]; c.setAttribute("aria-label",br[1]);
+    c.append(headImg(br[0],d.f)||el("span",null,br[1].slice(0,2)));
+    c.onclick=()=>{ d.breed=br[0]; list.querySelectorAll(".on").forEach(o=>o.classList.remove("on")); c.classList.add("on"); }; list.append(c); });
+  const name=el("input"); name.maxLength=40; name.value=st?st.n:""; name.placeholder="Stuff "+(S.stuffs.length+(st?0:1));
+  const lv=el("input"); lv.type="number"; lv.min=1; lv.max=200; lv.value=st?st.lv:200;
+  const lab=(t,i,c)=>{ const l=el("label",c,t); l.append(i); return l; };
+  const fields=el("div","stfields"); fields.append(lab("Nom du stuff",name), lab("Niveau",lv));
+  const ok=()=>{
+    const n=name.value.trim()||name.placeholder, level=Math.min(200,Math.max(1,parseInt(lv.value)||200));
+    if(st){ st.n=n; st.lv=level; st.breed=d.breed; }
+    else { if(S.stuffs.length>=50){ toast("50 stuffs au maximum"); return; }
+      S.stuffs.push({n, lv:level, breed:d.breed, eq:{}, base:{}, parcho:{}}); S.cur=S.stuffs.length-1; }
+    if(!st) S.stuffTab="eq"; // un nouveau stuff s'ouvre sur son équipement
+    stOpen=true; pickSlot=null; close(); save(); draw();
+  };
+  name.onkeydown=lv.onkeydown=e=>{ if(e.key==="Enter") ok(); };
+  const cancel=el("button","wood","Annuler"); cancel.onclick=close;
+  const good=el("button","wood on","Sauvegarder"); good.onclick=ok;
+  const foot=el("div","stfoot");
+  if(st){ const del=el("button","wood","Supprimer"); let armed=false; del.onclick=()=>{ if(!armed){ armed=true; del.textContent="Confirmer ?"; return; }
+    S.stuffs.splice(S.stuffs.indexOf(st),1); S.cur=0; stOpen=false; pickSlot=null; close(); save(); draw(); }; foot.append(del); }
+  foot.append(cancel, good);
+  box.append(head, el("div",null,"Classe du personnage"), list, fields, foot); back.append(box);
+  back.onclick=e=>{ if(e.target===back) close(); };
+  document.addEventListener("keydown",esc); document.body.append(back); name.focus();
 }
 function drawStuff(b){
   if(!SD){
     if(!stuffAsked){ stuffAsked=true; send({t:"stuff"}); }
     b.append(el("div","spin", stuffErr || "Chargement des équipements…")); return;
   }
+  if(!stOpen){ drawStuffMenu(b); return; }
   const st=curStuff();
-  // gestion du stuff : choisir, nommer, classe, niveau, créer / enregistrer / supprimer
-  const bar=el("div","card stbar");
-  const r1=el("div","r"), sel=el("select");
-  S.stuffs.forEach((x,i)=>{ const o=el("option",null,x.n); o.value=String(i); o.selected=i===S.cur; sel.append(o); });
-  sel.onchange=()=>{ S.cur=+sel.value; pickSlot=null; delArm=false; save(); draw(); };
-  r1.append(sel);
-  const nm=el("input"); nm.value=st.n; nm.maxLength=40; nm.title="Nom du stuff"; nm.onchange=()=>{ st.n=nm.value.trim()||st.n; save(); draw(); };
-  r1.append(nm); bar.append(r1);
-  const r0=el("div","r"), cls=el("select");
-  cls.append(new Option("Choisis une classe…",""));
-  [...CB.values()].sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(br=>cls.append(new Option(br[1], String(br[0]))));
-  cls.value = st.breed!=null ? String(st.breed) : "";
-  cls.onchange=()=>{ st.breed = cls.value==="" ? undefined : +cls.value; pickSlot=null; save(); draw(); };
-  r0.append(cls); bar.append(r0);
-  const r2=el("div","r");
-  const lv=el("input","lv"); lv.type="number"; lv.min=1; lv.max=200; lv.value=st.lv; lv.title="Niveau du personnage";
-  lv.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lv.value)||200)); pickSlot=null; save(); draw(); };
-  const newB=el("button","wood","+ Nouveau"); newB.onclick=()=>{ S.stuffs.push({n:"Stuff "+(S.stuffs.length+1), lv:st.lv, eq:{}}); S.cur=S.stuffs.length-1; pickSlot=null; save(); draw(); };
-  const saveB=el("button","wood","Enregistrer"); saveB.onclick=()=>{ clearTimeout(saveT); send({t:"save",state:S}); toast("Stuff enregistré"); };
-  const delB=el("button","wood", delArm?"Confirmer ?":"Supprimer"); delB.onclick=()=>{
-    if(!delArm){ delArm=true; draw(); return; }
-    S.stuffs.splice(S.cur,1); S.cur=0; delArm=false; pickSlot=null; save(); draw(); };
-  r2.append(el("span",null,"Niveau"), lv, newB, saveB, delB); bar.append(r2);
+  const bar=el("div","stbar stopen");
+  const back=el("button","wood","‹ Mes stuffs"); back.onclick=()=>{ stOpen=false; pickSlot=null; draw(); };
+  const edit=el("button","wood","Modifier"); edit.onclick=()=>stuffDialog(st);
+  bar.append(back, el("b",null,st.n), el("span",null,"Niv. "+st.lv), edit);
+  b.append(bar);
 
   // onglets : équipement, sorts de la classe, recherche d'objets
   const tabs=el("div","modes");
@@ -635,7 +745,8 @@ function drawStuff(b){
   const tot=new Map(sb.map(([c,[,z]])=>[c,z]));
   const idOf=n=>{ const e=Object.entries(SChars).find(([,v])=>v===n); return e?+e[0]:null; };
   const val=n=>{ const id=idOf(n); return id==null ? 0 : (tot.get(id)||0); };
-  const sp=(v,label)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), el("span",null,label)); return d; };
+  const lab=(id,text)=>{ const x=id!=null&&statIcon(id); if(!x) return el("span",null,text); const w=el("span"); w.append(statImg(x[1],x[2])); w.title=x[3]; w.setAttribute("aria-label",x[3]); return w; };
+  const sp=(v,label,id)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), lab(id,label)); if(id!=null) d.title=d.lastChild.title; return d; };
   const nameBox=el("div","spcard spname",st.n); left.append(nameBox);
   const b1=el("div","spcard spgrid"), c1=el("div","spcol"), c2=el("div","spcol");
   // bases du personnage et formules de niveau (équipement + base + parcho)
@@ -644,40 +755,55 @@ function drawStuff(b){
   const pdv=50+5*st.lv+car("Vitalité");
   const pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")), pm=Math.min(6,3+val("PM"));
   const ini=val("Initiative")+["Force","Intelligence","Chance","Agilité"].reduce((s,n)=>s+car(n),0);
-  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP"), sp(pa,"PA"), sp(pm,"PM"), sp(Math.min(6,val("Portée")),"PO"));
-  c2.append(sp(ini,"Initiative"), sp(val("Critique"),"Critique"), sp(1+val("Invocation"),"Invoc."), sp(val("Soins"),"Soins"));
+  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), sp(pa,"PA",1), sp(pm,"PM",23), sp(Math.min(6,val("Portée")),"PO",19));
+  c2.append(sp(ini,"Initiative",44), sp(val("Critique"),"Critique",18), sp(1+val("Invocation"),"Invoc.",26), sp(val("Soins"),"Soins",49));
   b1.append(c1,c2);
   const b2=el("div","spcard"), base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
-  const hd=el("div","sprow sphead"); hd.append(el("span",null,"Caractéristique"), el("span","spn","Base"), el("span","spn","Parcho")); b2.append(hd);
-  ["Vitalité","Sagesse","Force","Intelligence","Chance","Agilité"].forEach(n=>{
+  const hd=el("div","sprow sphead"); hd.append(el("span",null,""), el("span","spn","Base"), el("span","spn","Parcho")); b2.append(hd);
+  [["Vitalité",11],["Sagesse",12],["Force",10],["Intelligence",15],["Chance",13],["Agilité",14]].forEach(([n,cid])=>{
     const k=String(idOf(n));
     const inp=(store)=>{ const i=el("input"); i.type="number"; i.value=store[k]||0; i.onchange=()=>{ store[k]=parseInt(i.value)||0; save(); draw(); }; const w=el("span","spn"); w.append(i); return w; };
     const total=val(n)+(base[k]||0)+(parc[k]||0);
-    const d=el("div","sprow"); d.append(el("b",null,String(total)), el("span",null,n), inp(base), inp(parc)); b2.append(d);
+    const d=el("div","sprow"); d.append(el("b",null,String(total)), lab(cid,n), inp(base), inp(parc)); b2.append(d);
   });
-  const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), el("span",null,"Puissance")); b2.append(pu);
+  const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), lab(25,"Puissance")); b2.append(pu);
   const capT=[10,11,12,13,14,15].reduce((s,cid)=>s+capOf(st.breed,cid,base[String(cid)]||0),0);
   const cr=el("div","sprow"); cr.append(el("b",null,capT+" / "+5*(st.lv-1)), el("span",null,"Capital utilisé")); b2.append(cr);
   const b3=el("div","spcard spgrid"), d1=el("div","spcol"), d2=el("div","spcol");
   const agi=tiers("Agilité"), sag=tiers("Sagesse");
-  d1.append(sp(agi+val("Fuite"),"Fuite"), sp(sag+val("Esquive PA"),"Esq. PA"), sp(sag+val("Esquive PM"),"Esq. PM"), sp(1000+5*st.lv+5*car("Force")+val("Pods"),"Pods"));
-  d2.append(sp(agi+val("Tacle"),"Tacle"), sp(sag+val("Retrait PA"),"Ret. PA"), sp(sag+val("Retrait PM"),"Ret. PM"));
+  d1.append(sp(agi+val("Fuite"),"Fuite",78), sp(sag+val("Esquive PA"),"Esq. PA",27), sp(sag+val("Esquive PM"),"Esq. PM",28), sp(1000+5*st.lv+5*car("Force")+val("Pods"),"Pods",40));
+  d2.append(sp(agi+val("Tacle"),"Tacle",79), sp(sag+val("Retrait PA"),"Ret. PA",82), sp(sag+val("Retrait PM"),"Ret. PM",83));
   b3.append(d1,d2);
+  // dommages et résistances, par identifiant : « Sorts (%) » ou « Mêlée (%) » désignent deux stats (infligés, subis)
+  const v=id=>tot.get(id)||0;
+  const card=(title,a,b)=>{ const c=el("div","spcard"), g=el("div","spgrid"), x=el("div","spcol"), y=el("div","spcol");
+    const row=([val,id,color])=>{ const d=sp(val,"",id); if(color) d.firstChild.className="el-"+color; return d; };
+    a.forEach(r=>x.append(row(r))); b.forEach(r=>y.append(row(r))); g.append(x,y); c.append(el("div","sphead",title),g); return c; };
+  const ELS=["neutre","terre","feu","eau","air"];
+  const els=(ids,f)=>ids.map((id,i)=>[f(v(id)),id,ELS[i]]), one=(id,suffix)=>[v(id)+(suffix||""),id];
+  const b4=card("Dommages",
+    [one(16), ...els([92,88,89,90,91],x=>x), one(86), one(84)],
+    [one(70), one(69), one(125,"%"), one(120,"%"), one(123,"%"), one(122,"%")]);
+  const cap=x=>Math.min(50,x)+"%"; // un joueur ne dépasse pas 50 % par élément
+  const b5=card("Résistances : fixes et %",
+    [...els([58,54,55,56,57],x=>x), one(87), one(85)],
+    [...els([37,33,34,35,36],cap), one(124,"%"), one(121,"%"), one(141,"%"), one(142,"%")]);
   left.append(b1,b2,b3);  const mid=el("div","figure");
   const cols=el("div","fcols");
   const lc=el("div","fcol"), rc=el("div","fcol");
-  [["amulette","Amulette"],["familier","Familier"],["anneau1","Anneau"],["ceinture","Ceinture"],["bottes","Bottes"]].forEach(([k,l])=>lc.append(slotEl(st,k,l)));
-  [["coiffe","Coiffe"],["arme","Arme"],["anneau2","Anneau"],["bouclier","Bouclier"],["cape","Cape"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
+  [["amulette","Amulette"],["bouclier","Bouclier"],["anneau1","Anneau"],["ceinture","Ceinture"],["bottes","Bottes"]].forEach(([k,l])=>lc.append(slotEl(st,k,l)));
+  [["coiffe","Coiffe"],["arme","Arme"],["anneau2","Anneau"],["cape","Cape"],["familier","Familier"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
   const br=CB.get(st.breed);
   const perso=el("div","fperso");
-  if(br){ const h=CLASS_HEADS[br[0]]; if(h){ const im=el("img"); im.src=h[st.f?1:0]; im.alt=""; perso.append(im); }
+  if(br){ const h=CLASS_HEADS[br[0]]; if(h){ const corps=h[st.f?3:2], im=el("img",corps?"corps":""); im.src=corps||h[st.f?1:0]; im.alt=""; perso.append(im); }
     const sex=el("button","wood",st.f?"Femme":"Homme"); sex.title="Changer le portrait"; sex.onclick=()=>{ st.f=!st.f; save(); draw(); };
     perso.append(el("b",null,br[1]), el("span",null,"Niveau "+st.lv), sex); }
   else perso.append(el("span",null,"Choisis une classe pour afficher les sorts"));
   cols.append(lc, perso, rc);
   const dofusRow=el("div","fdofus");
   [1,2,3,4,5,6].forEach(i=>dofusRow.append(slotEl(st,"dofus"+i,"Dofus")));
-  mid.append(cols, dofusRow);
+  const fres=el("div","spgrid"); fres.append(b4,b5); // sous les Dofus : tout tient sans défiler
+  mid.append(cols, dofusRow, fres);
   lay.append(left, mid);
   b.append(lay);
 
@@ -689,12 +815,8 @@ function drawStuff(b){
     const mn=el("input"); mn.type="number"; mn.min=1; mn.max=200; mn.value=pMin; mn.className="lv"; mn.title="Niveau minimum";
     const mx=el("input"); mx.type="number"; mx.min=1; mx.max=200; mx.value=pMax; mx.className="lv"; mx.title="Niveau maximum";
     const row1=el("div","r"); row1.append(q, el("span",null,"Niv"), mn, mx); box.append(row1);
-    const sSt=el("select"); sSt.append(new Option("+ Ajouter une stat…",""));
-    Object.entries(SChars).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,name])=>{ if(!pStats.has(+id)) sSt.append(new Option(name,id)); });
-    sSt.onchange=()=>{ if(sSt.value){ pStats.add(+sSt.value); draw(); } };
-    box.append(sSt);
-    if(pStats.size){ const chips=el("div","r"); [...pStats].forEach(c=>{ const ch=el("button","wood chip",(SChars[c]||("Stat "+c))+" ×"); ch.title="Retirer ce critère"; ch.onclick=()=>{ pStats.delete(c); draw(); }; chips.append(ch); }); box.append(chips); }
-    const list=el("div","list");
+    box.append(statPicker(pStats));
+    const list=el("div","list items");
     const fill=()=>{
       list.textContent="";
       const f=plain(stuffQ);
@@ -720,6 +842,33 @@ function drawStuff(b){
 const TYPE_SLOTS={1:["amulette"],9:["anneau1","anneau2"],10:["ceinture"],11:["bottes"],16:["coiffe"],17:["cape"],18:["familier"],82:["bouclier"],
   23:["dofus1","dofus2","dofus3","dofus4","dofus5","dofus6"],2:["arme"],3:["arme"],4:["arme"],5:["arme"],6:["arme"],7:["arme"],8:["arme"],19:["arme"],22:["arme"]};
 const RECH_CATS=[["Toutes catégories",null],["Amulette",[1]],["Anneau",[9]],["Ceinture",[10]],["Bottes",[11]],["Coiffe",[16]],["Cape",[17]],["Familier",[18]],["Bouclier",[82]],["Dofus",[23]],["Arme",[2,3,4,5,6,7,8,19,22]]];
+// filtre par stat : [identifiant, icône du jeu, pastille, nom] ; une ligne par famille
+const STAT_ICONS=[
+  [[1,"actionPoints","","PA"],[23,"movementPoints","","PM"],[19,"range","","Portée"],[11,"vitality","","Vitalité"],[12,"wisdom","","Sagesse"],[10,"strength","","Force"],[15,"intelligence","","Intelligence"],[13,"chance","","Chance"],[14,"agility","","Agilité"],[25,"damagesPercent","","Puissance"],[18,"crit","","Critique"],[26,"summonableCreaturesBoost","","Invocation"],[44,"initiative","","Initiative"],[48,"prospecting","","Prospection"],[49,"heal","","Soins"],[40,"pods","","Pods"]],
+  [[16,"damage","D","Dommages"],[92,"neutral","D","Dommages Neutre"],[88,"strength","D","Dommages Terre"],[89,"intelligence","D","Dommages Feu"],[90,"chance","D","Dommages Eau"],[91,"agility","D","Dommages Air"],[86,"criticalDamage","","Dommages critiques"],[84,"push","","Dommages de poussée"],[70,"trap","","Dommages pièges"],[69,"trapPercent","","Puissance pièges"],[50,"return","","Renvoi de dommages"]],
+  [[37,"neutral","%","Résistance Neutre %"],[33,"strength","%","Résistance Terre %"],[34,"intelligence","%","Résistance Feu %"],[35,"chance","%","Résistance Eau %"],[36,"agility","%","Résistance Air %"],[58,"neutral","R","Résistance Neutre fixe"],[54,"strength","R","Résistance Terre fixe"],[55,"intelligence","R","Résistance Feu fixe"],[56,"chance","R","Résistance Eau fixe"],[57,"agility","R","Résistance Air fixe"],[87,"criticalReduction","","Résistance critiques"],[85,"pushReduction","","Résistance poussée"]],
+  [[125,"damage","Mê","% Dommages mêlée"],[120,"range","D%","% Dommages distance"],[123,"damagesPercent","So","% Dommages aux sorts"],[122,"weaponDamage","","% Dommages d'armes"],[124,"damage","RM","% Résistance mêlée"],[121,"range","R%","% Résistance distance"],[27,"dodgeAP","","Esquive PA"],[28,"dodgeMP","","Esquive PM"],[82,"attackAP","","Retrait PA"],[83,"attackMP","","Retrait PM"],[78,"escape","","Fuite"],[79,"tackle","","Tacle"]]];
+function statImg(asset,tag){
+  // le jeu ne dessine le losange gris que derrière les éléments, la vitalité et la sagesse : on le met aux autres
+  const w=el("span",["vitality","wisdom","strength","intelligence","chance","agility","neutral"].includes(asset)?"stimg":"stimg bg"); const im=el("img"); im.src="https://dofusdb.fr/icons/characteristics/tx_"+asset+".png"; im.referrerPolicy="no-referrer"; im.alt="";
+  w.append(im); if(tag) w.append(el("i",null,tag)); return w;
+}
+// résistances aux sorts et aux armes : affichées dans le panneau, sans filtre (aucun objet filtrable)
+const STAT_EXTRA=[[141,"damagesPercent","RS","% Résistance aux sorts"],[142,"weaponDamage","R","% Résistance aux armes"]];
+const statIcon=id=>STAT_ICONS.flat().concat(STAT_EXTRA).find(x=>x[0]===id);
+function statPicker(set){
+  // menu déroulant : reste ouvert quand la liste se redessine
+  const menu=el("details","stmenu"), head=el("summary",null,set.size?"Statistiques :":"Statistiques"), box=el("div","sticons");
+  menu.open=!!set.open; menu.ontoggle=()=>{ set.open=menu.open; };
+  set.forEach(id=>{ const x=statIcon(id); if(x) head.append(statImg(x[1],x[2])); });
+  STAT_ICONS.forEach(line=>{ const r=el("div","stline");
+    line.forEach(([id,asset,tag,name])=>{ const b=el("button","stic"+(set.has(id)?" on":"")); b.title=name; b.setAttribute("aria-label",name); b.setAttribute("aria-pressed",set.has(id));
+      b.append(statImg(asset,tag));
+      b.onclick=()=>{ set.has(id)?set.delete(id):set.add(id); draw(); }; r.append(b); });
+    box.append(r); });
+  menu.append(head, box);
+  return menu;
+}
 let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat="0";
 // tous les autres objets du jeu : chargés seulement quand on les demande
 let ALL=null, allAsked=false, allMsg="";
@@ -737,12 +886,8 @@ function drawSearch(b,st){
   const mn=el("input"); mn.type="number"; mn.min=1; mn.max=200; mn.value=rMin; mn.className="lv"; mn.title="Niveau minimum";
   const mx=el("input"); mx.type="number"; mx.min=1; mx.max=200; mx.value=rMax; mx.className="lv"; mx.title="Niveau maximum";
   row2.append(el("span",null,"Niv"), mn, mx); box.append(row2);
-  const sSt=el("select"); sSt.append(new Option("+ Ajouter une stat…",""));
-  Object.entries(SChars).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,name])=>{ if(!rStats.has(+id)) sSt.append(new Option(name,id)); });
-  sSt.onchange=()=>{ if(sSt.value){ rStats.add(+sSt.value); draw(); } };
-  box.append(sSt);
-  if(rStats.size){ const chips=el("div","r"); [...rStats].forEach(c=>{ const ch=el("button","wood chip",(SChars[c]||("Stat "+c))+" ×"); ch.onclick=()=>{ rStats.delete(c); draw(); }; chips.append(ch); }); box.append(chips); }
-  const list=el("div","list");
+  box.append(statPicker(rStats));
+  const list=el("div","list items");
   const fill=()=>{
     list.textContent="";
     const f=plain(rQ), types=rCat[0]==="t"?[+rCat.slice(1)]:(RECH_CATS[+rCat]||[])[1];
@@ -1058,7 +1203,7 @@ window.chrome.webview.addEventListener("message",ev=>{
       const pairs=a=>Array.isArray(a)?a.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&Number.isInteger(x[1])&&x[1]>0):[];
       S.plan=pairs(s.plan); S.list=pairs(s.list);
       if(s.owned && typeof s.owned==="object") S.owned=s.owned;
-      draw(); break;
+      draw(); if(S.mode==="stuff") send({t:"big",on:true}); break; // « activated » arrive avant que la page soit prête
     }
     case "progress": if(!D){ prog="Téléchargement des données des métiers ("+Math.min(99,Math.floor(m.n/m.total*100))+" %)… Une seule fois : ensuite tout marche sans internet."; draw(); } break;
     case "data":

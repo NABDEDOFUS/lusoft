@@ -186,7 +186,9 @@ public abstract class WebTabPanel : Panel
             if (breed.Count < 2) continue;
             string key = ClassIcons.Key(breed[1]?.ToString() ?? "");
             string male = GameIcon(key + ".png", "");
-            if (male.Length > 0) o[breed[0]!.ToString()] = new JsonArray(male, GameIcon(key + "-f.png", male));
+            if (male.Length == 0) continue;
+            string body = GameIcon("corps-" + key + ".png", ""); // personnage en pied, vide s'il manque
+            o[breed[0]!.ToString()] = new JsonArray(male, GameIcon(key + "-f.png", male), body, GameIcon("corps-" + key + "-f.png", body));
         }
         return o.ToJsonString();
     }

@@ -26,7 +26,8 @@ public sealed class MainForm : Form
         {
             _sizeBeforeBig = Size;
             var wa = Screen.FromControl(this).WorkingArea;
-            var big = Theme.Sz(640, 760);
+            // taille qui montre tout le stuff sans défiler (840 × 805 pour la page), plus ce qui l'entoure
+            var big = new Size(Theme.Px(840) + Width - _tools.Width, Theme.Px(805) + Height - _tools.Height);
             Size = new Size(Math.Min(big.Width, wa.Width), Math.Min(big.Height, wa.Height));
             Location = new Point(Math.Max(wa.Left, Math.Min(Location.X, wa.Right - Width)), Math.Max(wa.Top, Math.Min(Location.Y, wa.Bottom - Height)));
         }

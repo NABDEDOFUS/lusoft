@@ -74,6 +74,25 @@ public static class ImageCache
     /// Adresses d'images trouvées dans un texte (guide, fiche de boss…).
     public static IEnumerable<string> FindUrls(string text) => UrlRx.Matches(text).Select(m => m.Value).Distinct();
 
+    /// Gros lot (icônes de tous les objets) : 4 à la fois. Arrêt après 25 échecs de suite (hors ligne ou
+    /// serveur qui refuse) ; le reste sera repris au prochain lancement.
+    public static async Task<int> PrefetchManyAsync(IEnumerable<string> urls)
+    {
+        int added = 0, failed = 0;
+        using var stop = new CancellationTokenSource();
+        try
+        {
+            await Parallel.ForEachAsync(urls.Distinct().Where(u => !Has(u)),
+                new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = stop.Token }, async (url, ct) =>
+                {
+                    if (await GetAsync(url, ct) != null) { Interlocked.Increment(ref added); Interlocked.Exchange(ref failed, 0); }
+                    else if (Interlocked.Increment(ref failed) >= 25) stop.Cancel();
+                });
+        }
+        catch (OperationCanceledException) { }
+        return added;
+    }
+
     /// Télécharge en arrière-plan les images pas encore sur le disque, une à une. Rend le nombre d'images ajoutées.
     public static async Task<int> PrefetchAsync(IEnumerable<string> urls, CancellationToken ct = default)
     {

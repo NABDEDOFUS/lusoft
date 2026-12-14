@@ -18,17 +18,22 @@ public sealed class ToolsPanel : WebTabPanel
         _store.AllProgress += (n, total) => Post(new JsonObject { ["t"] = "allProgress", ["n"] = n, ["total"] = total });
         _store.Progress += (n, total) => Post(new JsonObject { ["t"] = "progress", ["n"] = n, ["total"] = total });
         AddTool(Picto.Refresh, "Retélécharger les données des métiers", "reload");
-        _ = PrefetchAsync(); // dès le lancement du hub : données prêtes avant de passer hors ligne
+        _ = Task.Run(PrefetchAsync); // dès le lancement du hub : données et images prêtes sur le PC
     }
 
     async Task PrefetchAsync()
     {
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(90)); // après les guides et les boss : pas de téléchargements en même temps
-            await _store.DataJsonAsync();
+            await Task.Delay(TimeSpan.FromSeconds(5)); // le temps que le hub s'affiche
+            string jobs = await _store.DataJsonAsync();
+            string stuff = await _store.StuffJsonAsync();
+            string all = await _store.AllItemsJsonAsync();
+            await Task.Delay(TimeSpan.FromSeconds(60)); // après les guides et les boss
+            int n = await ImageCache.PrefetchManyAsync(ToolsStore.ImageUrls(jobs, stuff, all, ReadResource("tools.html")));
+            if (n > 0) Log.Write($"Images des outils gardées sur le PC : {n}.");
         }
-        catch (Exception ex) { Log.Write("Données des métiers indisponibles : " + Reason(ex)); }
+        catch (Exception ex) { Log.Write("Téléchargement des outils interrompu : " + Reason(ex)); }
     }
 
     protected override async Task OnMessage(string t, JsonElement m)
@@ -60,7 +65,7 @@ public sealed class ToolsPanel : WebTabPanel
                 await SendHints(m);
                 break;
             case "big":
-                _big = B(m, "on");
+                _big = B(m, "on") && Visible; // pas d'agrandissement si un autre onglet est affiché
                 BigChanged?.Invoke(_big);
                 break;
             case "icons":
