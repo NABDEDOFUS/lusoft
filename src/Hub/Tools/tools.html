@@ -989,7 +989,8 @@ function drawStuff(b){
     const k=String(idOf(n));
     const inp=(store)=>{ const i=el("input"); i.type="number"; i.value=store[k]||0; i.onchange=()=>{ store[k]=parseInt(i.value)||0; save(); draw(); }; const w=el("span","spn"); w.append(i); return w; };
     const total=val(n)+(base[k]||0)+(parc[k]||0);
-    const d=el("div","sprow"); d.append(el("b",null,String(total)), lab(cid,n), inp(base), inp(parc)); b2.append(d);
+    const d=el("div","sprow"); const tb=el("b",null,String(total)); tb.className="el-"+({Vitalité:"vit",Sagesse:"sag",Force:"terre",Intelligence:"feu",Chance:"eau",Agilité:"air"})[n]; // couleur de l'élément
+    d.append(tb, lab(cid,n), inp(base), inp(parc)); b2.append(d);
   });
   const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), lab(25,"Puissance")); b2.append(pu);
   const capT=[10,11,12,13,14,15].reduce((s,cid)=>s+capOf(st.breed,cid,base[String(cid)]||0),0);
