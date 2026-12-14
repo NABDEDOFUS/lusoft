@@ -840,7 +840,7 @@ function applyStuff(st,target){
 // (la page finit de s'afficher), et une seule intégration par ouverture.
 function takePage(text,auto){
   const st=readPage(text);
-  if(auto){ const key=st?JSON.stringify([st.eq,st.n,st.base,st.parcho,st.exo]):""; // nom et caractéristiques apparaissent parfois après les objets : on attend que tout soit stable const stable=!!key&&key===dbkSeen; dbkSeen=key; if(!dbkWait||!stable) return; }
+  if(auto){ const key=st?JSON.stringify([st.eq,st.n,st.base,st.parcho,st.exo]):""; const stable=!!key&&key===dbkSeen; dbkSeen=key; if(!dbkWait||!stable) return; }
   const target=S.stuffs.includes(dbkTarget)?dbkTarget:null;
   if(st&&target) st.link=target.link; else if(st) st.link=dbkTarget&&dbkTarget.link;
   const ok=!!st&&applyStuff(st,target);
