@@ -332,6 +332,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sname{font-style:normal;color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stlayout .sprow span:not(.spn){display:flex;align-items:center;gap:6px}
 .stlayout .spcard{container-type:inline-size}
+.exo{flex:none;margin-left:auto;border:1px solid var(--border);background:var(--input);color:var(--sub);border-radius:6px;font-size:11px;line-height:1;padding:2px 5px;cursor:pointer}.exo.on{background:var(--gold);border-color:var(--gold);color:var(--onacc)}
 .stlayout .sprow span.stimg:not(.spn){flex:none;width:20px;height:20px;display:block}
 @container (max-width:250px){.sname{display:none}} /* panneau trop étroit : icônes seules (le nom reste en infobulle) */
 .sprow input{width:52px;text-align:center;font-family:var(--display);font-size:13px;padding:1px 3px}
@@ -980,7 +981,8 @@ function drawStuff(b){
   const pdv=50+5*st.lv+car("Vitalité");
   const ex=st.exo||{}, pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")+(ex.PA||0)), pm=Math.min(6,3+val("PM")+(ex.PM||0));
   const ini=val("Initiative")+["Force","Intelligence","Chance","Agilité"].reduce((s,n)=>s+car(n),0);
-  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), sp(pa,"PA",1), sp(pm,"PM",23), sp(val("Portée")+(ex.PO||0),"PO",19));
+  const exoBtn=(row,k)=>{ const n=(st.exo||{})[k]||0, b=el("button","exo"+(n?" on":""),"+"+n); b.title="Exo "+k+" (clic : +1, puis retour à 0)"; b.onclick=()=>{ st.exo=st.exo||{}; st.exo[k]=(n+1)%3; save(); draw(); }; row.append(b); return row; };
+  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), exoBtn(sp(pa,"PA",1),"PA"), exoBtn(sp(pm,"PM",23),"PM"), exoBtn(sp(val("Portée")+(ex.PO||0),"PO",19),"PO"));
   c2.append(sp(ini,"Initiative",44), sp(val("Critique"),"Critique",18), sp(1+val("Invocation"),"Invoc.",26), sp(val("Soins"),"Soins",49));
   b1.append(c1,c2);
   const b2=el("div","spcard"), base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
@@ -992,7 +994,12 @@ function drawStuff(b){
     const d=el("div","sprow"); const tb=el("b",null,String(total)); tb.className="el-"+({Vitalité:"vit",Sagesse:"sag",Force:"terre",Intelligence:"feu",Chance:"eau",Agilité:"air"})[n]; // couleur de l'élément
     d.append(tb, lab(cid,n), inp(base), inp(parc)); b2.append(d);
   });
+  // points de capital restants : barème de la classe si elle est connue, sinon barème général (1 pour 1 jusqu'à 100, 2 de 101 à 200, 3 de 201 à 300…) ; Vitalité 1 pour 1, Sagesse 3 pour 1
+  const costOf=(cid,v)=>{ if(CAP[st.breed]?.[cid]) return capOf(st.breed,cid,v); let c=0; for(let x=0;x<v;x++) c+=cid===11?1:cid===12?3:1+Math.floor(x/100); return c; };
+  const capT=[10,11,12,13,14,15].reduce((t,cid)=>t+costOf(cid,base[String(cid)]||0),0), reste=5*(st.lv-1)-capT;
   const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), lab(25,"Puissance")); b2.append(pu);
+  const cr=el("div","sprow"), cv=el("span","spn",String(reste)); cv.title="Points de capital restants ("+capT+" utilisés sur "+5*(st.lv-1)+")"; if(reste<0) cv.style.color="var(--red)";
+  cr.append(el("b",null,""), el("span",null,"Points restants"), cv, el("span","spn","")); b2.append(cr); // dans la colonne Base
   const b3=el("div","spcard spgrid"), d1=el("div","spcol"), d2=el("div","spcol");
   const agi=tiers("Agilité"), sag=tiers("Sagesse");
   d1.append(sp(agi+val("Fuite"),"Fuite",78), sp(sag+val("Esquive PA"),"Esq. PA",27), sp(sag+val("Esquive PM"),"Esq. PM",28), sp(1000+5*st.lv+5*car("Force")+val("Pods"),"Pods",40));
