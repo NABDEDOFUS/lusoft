@@ -534,6 +534,11 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 }
 /* comme la version mobile de Dofusnook : deux colonnes de stats tant qu'il y a ~340 px, une seule en dessous */
 @media (max-width:340px){ .stlayout .spgrid{grid-template-columns:1fr} }
+/* chasse au trésor en petite fenêtre : X et Y passent l'un sous l'autre au lieu de déborder */
+@media (max-width:420px){
+ .tre .treRow{flex-wrap:wrap;gap:8px 10px}.tre .treCell input{width:56px}.tre .treStep{flex:none;width:28px;height:28px}
+}
+@media (max-width:340px){ .tre .treSep{display:none} .tre .treRow{flex-direction:column} }
 </style>
 </head>
 <body>
