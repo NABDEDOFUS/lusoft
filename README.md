@@ -38,7 +38,7 @@ Réseau : UDP 47810 (hub) et 47811 (agent).
 
 ## Son
 
-Case **Son seulement sur la fenêtre Dofus au premier plan** en haut de l'onglet **Options** (cochée par défaut) : seule la fenêtre de jeu devant toi garde le son, les autres clients Dofus sont coupés dans le mélangeur de volume de Windows.
+Case **Son seulement sur la fenêtre Dofus au premier plan** en haut de l'onglet **Options** (cochée par défaut) : seule la fenêtre de jeu devant toi garde le son, les autres clients Dofus sont coupés dans le mélangeur de volume de Windows. Le passage d’une fenêtre à l’autre se fait en fondu.
 Quand la fenêtre Moonlight est devant, c'est le son du PC distant qui passe et tes Dofus locaux sont coupés ; quand un Dofus local est devant, Moonlight est coupé. L'agent fait de même entre les Dofus du PC distant.
 Si une autre fenêtre passe devant (hub, navigateur, Discord...), le dernier jeu garde le son. Décocher la case ou fermer LuSoft rend le son à tous les jeux. LuSoft n'envoie rien au jeu : c'est Windows qui coupe le son de chaque programme.
 
