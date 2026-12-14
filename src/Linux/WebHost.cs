@@ -78,7 +78,7 @@ public static class WebHost
         + ".tab,.wood,.pill,.pos,.qchip,.qtag,.btn,.cert,.lang,input,select,textarea,.sw2{border-radius:5px!important}.sw2{border-radius:999px!important}.g,.cb,.qb,.pop,.card,.dlg,.th,.modal .dlg,.toast,.tipbox{border-radius:8px!important}"
         ;
     // listes déroulantes des pages du pote : plus compactes sous Linux
-    const string CompactSelects = "select{font-size:12px!important;line-height:1.3!important;padding:5px 8px!important;height:auto!important;min-height:0!important}";
+    const string CompactSelects = "select{line-height:1.3!important;height:auto!important;min-height:0!important}" /* taille et marges : celles de la page, pour rester alignées avec les champs */;
     const string FlatCss = ":root:root{--sh:none;--shs:none;--shin:none;--accglow:none;--shadow:transparent}";
 
     public static void SetTheme(string name, bool force = false)
