@@ -1359,6 +1359,7 @@ public sealed class MainForm : Form
                 var (to, _) = DockedPlace(size);
                 _dockedAt = to;
                 RestoreTo(new Rectangle(to, size));
+                if (WindowState == FormWindowState.Normal && Location != to) Location = to; // SetWindowPlacement peut se tromper d'écran / d'échelle : on force la place collée
             }
             else
             {
