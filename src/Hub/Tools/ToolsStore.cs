@@ -244,6 +244,12 @@ public sealed class ToolsStore
             string? cached = File.Exists(StuffPath) ? File.ReadAllText(StuffPath) : null;
             bool fresh = cached != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(StuffPath) < CacheAge;
             if (!force && fresh) return cached!;
+            // nouvelle version du fichier (format enrichi) : on sert tout de suite l'ancien et on télécharge le nouveau en arrière-plan (utilisé au prochain affichage)
+            if (cached == null && Directory.GetFiles(_dir, "stuff-v*.json").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() is { } old)
+            {
+                _ = Task.Run(async () => { try { Write(StuffPath, await DownloadStuffAsync()); } catch { } });
+                return File.ReadAllText(old);
+            }
             try
             {
                 string json = await Task.Run(DownloadStuffAsync);
