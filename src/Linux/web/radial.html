@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+{{THEME_CSS}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;font:14px "Segoe UI","Noto Sans",sans-serif;color:var(--text)}
+.wheel{position:relative;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,var(--card) 0 34%,var(--head) 35% 100%);border:1px solid var(--border);box-shadow:var(--sh)}
+button{border:0;background:none;cursor:pointer;padding:0;color:inherit;font:inherit}
+.h{position:absolute;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px;color:var(--onacc);border:3px solid var(--card);transition:transform .08s}
+.h img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.h:hover{transform:scale(1.15);border-color:var(--gold)}
+.h.act{border-color:var(--gold);box-shadow:var(--accglow)}
+.ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:120px;pointer-events:none}
+.ctr b{display:block;font-size:16px}.ctr span{color:var(--sub);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wheel" id="w"><div class="ctr" id="c"><b>LuSoft</b><span>choisis un perso</span></div></div>
+<script>
+const send=m=>window.chrome.webview.postMessage(m);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let A=[];
+function draw(){
+  const w=document.getElementById("w"),R=w.clientWidth*0.33,cx=w.clientWidth/2,cy=w.clientHeight/2;
+  w.querySelectorAll(".h").forEach(e=>e.remove());
+  A.forEach((x,i)=>{
+    const a=-Math.PI/2+i*2*Math.PI/Math.max(A.length,1);
+    const b=document.createElement("button");
+    b.className="h"+(x.active?" act":"");b.dataset.n=x.name;b.style.background=x.color;
+    b.style.left=(cx+R*Math.cos(a))+"px";b.style.top=(cy+R*Math.sin(a))+"px";
+    b.innerHTML=`<img src="app://skin/${x.head}.png" onerror="this.remove()" alt="">${esc(x.name[0]||'?')}`;
+    b.onmouseenter=()=>document.getElementById("c").innerHTML=`<b>${esc(x.name)}</b><span>${esc(x.cls)}</span>`;
+    w.appendChild(b);
+  });
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".h");if(b)send({t:"focus",name:b.dataset.n});send({t:"close"});});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")send({t:"close"});});
+window.chrome.webview.addEventListener("message",ev=>{if(ev.data.t==="state"){A=ev.data.accounts;draw();}});
+window.setTheme=name=>{document.documentElement.className="t-"+name};
+window.addEventListener("resize",draw);
+send({t:"ready"});
+</script>
+</body>
+</html>

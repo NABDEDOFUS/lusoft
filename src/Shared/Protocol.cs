@@ -137,7 +137,11 @@ public static class AppPaths
     public static string Dir => _dir.Value;
     static readonly Lazy<string> _dir = new(() =>
     {
+#if LINUX
+        var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "lusoft"); // ~/.local/share/lusoft
+#else
         var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DofusTurnFocus");
+#endif
         Directory.CreateDirectory(d);
         return d;
     });

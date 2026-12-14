@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>LuSoft-Linux</AssemblyName><Product>LuSoft</Product>
+    <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    <!-- même version que le Hub Windows (la CI la recopie depuis Hub.csproj à chaque release amont) -->
+    <Version>1.0.46</Version>
+    <NoWarn>$(NoWarn);CA1416;CS0108;CS0618</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+
+  <!-- Fichiers du Hub Windows qui ne dépendent pas de WinForms : liés tels quels, jamais copiés (les merges amont restent propres). -->
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="..\Hub\Guides\GuidesPanel.cs;..\Hub\Guides\GuideStore.cs" />
+    <Compile Include="..\Hub\Boss\*.cs" />
+    <Compile Include="..\Hub\Route\*.cs" />
+    <Compile Include="..\Hub\Metamob\*.cs" />
+    <Compile Include="..\Hub\Tools\ToolsPanel.cs;..\Hub\Tools\ToolsStore.cs;..\Hub\Tools\TreasureStore.cs" />
+    <Compile Include="..\Hub\HubConfig.cs;..\Hub\ImageCache.cs" />
+    <Compile Include="..\Shared\Protocol.cs;..\Shared\Secure.cs;..\Shared\DofusWindows.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\Hub\Guides\guides.html" LogicalName="guides.html" />
+    <EmbeddedResource Include="..\Hub\Boss\boss.html" LogicalName="boss.html" />
+    <EmbeddedResource Include="..\Hub\Route\route.html" LogicalName="route.html" />
+    <EmbeddedResource Include="..\Hub\Tools\tools.html" LogicalName="tools.html" />
+    <EmbeddedResource Include="..\Hub\Tools\indices-positions.csv" LogicalName="indices-positions.csv" />
+    <EmbeddedResource Include="..\Hub\Metamob\metamob.html" LogicalName="metamob.html" />
+    <EmbeddedResource Include="..\Hub\Metamob\bworkshop.json" LogicalName="bworkshop.json" />
+    <EmbeddedResource Include="..\Hub\Route\route.json" LogicalName="route.json" />
+    <EmbeddedResource Include="web\*" LogicalName="web.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="lusoft-kwin.js" LogicalName="lusoft-kwin.js" />
+    <EmbeddedResource Include="..\Hub\skins\*.png" Condition="Exists('..\Hub\skins')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GirCore.Gtk-4.0" Version="0.8.1" />
+    <PackageReference Include="GirCore.WebKit-6.0" Version="0.8.1" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+{{THEME_CSS}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--head);color:var(--text);font:13px/1.4 "Segoe UI","Noto Sans",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+.nav{display:flex;flex-direction:column;align-items:center;height:100%;padding:12px 0;gap:4px;border-right:1px solid var(--border)}
+.logo{width:36px;height:36px;margin-bottom:10px;object-fit:contain;cursor:pointer}
+.nav.c{padding:8px 0;gap:2px}.nav.c .logo{width:24px;height:24px;margin-bottom:6px}
+.nav.c .b{width:32px;height:32px;border-radius:8px}.nav.c .b svg{width:18px;height:18px}.nav.c .b span{display:none}.nav.c .tools .b{width:32px;height:28px}
+.nav.c .b.on::before{left:-4px;top:8px;bottom:8px}.nav.c .sep{width:18px}.nav.c .ver{font-size:9px}.nav.c .ver .ko,.nav.c .ver .ok{display:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.b{width:66px;height:56px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub);position:relative;font-size:10.5px;letter-spacing:.2px}
+.b span{line-height:1}
+.b:hover{background:var(--hover);color:var(--text)}
+.b.on{background:var(--card);color:var(--gold);box-shadow:var(--shs)}
+.b.on::before{content:"";position:absolute;left:-9px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--gold)}
+.b svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sp{flex:1}
+.sep{width:28px;height:1px;background:var(--border);margin:6px 0}
+.tools{display:flex;flex-direction:column;gap:4px}
+.tools .b{width:44px;height:40px;border-radius:10px}
+.ver{font-size:10px;color:var(--sub);text-align:center;line-height:1.3;padding:0 4px}
+.ver b{display:block;font-weight:600}
+.ver .ok{color:var(--green)}.ver .ko{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="nav" id="nav"></div>
+<script>
+const send=m=>window.chrome.webview.postMessage(m);
+const P={
+ accounts:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.3 0 4 1.7 4 4"/>',
+ guides:'<path d="M4 5.5C4 4.7 4.7 4 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/>',
+ route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
+ metamob:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>',
+ tools:'<path d="M14 6l4 4M5 19l9-9 4 4-9 9H5zM15 5l2-2 4 4-2 2"/>',
+ boss:'<path d="M12 3C7.6 3 4.5 6 4.5 10c0 2.4 1.2 4 2.5 5v3h10v-3c1.3-1 2.5-2.6 2.5-5 0-4-3.1-7-7.5-7z"/><circle cx="9" cy="10.5" r="1.3"/><circle cx="15" cy="10.5" r="1.3"/><path d="M10 18v2M14 18v2"/>',
+ options:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+ Refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',Back:'<path d="M15 5l-7 7 7 7"/>',Pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',Link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3L12 6.3M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+ Star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/>',Cross:'<path d="M6 6l12 12M18 6L6 18"/>',Log:'<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>'
+};
+const TABS=[["accounts","Comptes"],["guides","Guides"],["route","Route"],["metamob","Metamob"],["tools","Outils"],["boss","Boss"]];
+let st={active:"accounts",tools:[],version:"",update:"",ok:false};
+const svg=k=>'<svg viewBox="0 0 24 24">'+(P[k]||P.Star)+'</svg>';
+function draw(){
+  const n=document.getElementById("nav"); n.classList.toggle("c",!!st.compact);
+  n.innerHTML='<img class="logo" src="app://web/lusoft.png" alt="LuSoft" draggable="false" title="Agrandir / réduire la barre">'+
+   TABS.map(([id,t])=>`<button class="b${st.active===id?' on':''}" data-t="${id}" title="Double-clic : ouvrir dans une fenêtre">${svg(id)}<span>${t}</span></button>`).join("")+
+   '<div class="sp"></div>'+
+   (st.tools.length?'<div class="tools">'+st.tools.map((x,i)=>`<button class="b" data-tool="${i}" title="${x.tip.replace(/"/g,'&quot;')}">${svg(x.icon)}</button>`).join("")+'</div><div class="sep"></div>':'')+
+   `<button class="b${st.active==='options'?' on':''}" data-t="options">${svg('options')}<span>Options</span></button>`+
+   '';
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.t==="__refresh")send({t:"refreshUpdate"});
+  else if(b.dataset.t)send({t:"tab",id:b.dataset.t});
+  else if(b.dataset.tool!==undefined)send({t:"tool",i:+b.dataset.tool});
+});
+// détacher un onglet dans sa propre fenêtre : double-clic ou clic droit
+document.addEventListener("click",e=>{if(e.target.closest(".logo"))send({t:"navToggle"})});
+const detach=e=>{const b=e.target.closest("button[data-t]");if(!b||b.dataset.t.startsWith("__"))return;e.preventDefault();send({t:"detach",id:b.dataset.t})};
+document.addEventListener("dblclick",detach);document.addEventListener("contextmenu",detach);
+window.chrome.webview.addEventListener("message",ev=>{const m=ev.data;if(m.t==="nav"){Object.assign(st,m);draw();}});
+window.setTheme=name=>{document.documentElement.className="t-"+name};
+draw();send({t:"ready"});
+</script>
+</body>
+</html>
