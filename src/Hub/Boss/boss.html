@@ -283,6 +283,11 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .spell .sn{font-size:13.5px;font-weight:600}
 .spell .sm,.spell .se{font-size:12px}
 .spell .pa{margin-left:auto;align-self:center;font-weight:600;color:var(--gold);font-size:13px;white-space:nowrap;padding-left:6px}
+.egg{position:relative;z-index:0;justify-content:center;align-items:center;min-width:20px;min-height:20px}
+.egg:not(.none)::before{content:"";position:absolute;width:15px;height:15px;left:calc(50% - 7.5px);top:calc(50% - 7.5px);transform:rotate(45deg);border-radius:3px;background:#5a4a3c;z-index:-1}
+.row .egg img{opacity:.6}
+.row .egg.on img{opacity:1}
+.egg.none{min-width:0;width:20px}
 </style>
 </head>
 <body>
@@ -320,7 +325,7 @@ function dkey(s){ return plain(s).replace(/[’']/g," ").replace(/\s+/g," ").tri
 // Une capture couvre plusieurs boss : « Les 4 Tynrils » → chaque Tynril, « Minotot + Minotoror », « Gelées Royales » → Gelée Royale Bleue…
 function capWords(s){ return dkey(s).split(" ").map(w=>w.length>3 ? w.replace(/aux$/,"al").replace(/s$/,"") : w).join(" "); }
 function capPrep(list){ return (list||[]).map(c=>({...c, a:c.n.split(/\s*\+\s*/).map(p=>capWords(p.replace(/^(les\s+)?\d+\s+/i,"")))})); }
-function capFind(name){ const k=capWords(name); return state.caps.find(c=>c.a.some(a=>k===a || k.startsWith(a+" ")))||null; }
+function capFind(name){ const k=capWords(name); return state.caps.find(c=>c.a.some(a=>k===a || k.startsWith(a+" ") || a==="blop royal" && /^blop .+ royal$/.test(k)))||null; }
 function capOf(b){ return b._cap!==undefined ? b._cap : (b._cap=capFind(b.name)); }
 function egg(b, c){
   const s=el("span","egg"+(state.captured.has(c.id)?" on":""));
@@ -392,7 +397,7 @@ function drawList(){
     // toutes les lignes (ni ne recharge leurs images) à chaque lettre
     let items=state.boss.filter(b=>isExpe(b)===state.expeList && (!f || (b._key??=plain(b.name)).includes(f) || String(b.grades[0].lvl)===f));
     items.sort(state.sort==="name" ? (a,b)=>a.name.localeCompare(b.name,"fr") : (a,b)=>a.grades[0].lvl-b.grades[0].lvl || a.name.localeCompare(b.name,"fr"));
-    count.textContent=items.length+" boss"+(state.expeList?" d’Expédition":"");
+    count.textContent=items.length+" boss";
     if(!items.length) list.append(el("div","empty","Aucun boss ne correspond."));
     const frag=document.createDocumentFragment();
     for(const b of items) frag.append(b._row ??= bossRow(b));

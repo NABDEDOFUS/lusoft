@@ -117,7 +117,15 @@ public abstract class WebTabPanel : Panel
     void ApplyTheme()
     {
         if (!_pageLoaded || _web.CoreWebView2 == null) return;
+        _web.ZoomFactor = Theme.K * Theme.PageZoom / 100;
         _ = _web.CoreWebView2.ExecuteScriptAsync($"window.setTheme&&setTheme('{Theme.P.Name}')");
+        // relief : les variables d'ombre des pages sont remplacées ; taille des guides : variable --gz
+        string shadow = Theme.Relief == 0 ? "0 0 0 transparent" : "0 0 0 1px rgba(128,128,128,.2),0 1px 3px rgba(0,0,0,.14)";
+        string css = Theme.Relief == 2 ? "" : $":root,html{{--sh:{shadow}!important;--shs:{shadow}!important;--shin:0 0 0 transparent!important}}";
+        css += $":root{{--gz:{(Theme.GuideZoom / 100f).ToString(System.Globalization.CultureInfo.InvariantCulture)}}}";
+        _ = _web.CoreWebView2.ExecuteScriptAsync(
+            "(()=>{let s=document.getElementById('lsLook');if(!s){s=document.createElement('style');s.id='lsLook';document.head.append(s)}" +
+            $"s.textContent='{css}'}})()");
     }
 
     protected void Post(JsonObject msg) => PostRaw(msg.ToJsonString());

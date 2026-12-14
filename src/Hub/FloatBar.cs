@@ -28,7 +28,7 @@ public sealed class FloatBar : Form
     /// Fin d'un déplacement (position à mémoriser).
     public event Action<Point>? Moved;
 
-    /// topMost = false seulement pour les aperçus hors écran.
+    /// topMost = false : réglage « toujours au premier plan » décoché (ou aperçu hors écran).
     public FloatBar(IReadOnlyList<SideBar.Item> items, bool topMost = true)
     {
         _items = items;

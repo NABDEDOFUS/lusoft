@@ -40,6 +40,20 @@ public static class Theme
 
     /// Change de thème : recolore les fenêtres ouvertes (couleurs de l'ancien thème remplacées par celles du nouveau).
     public static event Action? Changed;
+
+    /// Réglages d'apparence (Options) : tailles en %, relief 0 à 2. Les fenêtres ouvertes suivent aussitôt.
+    public static int PageZoom { get; private set; } = 100;
+    public static int GuideZoom { get; private set; } = 100;
+    public static int Relief { get; private set; } = 2;
+    public static void SetLook(int pageZoom, int guideZoom, int relief)
+    {
+        PageZoom = Math.Clamp(pageZoom, 85, 150);
+        GuideZoom = Math.Clamp(guideZoom, 85, 150);
+        Relief = Math.Clamp(relief, 0, 2);
+        ClearShadowCache();
+        foreach (Form f in Application.OpenForms) f.Invalidate(true);
+        Changed?.Invoke();
+    }
     public static void Apply(string? name)
     {
         var old = P; var nw = Find(name);
@@ -147,7 +161,8 @@ public static class Theme
     /// en moins à chaque survol ou redessin), puis simplement recopiée.
     public static void SoftShadow(Graphics g, RectangleF body, float radius, float depth = 1f, Color? glow = null)
     {
-        if (body.Width <= 0 || body.Height <= 0) return;
+        depth *= Relief == 2 ? 1f : Relief == 1 ? 0.45f : 0f;
+        if (body.Width <= 0 || body.Height <= 0 || depth <= 0) return;
         int m = (int)Math.Ceiling(Math.Max(2, Math.Round(6 * depth)) * 0.9f + 3f * depth * 1.1f) + 2; // marge occupée par l'ombre
         float x0 = body.X - m, y0 = body.Y - m;
         int ox = (int)Math.Floor(x0), oy = (int)Math.Floor(y0);

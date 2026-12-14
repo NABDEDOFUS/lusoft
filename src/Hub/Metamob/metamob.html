@@ -119,6 +119,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .stones-box > summary::after{content:"▾";color:var(--sub);transition:transform .15s}
 .stones-box:not([open]) > summary::after{transform:rotate(-90deg)}
 .stones-box > summary::-webkit-details-marker{display:none}
+.egg{position:relative;z-index:0;justify-content:center;align-items:center;min-width:20px;min-height:20px}
+.egg:not(.none)::before{content:"";position:absolute;width:15px;height:15px;left:calc(50% - 7.5px);top:calc(50% - 7.5px);transform:rotate(45deg);border-radius:3px;background:#5a4a3c;z-index:-1}
 </style>
 </head>
 <body>
@@ -254,7 +256,7 @@ function buildTier(list, t){
 // Dofus (ocre / émeraude) d'une capture portant ce nom, sinon null
 // même correspondance souple que Boss et Guides (« Les 4 Tynrils » → Tynril Ahuri…)
 function capWords(s){ return plain(s).replace(/[’']/g," ").replace(/\s+/g," ").trim().split(" ").map(w=>w.length>3 ? w.replace(/aux$/,"al").replace(/s$/,"") : w).join(" "); }
-function capDofusByName(n){ const k=capWords(n); const c=BW.items.find(i=>i.cap && i.dofus && i.name.split(/\s*\+\s*/).some(p=>{ const a=capWords(p.replace(/^(les\s+)?\d+\s+/i,"")); return k===a || k.startsWith(a+" "); })); return c ? c.dofus : null; }
+function capDofusByName(n){ const k=capWords(n); const c=BW.items.find(i=>i.cap && i.dofus && i.name.split(/\s*\+\s*/).some(p=>{ const a=capWords(p.replace(/^(les\s+)?\d+\s+/i,"")); return k===a || k.startsWith(a+" ") || a==="blop royal" && /^blop .+ royal$/.test(k); })); return c ? c.dofus : null; }
 
 // Quête Ocre : chaque étape est une section avec tous ses monstres ; un boss déjà listé dans un palier partage sa case.
 function buildQuest(list){

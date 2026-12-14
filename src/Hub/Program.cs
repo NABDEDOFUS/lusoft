@@ -13,12 +13,14 @@ static class Program
         using var mutex = new Mutex(true, "DofusTurnFocus.Hub", out bool first);
         if (!first)
         {
-            MessageBox.Show("Le hub est déjà lancé (voir la barre système).", "LuSoft");
+            MessageBox.Show("Le hub est déjà lancé (voir la barre des tâches).", "LuSoft");
             return;
         }
         ApplicationConfiguration.Initialize();
         if (Updater.RunAtStartup("LuSoft-Hub")) return; // nouvelle version lancée
-        Theme.Apply(HubConfig.Load().Theme); // avant de créer les contrôles : ils prennent les couleurs du thème
+        var look = HubConfig.Load();
+        Theme.SetLook(look.PageZoom, look.GuideZoom, look.Relief);
+        Theme.Apply(look.Theme); // avant de créer les contrôles : ils prennent les couleurs du thème
         Application.Run(new MainForm());
     }
 }

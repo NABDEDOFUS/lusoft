@@ -9,7 +9,6 @@ public sealed class MainForm : Form
     readonly HubCore _core;
     readonly InputHooks _hooks;
     readonly RadialMenu _radial = new();
-    readonly NotifyIcon _tray;
 
     readonly NavBar _nav = new();
     readonly SideBar _side = new();
@@ -59,7 +58,6 @@ public sealed class MainForm : Form
     FloatBar? _float;
     readonly RoundFrame? _frame;
     string? _accountSig, _agentSig; // null = jamais affiché (une liste vide doit quand même afficher son aide)
-    bool _quitting;
 
     public MainForm()
     {
@@ -94,13 +92,6 @@ public sealed class MainForm : Form
         Load += (_, _) => { lock (_pendingLog) { foreach (var l in _pendingLog) AppendLog(l); _pendingLog.Clear(); } };
 
         BuildUi(); // redimensionnement : bords et coins de la fenêtre (EdgeAt), sans poignée dessinée par-dessus le contenu
-
-        _tray = new NotifyIcon { Icon = AppIcon.Get(small: true), Text = "LuSoft - Hub", Visible = true };
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Afficher", null, (_, _) => ShowFromTray());
-        menu.Items.Add("Quitter", null, (_, _) => { _quitting = true; Close(); });
-        _tray.ContextMenuStrip = menu;
-        _tray.DoubleClick += (_, _) => ShowFromTray();
 
         _refresh.Tick += (_, _) => RefreshView();
         _refresh.Start();
@@ -412,6 +403,7 @@ public sealed class MainForm : Form
             AddFold(title, card);
         }
         AddFold("Thème", BuildThemeCard());
+        AddFold("Barre flottante", BuildFloatCard());
         pBinds.Controls.Add(new ScrollHost(bindsLayout));
         // ===== PC distants =====
         var pRemote = NewPage();
@@ -797,6 +789,65 @@ public sealed class MainForm : Form
         };
         Theme.Changed += () => pick.Text = Theme.P.Label;
         grid.Controls.Add(pick);
+        card.Controls.Add(grid);
+        return card;
+    }
+
+    CardPanel BuildFloatCard()
+    {
+        var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, BackColor = Theme.Card };
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        int height = 0;
+        void Add(Control c, int h)
+        {
+            c.Dock = DockStyle.Fill;
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.Px(h)));
+            grid.Controls.Add(c);
+            height += h;
+        }
+        Label Text(string t, float size, Color color) =>
+            new() { Text = t, ForeColor = color, BackColor = Theme.Card, Font = Theme.BodyFont(size), TextAlign = ContentAlignment.BottomLeft };
+        // une ligne de boutons à choix unique, de largeurs égales
+        void Choice(string title, string hint, string[] labels, int[] values, Func<int> get, Action<int> set)
+        {
+            Add(Text(title, 10f, Theme.Text), 24);
+            Add(Text(hint, 8f, Theme.SubText), 32);
+            var row = new TableLayoutPanel { ColumnCount = labels.Length, RowCount = 1, BackColor = Theme.Card, Margin = Padding.Empty };
+            var buttons = new List<WoodButton>();
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int value = values[i];
+                row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / labels.Length));
+                var b = new WoodButton { Text = labels[i], Dock = DockStyle.Fill, Margin = Theme.Pad(1, 2, 1, 2), Font = Theme.BodyFont(8.5f, FontStyle.Bold), Highlight = get() == value };
+                b.Click += (_, _) =>
+                {
+                    set(value);
+                    _cfg.Save();
+                    Theme.SetLook(_cfg.PageZoom, _cfg.GuideZoom, _cfg.Relief);
+                    for (int k = 0; k < buttons.Count; k++) buttons[k].Highlight = values[k] == value;
+                };
+                buttons.Add(b);
+                row.Controls.Add(b);
+            }
+            Add(row, 40);
+        }
+        int[] sizes = { 85, 100, 115, 130, 150 };
+        var percents = sizes.Select(v => v + " %").ToArray();
+        Choice("Taille de la police", "Pages du hub (Guides, Boss, Outils...). Comptes et Options gardent leur taille.", percents, sizes, () => _cfg.PageZoom, v => _cfg.PageZoom = v);
+        Choice("Taille du texte des guides", "Le texte de l'étape affichée.", percents, sizes, () => _cfg.GuideZoom, v => _cfg.GuideZoom = v);
+        Choice("Relief et ombres", "Aucun : tout à plat. Léger : liseré et ombre courte.", new[] { "Aucun", "Léger", "Complet" }, new[] { 0, 1, 2 }, () => _cfg.Relief, v => _cfg.Relief = v);
+        var top = new GoldCheck("Barre toujours au premier plan") { BackColor = Theme.Card, Checked = _cfg.FloatBarTopMost };
+        top.CheckedChanged += () =>
+        {
+            _cfg.FloatBarTopMost = top.Checked;
+            _cfg.Save();
+            if (_float == null) return; // barre non affichée : pris en compte à son ouverture
+            _float.Close(); _float.Dispose(); _float = null;
+            ShowFloatBar();
+        };
+        Add(top, 34);
+        Add(Text("La barre s'affiche avec l'épingle, en haut.", 8f, Theme.SubText), 24);
+        var card = new CardPanel { Dock = DockStyle.Top, Height = Theme.Px(height + 32), Padding = Theme.Pad(16, 14, 16, 14), Margin = Theme.Pad(0, 0, 0, 12) };
         card.Controls.Add(grid);
         return card;
     }
@@ -1193,7 +1244,6 @@ public sealed class MainForm : Form
             if (await task)
             {
                 _log.Write("Hub mis à jour : redémarrage.");
-                _quitting = true;
                 Close();
                 return;
             }
@@ -1253,7 +1303,7 @@ public sealed class MainForm : Form
     {
         if (_float == null)
         {
-            _float = new FloatBar(_side.Items);
+            _float = new FloatBar(_side.Items, _cfg.FloatBarTopMost);
             _float.Picked += OnFloatPicked;
             _float.Moved += p =>
             {
@@ -1291,7 +1341,7 @@ public sealed class MainForm : Form
     {
         // au-dessus du jeu (TopMost), le hub est visible même quand le jeu a le focus : un re-clic le ferme quand même
         bool front = Visible && WindowState != FormWindowState.Minimized && (TopMost || Native.GetForegroundWindow() == Handle);
-        if (front && _side.Selected == i) { _slide.Stop(); Hide(); SyncFloatBar(); return; } // masqué tout de suite (pas d'animation de réduction)
+        if (front && _side.Selected == i) { _slide.Stop(); WindowState = FormWindowState.Minimized; return; } // réduit, pas masqué : l'icône reste dans la barre des tâches
         if (_side.Selected != i) _side.Selected = i;
         BringUp(front);
     }
@@ -1410,26 +1460,15 @@ public sealed class MainForm : Form
     }
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); SyncFloatBar(); if (Visible && IsHandleCreated) RefreshView(); }
 
-    // ---------- Fenêtre / barre système ----------
-
-    void ShowFromTray() => BringUp();
+    // ---------- Fermeture : la croix quitte LuSoft (pour le garder ouvert : le réduire) ----------
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (!_quitting && e.CloseReason == CloseReason.UserClosing)
-        {
-            e.Cancel = true;
-            Hide();
-            _tray.ShowBalloonTip(1500, "LuSoft", "Le hub continue dans la barre système.", ToolTipIcon.Info);
-            return;
-        }
         _guides.FlushProfile(); // progression des guides en attente d'écriture
         _float?.Close();
         _float?.Dispose();
         _hooks.Dispose();
         _core.Dispose();
-        _tray.Visible = false;
-        _tray.Dispose();
         base.OnFormClosing(e);
     }
 }
