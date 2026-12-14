@@ -321,6 +321,13 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .fcol .slot img{width:22px;height:22px}
 .fperso{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;background:var(--input);box-shadow:var(--shin);min-height:150px;text-align:center;font-size:12px;color:var(--sub);padding:6px}
 .fperso img{width:150px;height:150px;object-fit:contain}
+.stats-lines{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--sub);margin-top:3px}
+.spell{align-items:flex-start}
+.el-neutre,.el-terre,.el-feu,.el-eau,.el-air{font-weight:600}
+.el-neutre{color:#8d8d8d} .el-terre{color:#a9712f} .el-feu{color:#e0533d} .el-eau{color:#2f8fd8} .el-air{color:#3fa34d}
+.spell .sdesc{font-size:12px;color:var(--sub);margin:3px 0}
+.grades{display:flex;gap:4px;margin:4px 0}
+.grades button{padding:2px 9px;font-size:12px}
 .fperso b{font-family:var(--display);font-weight:normal;color:var(--text);font-size:14px}
 .fdofus{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .fdofus .slot{min-height:58px;padding:3px 12px}
@@ -471,7 +478,7 @@ function save(){ clearTimeout(saveT); saveT=setTimeout(()=>send({t:"save",state:
 function toast(t){ const o=el("div","toast",t); document.body.append(o); setTimeout(()=>o.remove(),1800); }
 
 // ---------- Stuff : équipements et statistiques (données gardées sur le PC, envoyées par le hub) ----------
-const CLASS_IMG={{CLASS_LOGOS}};
+let CLASS_HEADS={}; // portraits envoyés par le hub (trop lourds pour la page)
 const CAP={1:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},2:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},3:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},4:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},5:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},6:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},7:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},8:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},9:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},10:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},11:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},12:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},13:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},14:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},15:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},16:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},17:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},18:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},20:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]},21:{14:[[0,1],[100,2],[200,3],[300,4]],10:[[0,1],[100,2],[200,3],[300,4]],12:[[0,3]],13:[[0,1],[100,2],[200,3],[300,4]],15:[[0,1],[100,2],[200,3],[300,4]],11:[[0,1]]}};
 const capOf=(breed,cid,v)=>{ const tiers=CAP[breed]?.[cid]; if(!tiers||v<=0) return 0; let s=0; for(let x=0;x<v;x++){ let c=tiers[0][1]; for(const [th,cc] of tiers) if(x>=th) c=cc; s+=c; } return s; };
 let SD=null, SItems=new Map(), SChars={}, CB=new Map(), stuffAsked=false, stuffErr="", pickSlot=null, stuffQ="", delArm=false, pStats=new Set(), pMin=1, pMax=200;
@@ -489,21 +496,68 @@ function curStuff(){
 }
 function statsOf(st){
   const tot=new Map();
-  Object.values(st.eq).forEach(id=>{ const it=SItems.get(id); if(it) it[5].forEach(([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z; tot.set(c,t); }); });
+  Object.values(st.eq).forEach(id=>{ const it=SItems.get(id); if(it) it[5].forEach(([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z||a; tot.set(c,t); }); });
   return [...tot.entries()].sort((x,y)=>(SChars[x[0]]||"").localeCompare(SChars[y[0]]||"","fr"));
 }
 const sgn=v=>(v>0?"+":"")+v;
 function levelAt(sp,lv){ let best=null; for(const l of sp[3]) if(l[1]<=lv) best=l; return best; }
+const grade={}; // grade affiché par sort (sinon : celui du niveau du personnage)
+const statLines=a=>{ const d=el("div","stats-lines"); a.forEach(t=>d.append(el("span",null,t))); return d; };
+function spellInfo(l){
+  const t=[l[2]+" PA", "Portée "+(l[3]===l[4]?l[4]:l[3]+"-"+l[4])];
+  if(l[5]) t.push("Critique "+l[5]+" %");
+  if(l[6]) t.push(l[6]+" par tour");
+  if(l[7]) t.push(l[7]+" par cible");
+  if(l[8]) t.push("Relance "+l[8]+" tour"+(l[8]>1?"s":""));
+  if(l[9]) t.push("Relance initiale "+l[9]);
+  return "Dès le niveau "+l[1]+" · "+t.join(" · ");
+}
+// dégâts et soins recalculés avec le stuff affiché : base × (100 + caractéristique + puissance) % + dommages fixes
+const ELEMS={Neutre:["Force","neutre"],Terre:["Force","terre"],Feu:["Intelligence","feu"],Eau:["Chance","eau"],Air:["Agilité","air"]};
+const DMG=/(-?\d+)(?: à (-?\d+))? (dommages|vol|soins) (du meilleur élément|Neutre|Terre|Feu|Eau|Air)/;
+function fighter(st){
+  const eq={}; statsOf(st).forEach(([c,[,z]])=>{ const n=SChars[c]||""; eq[n]=(eq[n]||0)+z; });
+  const id=n=>(Object.entries(SChars).find(([,v])=>v===n)||[])[0];
+  const item=n=>eq[n]||0;
+  return {item, car:n=>item(n)+((st.base||{})[id(n)]||0)+((st.parcho||{})[id(n)]||0)};
+}
+function hit(f,min,max,kind,elem,crit){
+  const pct=Math.max(0,100+f.car(ELEMS[elem][0])+(kind==="soins"?0:f.car("Puissance")));
+  const flat=kind==="soins" ? f.item("Soins") : f.item("Dommages")+f.item(elem)+(crit?f.item("Critiques"):0);
+  const one=v=>Math.max(0,Math.floor((Math.floor(v*pct/100)+flat)*(100+f.item("Sorts (%)"))/100));
+  return [one(min),one(max)];
+}
+function dmgLines(a,f,crit){
+  const d=el("div","stats-lines");
+  a.forEach(t=>{
+    const m=t.match(DMG);
+    if(!m){ d.append(el("span",null,t)); return; }
+    const min=+m[1], max=m[2]===undefined?min:+m[2];
+    // « meilleur élément » : celui qui tape le plus fort avec ce stuff
+    const elem=ELEMS[m[4]] ? m[4] : Object.keys(ELEMS).reduce((best,e)=>hit(f,min,max,m[3],e,crit)[1]>hit(f,min,max,m[3],best,crit)[1]?e:best,"Terre");
+    const [x,y]=hit(f,min,max,m[3],elem,crit);
+    const span=el("span","el-"+ELEMS[elem][1], t.replace(DMG,(x===y?x:x+" à "+y)+" "+m[3]+" "+m[4]));
+    span.title="Base : "+t;
+    d.append(span);
+  });
+  return d;
+}
 function drawSpells(b,st){
   const br=CB.get(st.breed);
   if(!br){ b.append(el("div","more","Choisis une classe ci-dessus pour voir ses sorts.")); return; }
   const list=el("div","card sstats");
   [...br[3]].sort((x,y)=>(x[3][0]?x[3][0][1]:0)-(y[3][0]?y[3][0][1]:0) || x[1].localeCompare(y[1],"fr")).forEach(sp=>{
-    const row=el("div","rec"); const im=el("img"); im.src=sp[2]; im.referrerPolicy="no-referrer"; im.alt="";
-    const cur=levelAt(sp,st.lv), first=sp[3][0];
-    const nmEl=el("div","nm");
-    nmEl.append(el("b",null,sp[1]), el("span",null, cur ? "Niv. sort "+cur[0]+" · "+cur[2]+" PA" : (first ? "Dès le niveau "+first[1]+" · "+first[2]+" PA" : "Pas de données")));
-    row.append(im,nmEl); list.append(row);
+    const row=el("div","rec spell"); const im=el("img"); im.src=sp[2]; im.referrerPolicy="no-referrer"; im.alt="";
+    const l=sp[3].find(x=>x[0]===grade[sp[0]]) || levelAt(sp,st.lv) || sp[3][0];
+    const body=el("div","sbody"); body.append(el("div","sn",sp[1]));
+    if(sp[4]) body.append(el("div","sdesc",sp[4]));
+    if(l){
+      if(sp[3].length>1){ const g=el("div","grades"); sp[3].forEach(x=>{ const bt=el("button","wood"+(x===l?" on":""),"Niv. "+x[0]); bt.onclick=()=>{ grade[sp[0]]=x[0]; draw(); }; g.append(bt); }); body.append(g); }
+      const f=fighter(st);
+      body.append(el("div","sm",spellInfo(l)), dmgLines(l[10],f,false));
+      if(l[11].length){ body.append(el("div","sm","Coup critique :"), dmgLines(l[11],f,true)); }
+    } else body.append(el("div","sm","Pas de données"));
+    row.append(im,body); list.append(row);
   });
   b.append(list);
 }
@@ -511,6 +565,7 @@ function slotEl(st,key,label){
   const id=st.eq[key], it=id!=null?SItems.get(id):null;
   const d=el("div","slot"+(pickSlot===key?" on":"")+(key==="arme"?" wide":""));
   d.title=label;
+  if(it) d.title=it[1]+"\n"+(it[6]||[]).join("\n");
   if(it){ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; d.append(im, el("span","sn",it[1])); }
   else d.append(el("span",null,label));
   d.onclick=()=>{ pickSlot=pickSlot===key?null:key; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
@@ -572,8 +627,14 @@ function drawStuff(b){
   const sp=(v,label)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), el("span",null,label)); return d; };
   const nameBox=el("div","spcard spname",st.n); left.append(nameBox);
   const b1=el("div","spcard spgrid"), c1=el("div","spcol"), c2=el("div","spcol");
-  c1.append(sp("—","PdV"), sp("—","PP"), sp(val("PA"),"PA"), sp(val("PM"),"PM"), sp(val("Portée"),"PO"));
-  c2.append(sp(val("Initiative"),"Initiative"), sp(val("Critique"),"Critique"), sp(val("Prospection"),"PI"), sp(val("Soin"),"Soin"));
+  // bases du personnage et formules de niveau (équipement + base + parcho)
+  const car=n=>{ const k=String(idOf(n)); return val(n)+((st.base||{})[k]||0)+((st.parcho||{})[k]||0); };
+  const tiers=n=>Math.floor(Math.max(0,car(n))/10);
+  const pdv=50+5*st.lv+car("Vitalité");
+  const pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")), pm=Math.min(6,3+val("PM"));
+  const ini=val("Initiative")+["Force","Intelligence","Chance","Agilité"].reduce((s,n)=>s+car(n),0);
+  c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP"), sp(pa,"PA"), sp(pm,"PM"), sp(Math.min(6,val("Portée")),"PO"));
+  c2.append(sp(ini,"Initiative"), sp(val("Critique"),"Critique"), sp(1+val("Invocation"),"Invoc."), sp(val("Soins"),"Soins"));
   b1.append(c1,c2);
   const b2=el("div","spcard"), base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
   const hd=el("div","sprow sphead"); hd.append(el("span",null,"Caractéristique"), el("span","spn","Base"), el("span","spn","Parcho")); b2.append(hd);
@@ -585,10 +646,11 @@ function drawStuff(b){
   });
   const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), el("span",null,"Puissance")); b2.append(pu);
   const capT=[10,11,12,13,14,15].reduce((s,cid)=>s+capOf(st.breed,cid,base[String(cid)]||0),0);
-  const cr=el("div","sprow"); cr.append(el("b",null,String(capT)), el("span",null,"Capital utilisé")); b2.append(cr);
+  const cr=el("div","sprow"); cr.append(el("b",null,capT+" / "+5*(st.lv-1)), el("span",null,"Capital utilisé")); b2.append(cr);
   const b3=el("div","spcard spgrid"), d1=el("div","spcol"), d2=el("div","spcol");
-  d1.append(sp(val("Fuite"),"Fuite"), sp(val("Esquive PA"),"Esq. PA"), sp(val("Esquive PM"),"Esq. PM"), sp(val("Pods"),"Pods"));
-  d2.append(sp(val("Tacle"),"Tacle"), sp(val("Retrait PA"),"Ret. PA"), sp(val("Retrait PM"),"Ret. PM"));
+  const agi=tiers("Agilité"), sag=tiers("Sagesse");
+  d1.append(sp(agi+val("Fuite"),"Fuite"), sp(sag+val("Esquive PA"),"Esq. PA"), sp(sag+val("Esquive PM"),"Esq. PM"), sp(1000+5*st.lv+5*car("Force")+val("Pods"),"Pods"));
+  d2.append(sp(agi+val("Tacle"),"Tacle"), sp(sag+val("Retrait PA"),"Ret. PA"), sp(sag+val("Retrait PM"),"Ret. PM"));
   b3.append(d1,d2);
   left.append(b1,b2,b3);  const mid=el("div","figure");
   const cols=el("div","fcols");
@@ -597,7 +659,9 @@ function drawStuff(b){
   [["coiffe","Coiffe"],["arme","Arme"],["anneau2","Anneau"],["bouclier","Bouclier"],["cape","Cape"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
   const br=CB.get(st.breed);
   const perso=el("div","fperso");
-  if(br){ const im=el("img"); im.src=CLASS_IMG[br[0]]||br[2]; im.referrerPolicy="no-referrer"; im.alt=""; perso.append(im, el("b",null,br[1]), el("span",null,"Niveau "+st.lv)); }
+  if(br){ const h=CLASS_HEADS[br[0]]; if(h){ const im=el("img"); im.src=h[st.f?1:0]; im.alt=""; perso.append(im); }
+    const sex=el("button","wood",st.f?"Femme":"Homme"); sex.title="Changer le portrait"; sex.onclick=()=>{ st.f=!st.f; save(); draw(); };
+    perso.append(el("b",null,br[1]), el("span",null,"Niveau "+st.lv), sex); }
   else perso.append(el("span",null,"Choisis une classe pour afficher les sorts"));
   cols.append(lc, perso, rc);
   const dofusRow=el("div","fdofus");
@@ -628,7 +692,7 @@ function drawStuff(b){
       if(!rows.length){ list.append(el("div","more","Aucun objet ne correspond.")); return; }
       rows.forEach(it=>{
         const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
-        const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]));
+        const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines(it[6]||[]));
         row.append(im, nmEl); row.title=it[1];
         row.onclick=()=>{ st.eq[pickSlot]=it[0]; pickSlot=null; stuffQ=""; save(); draw(); };
         list.append(row);
@@ -645,12 +709,19 @@ function drawStuff(b){
 const TYPE_SLOTS={1:["amulette"],9:["anneau1","anneau2"],10:["ceinture"],11:["bottes"],16:["coiffe"],17:["cape"],18:["familier"],82:["bouclier"],
   23:["dofus1","dofus2","dofus3","dofus4","dofus5","dofus6"],2:["arme"],3:["arme"],4:["arme"],5:["arme"],6:["arme"],7:["arme"],8:["arme"],19:["arme"],22:["arme"]};
 const RECH_CATS=[["Toutes catégories",null],["Amulette",[1]],["Anneau",[9]],["Ceinture",[10]],["Bottes",[11]],["Coiffe",[16]],["Cape",[17]],["Familier",[18]],["Bouclier",[82]],["Dofus",[23]],["Arme",[2,3,4,5,6,7,8,19,22]]];
-let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat=0;
+let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat="0";
+// tous les autres objets du jeu : chargés seulement quand on les demande
+let ALL=null, allAsked=false, allMsg="";
 function drawSearch(b,st){
   const box=el("div","card pick");
   const row1=el("div","r"); const q=el("input"); q.placeholder="Nom de l'objet…"; q.value=rQ;
-  const cat=el("select"); RECH_CATS.forEach((c,i)=>cat.append(new Option(c[0], String(i)))); cat.value=String(rCat);
+  const cat=el("select"); RECH_CATS.forEach((c,i)=>cat.append(new Option(i?c[0]:"Tous les équipements", String(i))));
+  cat.append(new Option("Tous les objets du jeu","all"));
+  if(ALL) Object.entries(ALL.types).filter(([id])=>ALL.used.has(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,n])=>cat.append(new Option(n,"t"+id)));
+  cat.value=rCat;
   row1.append(q,cat); box.append(row1);
+  const everything=rCat==="all"||rCat[0]==="t";
+  if(everything && !ALL){ if(!allAsked){ allAsked=true; send({t:"allItems"}); } box.append(el("div","more", allMsg||"Chargement de tous les objets… La première fois prend quelques minutes.")); }
   const row2=el("div","r");
   const mn=el("input"); mn.type="number"; mn.min=1; mn.max=200; mn.value=rMin; mn.className="lv"; mn.title="Niveau minimum";
   const mx=el("input"); mx.type="number"; mx.min=1; mx.max=200; mx.value=rMax; mx.className="lv"; mx.title="Niveau maximum";
@@ -663,21 +734,25 @@ function drawSearch(b,st){
   const list=el("div","list");
   const fill=()=>{
     list.textContent="";
-    const f=plain(rQ), types=RECH_CATS[rCat][1];
-    const rows=[...SItems.values()].filter(it=>(!types||types.includes(it[4])) && it[3]>=rMin && it[3]<=rMax && (!f||plain(it[1]).includes(f)) && [...rStats].every(c=>it[5].some(e=>e[0]===c)))
+    const f=plain(rQ), types=rCat[0]==="t"?[+rCat.slice(1)]:(RECH_CATS[+rCat]||[])[1];
+    const names=[...rStats].map(c=>SChars[c]||"");
+    const pool=rCat==="all"?[...SItems.values(), ...(ALL?ALL.items:[])]:(rCat[0]==="t"?(ALL?ALL.items:[]):[...SItems.values()]);
+    // équipement : stats chiffrées ; autres objets : le nom de la stat dans leurs lignes
+    const has=it=>Array.isArray(it[6]) ? [...rStats].every(c=>it[5].some(e=>e[0]===c)) : names.every(n=>it[5].some(t=>t.includes(n)));
+    const rows=pool.filter(it=>(!types||types.includes(it[4])) && it[3]>=(everything?0:rMin) && it[3]<=rMax && (!f||plain(it[1]).includes(f)) && has(it))
       .sort((a,c)=>c[3]-a[3]||a[1].localeCompare(c[1],"fr"));
     if(!rows.length){ list.append(el("div","more","Aucun objet ne correspond.")); return; }
     rows.slice(0,100).forEach(it=>{
       const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
-      const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]));
-      row.append(im,nmEl); row.title="Équiper : "+it[1];
+      const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines((Array.isArray(it[6])?it[6]:it[5])||[]));
+      row.append(im,nmEl); row.title=TYPE_SLOTS[it[4]]?"Équiper : "+it[1]:it[1];
       row.onclick=()=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(!keys.length) return; st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Équipé : "+it[1]); };
       list.append(row);
     });
     if(rows.length>100) list.append(el("div","more","… "+(rows.length-100)+" autres : affine la recherche"));
   };
   q.oninput=()=>{ rQ=q.value; fill(); };
-  cat.onchange=()=>{ rCat=+cat.value; fill(); };
+  cat.onchange=()=>{ rCat=cat.value; draw(); };
   mn.onchange=()=>{ rMin=Math.min(200,Math.max(1,parseInt(mn.value)||1)); fill(); };
   mx.onchange=()=>{ rMax=Math.min(200,Math.max(1,parseInt(mx.value)||200)); fill(); };
   box.append(list); b.append(box); fill();
@@ -962,7 +1037,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "init":{
       const s=m.state||{};
       if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
-      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, breed:Number.isInteger(x.breed)?x.breed:undefined, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}}));
+      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
       if(Number.isInteger(s.job)) S.job=s.job;
@@ -984,6 +1059,10 @@ window.chrome.webview.addEventListener("message",ev=>{
       draw(); prefetchIcons(); break;
     case "error": if(!D){ const b=$("body"); b.textContent=""; const e=el("div","empty",m.text); const r=el("button","wood","Réessayer"); r.onclick=()=>{ prog=""; draw(); send({t:"reload"}); }; e.append(el("br"),el("br"),r); b.append(e); } else toast(m.text); break;
     case "activated": if(S.mode==="stuff") send({t:"big",on:true}); break; // onglet réaffiché : la fenêtre reprend sa grande taille
+    case "allItems": ALL=m.data; ALL.used=new Set(ALL.items.map(it=>it[4])); if(S.mode==="stuff") draw(); break;
+    case "allError": allMsg=m.text; allAsked=false; if(S.mode==="stuff") draw(); break;
+    case "allProgress": if(!ALL){ allMsg="Chargement de tous les objets ("+Math.floor(m.n*100/m.total)+" %)… Une fois par mois seulement."; if(S.mode==="stuff"&&S.stuffTab==="rech"&&m.n%1000<50) draw(); } break;
+    case "heads": CLASS_HEADS=m.data||{}; break;
     case "stuffData":
       SD=m.data; SChars=SD.chars||{}; SItems=new Map((SD.items||[]).map(it=>[it[0],it])); CB=new Map((SD.breeds||[]).map(br=>[br[0],br]));
       draw(); break;

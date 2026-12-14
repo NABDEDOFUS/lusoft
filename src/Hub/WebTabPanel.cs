@@ -90,8 +90,7 @@ public abstract class WebTabPanel : Panel
             // thème posé dès le chargement (pas de flash), puis suivi en direct
             core.NavigateToString(ReadResource(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{Theme.P.Name}\">")
                 .Replace("{{DOFUS_OCRE}}", GameIcon("dofus-ocre.png", "https://api.dofusdb.fr/img/items/23012.png"))
-                .Replace("{{DOFUS_EMERAUDE}}", GameIcon("dofus-emeraude.png", "https://api.dofusdb.fr/img/items/23002.png"))
-            .Replace("{{CLASS_LOGOS}}", ClassLogosJson()));
+                .Replace("{{DOFUS_EMERAUDE}}", GameIcon("dofus-emeraude.png", "https://api.dofusdb.fr/img/items/23002.png")));
             Theme.Changed += ApplyTheme;
             Disposed += (_, _) => Theme.Changed -= ApplyTheme;
         }
@@ -178,20 +177,16 @@ public abstract class WebTabPanel : Panel
         return "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
     }
 
-    /// Modèles des classes du jeu (skins\classe-N.png, N = identifiant de la classe) : {"N": image} pour l'onglet Stuff.
-    static string ClassLogosJson()
+    /// Têtes des classes (skins\<classe>[-f].png) pour l'onglet Stuff : {"id": [homme, femme]}, d'après les classes reçues.
+    protected static string ClassHeadsJson(string stuffJson)
     {
-        var asm = Assembly.GetExecutingAssembly();
         var o = new JsonObject();
-        foreach (string n in asm.GetManifestResourceNames())
+        foreach (var breed in (JsonNode.Parse(stuffJson)?["breeds"] as JsonArray ?? new()).OfType<JsonArray>())
         {
-            var m = System.Text.RegularExpressions.Regex.Match(n, @"\.skins\.classe-(\d+)\.png$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (!m.Success) continue;
-            using var s = asm.GetManifestResourceStream(n);
-            if (s == null) continue;
-            using var ms = new MemoryStream();
-            s.CopyTo(ms);
-            o[m.Groups[1].Value] = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
+            if (breed.Count < 2) continue;
+            string key = ClassIcons.Key(breed[1]?.ToString() ?? "");
+            string male = GameIcon(key + ".png", "");
+            if (male.Length > 0) o[breed[0]!.ToString()] = new JsonArray(male, GameIcon(key + "-f.png", male));
         }
         return o.ToJsonString();
     }

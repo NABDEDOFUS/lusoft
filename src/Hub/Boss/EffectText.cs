@@ -18,9 +18,12 @@ public sealed class EffectText
 
     static readonly int[] StateEffects = { 950, 951, 952 };
     static readonly int[] SummonEffects = { 181, 405, 1008, 1011, 2796 };
-    static readonly int[] SpellByNum = { 792, 1160, 2160, 1017, 1018, 1019, 2792, 2794, 400, 401, 402, 1091, 1165, 2022, 1045, 1036, 286, 290, 291 };
+    static readonly int[] SpellByNum = { 281, 282, 283, 284, 285, 287, 288, 289, 292, 293, 294, 792, 1160, 2160, 1017, 1018, 1019, 2792, 2794, 400, 401, 402, 1091, 1165, 2022, 1045, 1036, 286, 290, 291 };
 
     public EffectText(HttpClient http) => _http = http;
+
+    /// « #1 : … » désigne un sort par son identifiant, quel que soit l'effet.
+    bool BySpell(int id) => SpellByNum.Contains(id) || (_tpl.TryGetValue(id, out var t) && t.StartsWith("#1 :"));
 
     static int I(JsonNode? n) => GuideStore.Int(n);
 
@@ -46,12 +49,13 @@ public sealed class EffectText
         await Fill(_tpl, list.Select(e => I(e["effectId"])), "effects", o => GuideStore.Str(o["description"]?["fr"]));
         await Fill(_states, list.Where(e => StateEffects.Contains(I(e["effectId"]))).Select(e => I(e["value"])), "spell-states", o => GuideStore.Str(o["name"]?["fr"]));
         await Fill(_monsters, list.Where(e => SummonEffects.Contains(I(e["effectId"]))).Select(e => I(e["diceNum"])), "monsters", o => GuideStore.Str(o["name"]?["fr"]));
-        await Fill(_spells, list.Where(e => SpellByNum.Contains(I(e["effectId"]))).Select(e => I(e["diceNum"]))
+        await Fill(_spells, list.Where(e => BySpell(I(e["effectId"]))).Select(e => I(e["diceNum"]))
                                  .Concat(list.Where(e => I(e["effectId"]) == 406).Select(e => I(e["value"]))), "spells", o => GuideStore.Str(o["name"]?["fr"]));
     }
 
     static readonly Regex Cond = new(@"\{\{((?:~.)+)([^}]*)\}\}");
     static readonly Regex Tag = new(@"<[^>]*>");
+    static readonly Regex Link = new(@"\{\{\w+,[^{}]*?::([^{}]*)\}\}"); // {{spell,id,grade::Nom}}
 
     /// Une ligne lisible, ou "" si l'effet n'a pas de texte (effets techniques invisibles en jeu).
     public string Render(JsonObject e)
@@ -62,7 +66,7 @@ public sealed class EffectText
         string p1 = n1 == 0 ? "" : n1.ToString(), p2 = n2 == 0 ? "" : n2.ToString(), p3 = n3 == 0 ? "" : n3.ToString();
         if (StateEffects.Contains(id) && _states.TryGetValue(n3, out var st) && st.Length > 0) p3 = st;
         if (SummonEffects.Contains(id) && _monsters.TryGetValue(n1, out var mo) && mo.Length > 0) { p1 = mo; p2 = ""; }
-        if (SpellByNum.Contains(id) && _spells.TryGetValue(n1, out var sp) && sp.Length > 0) { p1 = sp; p2 = ""; }
+        if (BySpell(id) && _spells.TryGetValue(n1, out var sp) && sp.Length > 0) { p1 = sp; p2 = ""; }
         if (id == 406 && _spells.TryGetValue(n3, out var sp3) && sp3.Length > 0) { p2 = sp3; p3 = sp3; }
 
         string text = Cond.Replace(tpl, m =>
@@ -73,12 +77,12 @@ public sealed class EffectText
                 ok &= flags[i] switch
                 {
                     '1' => p1.Length > 0, '2' => p2.Length > 0, '3' => p3.Length > 0,
-                    'p' => Math.Max(n1, n2) > 1, 's' => Math.Max(n1, n2) <= 1,
+                    'p' => Math.Max(n1, n2) > 1, 's' => Math.Max(n1, n2) <= 1, 'z' => Math.Max(n1, n2) == 0,
                     _ => true,
                 };
             return ok ? m.Groups[2].Value : "";
         });
-        text = text.Replace("#1", p1).Replace("#2", p2).Replace("#3", p3);
+        text = Link.Replace(text.Replace("#1", p1).Replace("#2", p2).Replace("#3", p3), "$1"); // les noms d'états contiennent des liens
         text = Regex.Replace(Tag.Replace(text, ""), @"\s+", " ").Trim().Trim(':').Trim();
         if (text.Length == 0) return "";
 

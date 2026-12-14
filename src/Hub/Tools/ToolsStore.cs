@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace DofusTurnFocus.Hub;
 
@@ -151,7 +152,84 @@ public sealed class ToolsStore
     // types d'objets équipables : 1 amulette, 9 anneau, 10 ceinture, 11 bottes, 16 coiffe, 17 cape, 18 familier, 23 dofus ;
     // armes : 2 arc, 3 baguette, 4 bâton, 5 dague, 6 épée, 7 marteau, 8 pelle, 19 hache, 22 faux
     static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 23, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
-    string StuffPath => Path.Combine(_dir, "stuff-v2.json"); // v2 : avec les classes et leurs sorts
+    string StuffPath => Path.Combine(_dir, "stuff-v3.json"); // v3 : effets en texte et détail des sorts
+    string AllPath => Path.Combine(_dir, "objets-v1.json");
+    static readonly TimeSpan AllAge = TimeSpan.FromDays(30); // 21 000 objets : on ne les reprend pas chaque semaine
+    static readonly int[] Weapons = { 2, 3, 4, 5, 6, 7, 8, 19, 22 };
+    readonly EffectText _texts = new(Http); // toujours appelé sous _gate
+
+    static IEnumerable<JsonObject> Objs(JsonNode? n) => (n as JsonArray)?.OfType<JsonObject>() ?? Enumerable.Empty<JsonObject>();
+
+    /// Effets en lignes lisibles (PrepareAsync appelé avant).
+    JsonArray Lines(JsonNode? effects) => new(Objs(effects).Select(_texts.Render).Where(t => t.Length > 0 && !t.Contains("#4")).Select(t => (JsonNode)t).ToArray());
+
+    /// Lignes d'un objet ; pour une arme, PA, portée et critique en tête.
+    JsonArray ItemLines(JsonObject it)
+    {
+        var l = Lines(it["possibleEffects"]);
+        if (!Weapons.Contains(GuideStore.Int(it["typeId"]))) return l;
+        int min = GuideStore.Int(it["minRange"]), max = GuideStore.Int(it["range"]), crit = GuideStore.Int(it["criticalHitProbability"]);
+        string head = $"{GuideStore.Int(it["apCost"])} PA · Portée {(min == max ? $"{max}" : $"{min}-{max}")}";
+        if (crit > 0) head += $" · Critique {crit} % (+{GuideStore.Int(it["criticalHitBonus"])})";
+        l.Insert(0, (JsonNode)head);
+        return l;
+    }
+
+    const string ItemSelect = "&$select[]=id&$select[]=name&$select[]=iconId&$select[]=level&$select[]=typeId&$select[]=possibleEffects" +
+                              "&$select[]=apCost&$select[]=minRange&$select[]=range&$select[]=criticalHitProbability&$select[]=criticalHitBonus";
+
+    /// Tous les objets hors équipements : {types: {id: nom}, items: [[id, nom, icône, niveau, type, [lignes]]]}.
+    public async Task<string> AllItemsJsonAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            string? cached = File.Exists(AllPath) ? File.ReadAllText(AllPath) : null;
+            if (cached != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(AllPath) < AllAge) return cached;
+            try
+            {
+                string json = await Task.Run(DownloadAllAsync);
+                Write(AllPath, json);
+                return json;
+            }
+            catch when (cached != null) { return cached; }
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// Avancement de la liste de tous les objets (faits, total).
+    public event Action<int, int>? AllProgress;
+
+    async Task<string> DownloadAllAsync()
+    {
+        var types = new JsonObject();
+        for (int skip = 0; skip < 2000; skip += 50)
+        {
+            var data = await PageAsync($"/item-types?$limit=50&$skip={skip}&$select[]=id&$select[]=name");
+            foreach (var t in data.OfType<JsonObject>()) types[GuideStore.Int(t["id"]).ToString()] = Fr(t["name"]);
+            if (data.Count < 50) break;
+        }
+        var head = JsonNode.Parse(await Http.GetStringAsync(Api + "/items?$limit=0"));
+        int total = GuideStore.Int(head?["total"]), seen = 0;
+        var items = new JsonArray();
+        for (int skip = 0; skip < 100000; skip += 50)
+        {
+            var data = await PageAsync($"/items?$limit=50&$skip={skip}&$sort[id]=1{ItemSelect}");
+            await _texts.PrepareAsync(data.OfType<JsonObject>().SelectMany(it => Objs(it["possibleEffects"])));
+            foreach (var it in data.OfType<JsonObject>())
+            {
+                int type = GuideStore.Int(it["typeId"]);
+                string name = Fr(it["name"]);
+                if (name.Length > 0 && !StuffTypes.Contains(type))
+                    items.Add(new JsonArray(GuideStore.Int(it["id"]), name, GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), type, ItemLines(it)));
+            }
+            seen += data.Count;
+            AllProgress?.Invoke(seen, total);
+            if (data.Count < 50) break;
+        }
+        if (total == 0 || seen < total * 9 / 10) throw new InvalidDataException("objets incomplets");
+        return new JsonObject { ["types"] = types, ["items"] = items }.ToJsonString();
+    }
 
     /// Équipements et statistiques (onglet Stuff) : {chars: {id: nom}, items: [[id, nom, icône, niveau, type, [[stat, min, max]...]]]}.
     /// Même principe que les métiers : téléchargé une fois, gardé 7 jours, le vieux fichier sert hors ligne.
@@ -189,7 +267,8 @@ public sealed class ToolsStore
         foreach (int type in StuffTypes)
             for (int skip = 0; skip < 5000; skip += 50)
             {
-                var data = await PageAsync($"/items?$limit=50&$skip={skip}&typeId={type}&$select[]=id&$select[]=name&$select[]=iconId&$select[]=level&$select[]=typeId&$select[]=effects");
+                var data = await PageAsync($"/items?$limit=50&$skip={skip}&typeId={type}&$select[]=effects{ItemSelect}");
+                await _texts.PrepareAsync(data.OfType<JsonObject>().SelectMany(it => Objs(it["possibleEffects"])));
                 foreach (var it in data.OfType<JsonObject>())
                 {
                     var eff = new JsonArray();
@@ -198,7 +277,7 @@ public sealed class ToolsStore
                         int c = GuideStore.Int(e["characteristic"]);
                         if (chars.ContainsKey(c.ToString())) eff.Add(new JsonArray(c, GuideStore.Int(e["from"]), GuideStore.Int(e["to"])));
                     }
-                    items.Add(new JsonArray(GuideStore.Int(it["id"]), Fr(it["name"]), GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), GuideStore.Int(it["typeId"]), eff));
+                    items.Add(new JsonArray(GuideStore.Int(it["id"]), Fr(it["name"]), GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), GuideStore.Int(it["typeId"]), eff, ItemLines(it)));
                 }
                 if (data.Count < 50) break;
             }
@@ -221,21 +300,24 @@ public sealed class ToolsStore
         if (breeds.Count < 10) throw new InvalidDataException("classes incomplètes");
 
         var spellIds = breeds.SelectMany(b => b.Spells).Distinct().ToArray();
-        var spells = new Dictionary<int, (string Name, string Img, int[] Levels)>();
+        var spells = new Dictionary<int, (string Name, string Img, int[] Levels, string Desc)>();
         for (int b0 = 0; b0 < spellIds.Length; b0 += 50)
         {
             string q = string.Concat(spellIds.Skip(b0).Take(50).Select(i => $"&id[$in][]={i}"));
-            foreach (var s in (await PageAsync($"/spells?$limit=50{q}&$select[]=id&$select[]=name&$select[]=iconId&$select[]=spellLevels")).OfType<JsonObject>())
-                spells[GuideStore.Int(s["id"])] = (Fr(s["name"]), $"{Api}/img/spells/sort_{GuideStore.Int(s["iconId"])}.png", (s["spellLevels"] as JsonArray ?? new()).Select(GuideStore.Int).ToArray());
+            foreach (var s in (await PageAsync($"/spells?$limit=50{q}&$select[]=id&$select[]=name&$select[]=iconId&$select[]=spellLevels&$select[]=description")).OfType<JsonObject>())
+                spells[GuideStore.Int(s["id"])] = (Fr(s["name"]), $"{Api}/img/spells/sort_{GuideStore.Int(s["iconId"])}.png", (s["spellLevels"] as JsonArray ?? new()).Select(GuideStore.Int).ToArray(),
+                    Regex.Replace(Fr(s["description"]), "<[^>]*>", "").Trim());
         }
 
         var levelIds = spells.Values.SelectMany(s => s.Levels).Distinct().ToArray();
-        var levels = new Dictionary<int, (int Grade, int MinLvl, int Ap)>();
+        var levels = new Dictionary<int, JsonObject>();
         for (int b0 = 0; b0 < levelIds.Length; b0 += 50)
         {
             string q = string.Concat(levelIds.Skip(b0).Take(50).Select(i => $"&id[$in][]={i}"));
-            foreach (var l in (await PageAsync($"/spell-levels?$limit=50{q}&$select[]=id&$select[]=grade&$select[]=minPlayerLevel&$select[]=apCost")).OfType<JsonObject>())
-                levels[GuideStore.Int(l["id"])] = (GuideStore.Int(l["grade"]), GuideStore.Int(l["minPlayerLevel"]), GuideStore.Int(l["apCost"]));
+            foreach (var l in (await PageAsync($"/spell-levels?$limit=50{q}&$select[]=id&$select[]=grade&$select[]=minPlayerLevel&$select[]=apCost&$select[]=minRange&$select[]=range&$select[]=criticalHitProbability" +
+                "&$select[]=maxCastPerTurn&$select[]=maxCastPerTarget&$select[]=minCastInterval&$select[]=initialCooldown&$select[]=effects&$select[]=criticalEffect")).OfType<JsonObject>())
+                levels[GuideStore.Int(l["id"])] = l;
+            await _texts.PrepareAsync(levels.Values.SelectMany(l => Objs(l["effects"]).Concat(Objs(l["criticalEffect"]))));
         }
 
         var result = new JsonArray();
@@ -246,9 +328,16 @@ public sealed class ToolsStore
             {
                 if (!spells.TryGetValue(sid, out var s)) continue;
                 var lv = new JsonArray();
-                foreach (int lid in s.Levels.Where(levels.ContainsKey).OrderBy(lid => levels[lid].Grade))
-                    lv.Add(new JsonArray(levels[lid].Grade, levels[lid].MinLvl, levels[lid].Ap));
-                sp.Add(new JsonArray(sid, s.Name, s.Img, lv));
+                foreach (int lid in s.Levels.Where(levels.ContainsKey).OrderBy(lid => GuideStore.Int(levels[lid]["grade"])))
+                {
+                    // [grade, niveau requis, PA, PO min, PO max, critique %, par tour, par cible, relance, relance initiale, [effets], [effets critiques]]
+                    var l = levels[lid];
+                    int V(string k) => GuideStore.Int(l[k]);
+                    lv.Add(new JsonArray(V("grade"), V("minPlayerLevel"), V("apCost"), V("minRange"), V("range"), V("criticalHitProbability"),
+                                         V("maxCastPerTurn"), V("maxCastPerTarget"), V("minCastInterval"), V("initialCooldown"),
+                                         Lines(l["effects"]), Lines(l["criticalEffect"])));
+                }
+                sp.Add(new JsonArray(sid, s.Name, s.Img, lv, s.Desc));
             }
             result.Add(new JsonArray(b.Id, b.Name, b.Img, sp));
         }

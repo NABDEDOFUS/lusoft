@@ -15,6 +15,7 @@ public sealed class ToolsPanel : WebTabPanel
 
     public ToolsPanel(FileLog log) : base(log, "tools.html", "Outils", "Chargement des outils…")
     {
+        _store.AllProgress += (n, total) => Post(new JsonObject { ["t"] = "allProgress", ["n"] = n, ["total"] = total });
         _store.Progress += (n, total) => Post(new JsonObject { ["t"] = "progress", ["n"] = n, ["total"] = total });
         AddTool(Picto.Refresh, "Retélécharger les données des métiers", "reload");
         _ = PrefetchAsync(); // dès le lancement du hub : données prêtes avant de passer hors ligne
@@ -47,6 +48,10 @@ public sealed class ToolsPanel : WebTabPanel
             case "stuff":
                 await SendStuff();
                 break;
+            case "allItems":
+                try { PostRaw("{\"t\":\"allItems\",\"data\":" + await _store.AllItemsJsonAsync() + "}"); }
+                catch (Exception ex) { Post(new JsonObject { ["t"] = "allError", ["text"] = "Impossible de charger tous les objets : " + Reason(ex) }); }
+                break;
             case "treasureNames":
                 try { PostRaw("{\"t\":\"treasureNames\",\"names\":" + await _treasure.NamesJsonAsync() + "}"); }
                 catch (Exception ex) { Post(new JsonObject { ["t"] = "treasureError", ["text"] = "Noms des indices indisponibles : " + Reason(ex) }); }
@@ -77,7 +82,12 @@ public sealed class ToolsPanel : WebTabPanel
 
     async Task SendStuff()
     {
-        try { PostRaw("{\"t\":\"stuffData\",\"data\":" + await _store.StuffJsonAsync() + "}"); }
+        try
+        {
+            string json = await _store.StuffJsonAsync();
+            PostRaw("{\"t\":\"heads\",\"data\":" + ClassHeadsJson(json) + "}"); // avant les données : l'écran les affiche
+            PostRaw("{\"t\":\"stuffData\",\"data\":" + json + "}");
+        }
         catch (Exception ex) { Post(new JsonObject { ["t"] = "stuffError", ["text"] = "Impossible de charger les équipements : " + Reason(ex) + ". Il faut internet une première fois." }); }
     }
 
