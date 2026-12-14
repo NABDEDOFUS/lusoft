@@ -553,6 +553,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 /* en-tête non repliable (Ingrédients à réunir) : pas de main, pas de survol, plus d'espace au-dessus */
 .sh.static{cursor:default;margin-top:22px;user-select:none}
 .sh.static:hover{background:var(--card)}.sh.static:hover h2{color:var(--text)}
+.copyable{cursor:pointer}.copyable:hover{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -1295,7 +1296,9 @@ function drawNeeds(b,entries,withOwned){
   [...need].sort((a,c)=>item(a[0]).name.localeCompare(item(c[0]).name,"fr")).forEach(([id,q])=>{
     const own=withOwned?(S.owned[id]||0):0;
     const row=el("div","card need"+(withOwned&&own>=q?" ok":""));
-    row.append(icon(id), el("span","nm",item(id).name), el("span","q","× "+n(q)));
+    const nmEl=el("span","nm copyable",item(id).name); nmEl.title="Cliquer pour copier le nom";
+    nmEl.onclick=()=>{ send({t:"copy", text:item(id).name}); toast("Copié : "+item(id).name); };
+    row.append(icon(id), nmEl, el("span","q","× "+n(q)));
     if(withOwned){
       const i=el("input"); i.type="number"; i.min=0; i.value=own||""; i.placeholder="0"; i.title="Combien tu en as déjà";
       const left=el("span","left",own>=q?"complet":"manque "+n(q-own));
@@ -1353,7 +1356,8 @@ function drawList(b){
   S.list.forEach((x,k)=>{
     const r=byResult.get(x[0]);
     const row=el("div","card rec"); row.append(icon(r.res));
-    const nm=el("div","nm"); nm.append(el("b",null,item(r.res).name),el("span",null,"Niv. "+r.lvl+" · "+jobName(r.job))); row.append(nm);
+    const nm=el("div","nm"); const nb=el("b","copyable",item(r.res).name); nb.title="Cliquer pour copier le nom"; nb.onclick=()=>{ send({t:"copy", text:item(r.res).name}); toast("Copié : "+item(r.res).name); };
+    nm.append(nb,el("span",null,"Niv. "+r.lvl+" · "+jobName(r.job))); row.append(nm);
     const q=el("input","qty"); q.type="number"; q.min=1; q.value=x[1]; q.title="Quantité";
     q.onchange=()=>{ x[1]=Math.max(1,Math.min(100000,parseInt(q.value,10)||1)); save(); draw(); };
     const del=el("button","x","✕"); del.title="Retirer de la liste"; del.onclick=()=>{ S.list.splice(k,1); save(); draw(); };
