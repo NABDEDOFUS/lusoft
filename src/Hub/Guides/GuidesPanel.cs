@@ -92,6 +92,10 @@ public sealed class GuidesPanel : WebTabPanel
 
     /// Page de la quête sur Dofus pour les Noobs : adresse déduite du nom (« Ambition ambigüe » → ambition-ambigue.html),
     /// vérifiée une fois ; si elle n'existe pas, la recherche du site sur ce nom.
+    /// Nom comparable : sans accents, apostrophes (droites ou typographiques), espaces ni casse.
+    static string Flat(string t) => new string(t.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD)
+        .Where(c => char.IsLetterOrDigit(c) && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
+
     async Task<string> QuestUrlAsync(string name)
     {
         name = System.Net.WebUtility.HtmlDecode(name); // les données des guides portent « l&#039;eau » : sans ça ni l'adresse déduite ni la recherche ne trouvent la quête
@@ -120,10 +124,11 @@ public sealed class GuidesPanel : WebTabPanel
             {
                 string html = await QuestHttp.GetStringAsync(search);
                 foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(html, @"<li>\s*<a href=""(/[^""]+\.html)"">\s*<h3>\s*([^<]+?)\s*</h3>"))
-                    if (string.Equals(System.Net.WebUtility.HtmlDecode(m.Groups[2].Value), name, StringComparison.OrdinalIgnoreCase)) { url = "https://www.dofuspourlesnoobs.com" + m.Groups[1].Value; break; }
+                    if (Flat(System.Net.WebUtility.HtmlDecode(m.Groups[2].Value)) == Flat(name)) { url = "https://www.dofuspourlesnoobs.com" + m.Groups[1].Value; break; }
             }
             catch { }
         }
+        if (url == search) Log.Write("Quête sans page sur le site, recherche ouverte : « " + name + " »");
         return _questUrls[name] = url;
     }
 
