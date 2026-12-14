@@ -1105,7 +1105,16 @@ function treArrow(v){
     inp.type="number"; inp.value=T[key]; inp.placeholder=lab;
     const set=v=>{ T[key]=v; T.mapId=null; T.dir=""; T.hints=null; T.sel=null; draw(); };
     ind.onclick=()=>set(T[key]-1); plus.onclick=()=>set(T[key]+1);
-    inp.onchange=()=>set(parseInt(inp.value)||0);
+    // Tab : le « change » redessine la page et le champ suivant disparaît ; on valide au blur, puis on remet le focus sur le champ visé
+    inp.dataset.k=key; let tabbing=false;
+    inp.onkeydown=e=>{ if(e.key==="Tab") tabbing=true; };
+    inp.onchange=()=>{ if(!tabbing) set(parseInt(inp.value)||0); };
+    inp.addEventListener("blur",e=>{
+      if(!tabbing) return; tabbing=false;
+      const v=parseInt(inp.value)||0, fk=e.relatedTarget&&e.relatedTarget.dataset?e.relatedTarget.dataset.k:null;
+      if(v===T[key]) return; set(v);
+      if(fk) setTimeout(()=>{ const n=document.querySelector('.treCell input[data-k="'+fk+'"]'); if(n) n.focus(); },0);
+    });
     // au clic, la valeur est sélectionnée : taper remplace ce qui est écrit
     let fresh=false; inp.onfocus=()=>{ fresh=true; inp.select(); };
     inp.onmouseup=e=>{ if(fresh){ e.preventDefault(); fresh=false; } };
