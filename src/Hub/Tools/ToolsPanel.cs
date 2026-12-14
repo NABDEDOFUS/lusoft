@@ -7,7 +7,7 @@ namespace DofusTurnFocus.Hub;
 /// Tout est calculé dans la page à partir des données gardées sur le PC : marche sans connexion.
 public sealed class ToolsPanel : WebTabPanel
 {
-    static readonly string[] Hosts = { "dofusdb.fr" };
+    static readonly string[] Hosts = { "dofusdb.fr", "dofusbook.net", "d-bk.net" };
     protected override string[] LinkHosts => Hosts;
 
     readonly ToolsStore _store = new();
