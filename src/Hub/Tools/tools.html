@@ -427,6 +427,9 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stnew{display:flex;justify-content:center;gap:8px;margin-bottom:10px}
 .stdlg textarea{width:100%;box-sizing:border-box;resize:vertical;padding:6px 8px;font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:8px}
 .stmsg{color:var(--sub);min-height:1.2em}
+.stlink{display:flex;align-items:center;gap:8px}
+.stlink:empty{display:none}
+.stlink span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}
 .stgridm{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .stcard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--input);box-shadow:var(--shin);color:var(--sub);font-size:12px;min-width:0}
 .stcard img,.stcard .nohead{width:64px;height:64px;object-fit:contain;line-height:64px;font-size:26px}
@@ -671,19 +674,6 @@ let stOpen=false; // false : le menu des stuffs
 const headImg=(breed,f)=>{ const h=CLASS_HEADS[breed]; if(!h) return null; const im=el("img"); im.src=h[f?1:0]; im.alt=""; return im; };
 // ---------- partage et import d'un stuff ----------
 const normName=s=>plain(s).replace(/[’´`]/g,"'").replace(/[^\S\n]+/g," ").trim();
-function stuffCode(st){
-  const v=[st.n, st.lv, st.breed||0, st.f?1:0, SLOTS.map(s=>st.eq[s[0]]||0), st.base||{}, st.parcho||{}];
-  return "LUSOFT1:"+btoa(unescape(encodeURIComponent(JSON.stringify(v))));
-}
-// code reçu d'un autre LuSoft : tout est revérifié avant d'entrer dans la liste
-function readCode(code){
-  let v; try{ v=JSON.parse(decodeURIComponent(escape(atob(code)))); }catch(e){ return null; }
-  if(!Array.isArray(v)||typeof v[0]!=="string"||!Array.isArray(v[4])) return null;
-  const nums=o=>Object.fromEntries(Object.entries(o&&typeof o==="object"?o:{}).filter(([k,n])=>/^\w{1,20}$/.test(k)&&Number.isInteger(n)&&n>=0&&n<=2000).slice(0,12));
-  const eq={};
-  SLOTS.forEach((s,i)=>{ const it=SItems.get(v[4][i]); if(it&&s[2].includes(it[4])) eq[s[0]]=it[0]; });
-  return {n:v[0].slice(0,40), lv:Math.min(200,Math.max(1,parseInt(v[1])||200)), breed:CB.has(v[2])?v[2]:undefined, f:v[3]===1, eq, base:nums(v[5]), parcho:nums(v[6])};
-}
 // texte copié d'une page de stuff (DofusBook ou autre) : les objets sont reconnus à leur nom
 function readPage(text){
   let t=normName(text);
@@ -699,36 +689,56 @@ function readPage(text){
   // classe retenue seulement si une seule est nommée (un menu les liste souvent toutes)
   const cls=[...CB.values()].filter(c=>new RegExp("(^|[^a-z0-9])"+normName(c[1])+"($|[^a-z0-9])").test(t));
   const lv=/niveau\s*:?\s*(\d{1,3})/.exec(t);
-  return {n:"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):200, breed:cls.length===1?cls[0][0]:undefined, eq, base:{}, parcho:{}};
+  return {n:"Import", lv:lv?Math.min(200,Math.max(1,+lv[1])):0, breed:cls.length===1?cls[0][0]:undefined, eq, base:{}, parcho:{}};
 }
-function importDialog(){
+const DBK=/^https:\/\/(?:[a-z]+\.)?(?:dofusbook\.net|d-bk\.net)\/\S*$/i;
+let dbkTarget=null, dbkClose=null;
+function applyStuff(st,target){
+  if(target){ target.eq=st.eq; if(st.breed) target.breed=st.breed; if(st.lv) target.lv=st.lv; S.cur=S.stuffs.indexOf(target); }
+  else { if(S.stuffs.length>=50) return false; st.lv=st.lv||200; S.stuffs.push(st); S.cur=S.stuffs.length-1; }
+  S.stuffTab="eq"; stOpen=true; pickSlot=null; save(); draw();
+  toast(Object.keys(st.eq).length+" objets importés");
+  return true;
+}
+// texte renvoyé par la fenêtre DofusBook
+function takePage(text){
+  const st=readPage(text), target=S.stuffs.includes(dbkTarget)?dbkTarget:null;
+  if(st&&target) st.link=target.link; else if(st) st.link=dbkTarget&&dbkTarget.link;
+  const ok=!!st&&applyStuff(st,target);
+  if(ok&&dbkClose) dbkClose();
+  send({t:"dbkDone", ok});
+}
+// sans « target » : nouveau stuff ; avec : lien DofusBook gardé sur ce stuff, et son contenu remplacé
+function importDialog(target){
   const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); };
   const esc=e=>{ if(e.key==="Escape") close(); };
   const x=el("button","wood","×"); x.setAttribute("aria-label","Fermer"); x.onclick=close;
-  const head=el("div","stdhead"); head.append(el("b",null,"Importer un stuff"), x);
-  const area=el("textarea"); area.rows=7; area.placeholder="Colle ici un lien DofusBook, le texte copié de sa page, ou un code LuSoft.";
+  const head=el("div","stdhead"); head.append(el("b",null,target?"Lien DofusBook":"Importer un stuff"), x);
+  const area=el("textarea"); area.rows=7; area.placeholder="Colle ici un lien DofusBook (ou le texte copié de sa page).";
   const msg=el("div","stmsg");
+  const open=url=>{ dbkTarget=target||{link:url}; dbkClose=close; send({t:"dbk", url}); area.value="";
+    msg.textContent="La page s'ouvre dans LuSoft. Une fois le stuff affiché, clique sur « Intégrer ce stuff »."; };
   const go=()=>{
     const text=area.value.trim(); if(!text) return;
-    const link=/^https:\/\/(?:[a-z]+\.)?(?:dofusbook\.net|d-bk\.net)\/\S*$/i.exec(text);
-    if(link){ send({t:"url", url:text}); area.value=""; area.focus();
-      msg.textContent="La page s'ouvre dans ton navigateur. Une fois le stuff affiché : Ctrl+A puis Ctrl+C, et colle ici."; return; }
-    const code=/LUSOFT1:([A-Za-z0-9+\/=]+)/.exec(text), st=code?readCode(code[1]):readPage(text);
-    if(!st){ msg.textContent=code?"Ce code n'est pas lisible : recopie-le en entier.":"Aucun objet reconnu dans ce texte."; return; }
-    if(S.stuffs.length>=50){ msg.textContent="50 stuffs au maximum."; return; }
-    S.stuffs.push(st); S.cur=S.stuffs.length-1; S.stuffTab="eq"; stOpen=true; pickSlot=null; close(); save(); draw();
-    toast(Object.keys(st.eq).length+" objets importés");
+    if(DBK.test(text)){ if(target){ target.link=text; save(); showLink(); } open(text); return; }
+    const st=readPage(text);
+    if(!st){ msg.textContent="Aucun objet reconnu dans ce texte."; return; }
+    if(applyStuff(st,target)) close(); else msg.textContent="50 stuffs au maximum.";
   };
-  const cancel=el("button","wood","Annuler"); cancel.onclick=close;
-  const good=el("button","wood on","Importer"); good.onclick=go;
+  const saved=el("div","stlink");
+  function showLink(){ saved.textContent=""; if(!target||!target.link) return;
+    const b=el("button","wood","Ouvrir la page"); b.onclick=()=>open(target.link); saved.append(el("span",null,target.link), b); }
+  showLink();
+  const cancel=el("button","wood","Fermer"); cancel.onclick=close;
+  const good=el("button","wood on","Valider"); good.onclick=go;
   const foot=el("div","stfoot"); foot.append(cancel, good);
-  box.append(head, area, msg, foot); back.append(box);
+  box.append(head, saved, area, msg, foot); back.append(box);
   back.onclick=e=>{ if(e.target===back) close(); };
   document.addEventListener("keydown",esc); document.body.append(back); area.focus();
 }
 function drawStuffMenu(b){
   const add=el("button","wood on","+ Créer un stuff"); add.onclick=()=>stuffDialog(null);
-  const imp=el("button","wood","Importer"); imp.onclick=importDialog;
+  const imp=el("button","wood","Importer"); imp.onclick=()=>importDialog();
   const acts=el("div","stnew"); acts.append(add, imp); b.append(acts);
   if(!S.stuffs.length){ b.append(el("div","more","Aucun stuff pour l'instant.")); return; }
   const grid=el("div","stgridm");
@@ -781,8 +791,8 @@ function drawStuff(b){
   const bar=el("div","stbar stopen");
   const back=el("button","wood","‹ Mes stuffs"); back.onclick=()=>{ stOpen=false; pickSlot=null; draw(); };
   const edit=el("button","wood","Modifier"); edit.onclick=()=>stuffDialog(st);
-  const share=el("button","wood","Copier le code"); share.onclick=()=>{ send({t:"copy", text:stuffCode(st)}); toast("Code du stuff copié"); };
-  bar.append(back, el("b",null,st.n), el("span",null,"Niv. "+st.lv), share, edit);
+  const link=el("button","wood","Lien DofusBook"); link.onclick=()=>importDialog(st);
+  bar.append(back, el("b",null,st.n), el("span",null,"Niv. "+st.lv), link, edit);
   b.append(bar);
 
   // onglets : équipement, sorts de la classe, recherche d'objets
@@ -1255,7 +1265,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "init":{
       const s=m.state||{};
       if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
-      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}}));
+      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
       if(Number.isInteger(s.job)) S.job=s.job;
@@ -1281,6 +1291,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "allError": allMsg=m.text; allAsked=false; if(S.mode==="stuff") draw(); break;
     case "allProgress": if(!ALL){ allMsg="Chargement de tous les objets ("+Math.floor(m.n*100/m.total)+" %)… Une fois par mois seulement."; if(S.mode==="stuff"&&S.stuffTab==="rech"&&m.n%1000<50) draw(); } break;
     case "heads": CLASS_HEADS=m.data||{}; break;
+    case "dbkText": takePage(String(m.text||"")); break;
     case "stuffData":
       SD=m.data; SChars=SD.chars||{}; SItems=new Map((SD.items||[]).map(it=>[it[0],it])); CB=new Map((SD.breeds||[]).map(br=>[br[0],br]));
       draw(); break;

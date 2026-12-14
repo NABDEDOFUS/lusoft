@@ -1,0 +1,75 @@
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace DofusTurnFocus.Hub;
+
+/// Page DofusBook ouverte par l'utilisateur dans le hub. Le bouton reprend le texte affiché (rien n'est
+/// lu sans ce clic, rien n'est demandé au site en dehors de la page elle-même).
+sealed class DofusBookForm : Form
+{
+    readonly WebView2 _web = new() { Dock = DockStyle.Fill };
+    readonly Label _info = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.SubText, Font = Theme.BodyFont(9.5f) };
+
+    /// Texte visible de la page, demandé par le bouton.
+    public event Action<string>? PageText;
+
+    /// Seules adresses acceptées : https sur dofusbook.net ou d-bk.net.
+    public static bool Allowed(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps &&
+        new[] { "dofusbook.net", "d-bk.net" }.Any(h => u.Host.Equals(h, StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith("." + h, StringComparison.OrdinalIgnoreCase));
+
+    public DofusBookForm()
+    {
+        Text = "DofusBook";
+        BackColor = Theme.Bg;
+        ClientSize = Theme.Sz(1000, 720);
+        StartPosition = FormStartPosition.CenterScreen;
+        ShowIcon = false;
+        var bar = new Panel { Dock = DockStyle.Top, Height = Theme.Px(44), Padding = Theme.Pad(8, 6, 8, 6) };
+        var take = new WoodButton { Text = "Intégrer ce stuff", Dock = DockStyle.Right, Width = Theme.Px(170) };
+        take.Click += async (_, _) => await TakeAsync();
+        _info.Text = "Quand le stuff est affiché, clique sur « Intégrer ce stuff ».";
+        bar.Controls.Add(_info);
+        bar.Controls.Add(take);
+        Controls.Add(_web);
+        Controls.Add(bar);
+    }
+
+    public void Say(string text) => _info.Text = text;
+
+    public async Task OpenAsync(string url)
+    {
+        if (!Allowed(url)) return;
+        if (_web.CoreWebView2 == null)
+        {
+            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppPaths.Dir, "webview"));
+            await _web.EnsureCoreWebView2Async(env);
+            var core = _web.CoreWebView2!;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.IsPasswordAutosaveEnabled = false;
+            core.Settings.IsGeneralAutofillEnabled = false;
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.IsWebMessageEnabled = false;
+            // la fenêtre reste sur DofusBook : ni autre site, ni fenêtre surgissante, ni téléchargement, ni autorisation
+            core.NavigationStarting += (_, e) => { if (!Allowed(e.Uri)) e.Cancel = true; };
+            core.NewWindowRequested += (_, e) => e.Handled = true;
+            core.DownloadStarting += (_, e) => e.Cancel = true;
+            core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+        }
+        _web.CoreWebView2!.Navigate(url);
+    }
+
+    async Task TakeAsync()
+    {
+        if (_web.CoreWebView2 == null) return;
+        try
+        {
+            // texte affiché, puis noms portés par les images (objets montrés en icônes)
+            string json = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.body.innerText+'\\n'+[...document.querySelectorAll('img[alt],[title]')].map(e=>e.alt||e.title).join('\\n')).slice(0,200000)");
+            if (JsonSerializer.Deserialize<string>(json) is { Length: > 0 } text) PageText?.Invoke(text);
+        }
+        catch (Exception ex) { Say("Impossible de lire la page : " + ex.Message); }
+    }
+}

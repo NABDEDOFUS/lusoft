@@ -144,7 +144,7 @@ public abstract class WebTabPanel : Panel
                 case "copy":
                 {
                     string text = S(m, "text");
-                    if (text.Length is 0 or > 2000) return; // 2000 : un code de stuff
+                    if (text.Length is 0 or > 300) return;
                     if (ClipWatcher.Set(text)) Copied?.Invoke(text);
                     else
                     {

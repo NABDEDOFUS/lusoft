@@ -7,7 +7,7 @@ namespace DofusTurnFocus.Hub;
 /// Tout est calculé dans la page à partir des données gardées sur le PC : marche sans connexion.
 public sealed class ToolsPanel : WebTabPanel
 {
-    static readonly string[] Hosts = { "dofusdb.fr", "dofusbook.net", "d-bk.net" };
+    static readonly string[] Hosts = { "dofusdb.fr" };
     protected override string[] LinkHosts => Hosts;
 
     readonly ToolsStore _store = new();
@@ -64,6 +64,13 @@ public sealed class ToolsPanel : WebTabPanel
             case "treasure":
                 await SendHints(m);
                 break;
+            case "dbk":
+                await OpenDofusBook(S(m, "url"));
+                break;
+            case "dbkDone":
+                if (B(m, "ok")) _dbk?.Close();
+                else _dbk?.Say("Aucun objet reconnu : attends que le stuff soit affiché, puis réessaie.");
+                break;
             case "big":
                 _big = B(m, "on") && Visible; // pas d'agrandissement si un autre onglet est affiché
                 BigChanged?.Invoke(_big);
@@ -107,6 +114,21 @@ public sealed class ToolsPanel : WebTabPanel
             PostRaw("{\"t\":\"treasure\",\"data\":" + json + "}");
         }
         catch (Exception ex) { Post(new JsonObject { ["t"] = "treasureError", ["text"] = "Indices indisponibles : " + Reason(ex) }); }
+    }
+
+    DofusBookForm? _dbk;
+
+    async Task OpenDofusBook(string url)
+    {
+        if (!DofusBookForm.Allowed(url)) return;
+        if (_dbk == null || _dbk.IsDisposed)
+        {
+            _dbk = new DofusBookForm { TopMost = FindForm()?.TopMost == true };
+            _dbk.PageText += text => Post(new JsonObject { ["t"] = "dbkText", ["text"] = text });
+            _dbk.Show(FindForm());
+        }
+        _dbk.Activate();
+        await _dbk.OpenAsync(url);
     }
 
     /// Fenêtre agrandie pour le stuff (true) ou taille normale (false).
