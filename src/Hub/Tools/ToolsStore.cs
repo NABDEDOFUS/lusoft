@@ -152,8 +152,8 @@ public sealed class ToolsStore
 
     // types d'objets équipables : 1 amulette, 9 anneau, 10 ceinture, 11 bottes, 16 coiffe, 17 cape, 18 familier, 23 dofus ;
     // armes : 2 arc, 3 baguette, 4 bâton, 5 dague, 6 épée, 7 marteau, 8 pelle, 19 hache, 22 faux
-    static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 121, 331, 332, 333, 23, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
-    string StuffPath => Path.Combine(_dir, "stuff-v5.json"); // v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
+    static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 121, 331, 332, 333, 23, 151, 217, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
+    string StuffPath => Path.Combine(_dir, "stuff-v6.json"); // v6 : trophées ; v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
     string AllPath => Path.Combine(_dir, "objets-v1.json");
     static readonly TimeSpan AllAge = TimeSpan.FromDays(30); // 21 000 objets : on ne les reprend pas chaque semaine
     static readonly int[] Weapons = { 2, 3, 4, 5, 6, 7, 8, 19, 22 };
