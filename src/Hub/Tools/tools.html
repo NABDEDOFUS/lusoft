@@ -332,7 +332,11 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sname{display:none}
 .sprow input{width:52px;text-align:center;font-family:var(--display);font-size:13px;padding:1px 3px}
 .sphead{color:var(--sub);font-size:11.5px;margin-bottom:2px}
-.stlayout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr);gap:8px;align-items:start;margin-bottom:10px}
+.stlayout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr);grid-template-areas:"l m" "l r";gap:8px;align-items:start;margin-bottom:10px}
+.stlayout>.spanel{grid-area:l}.stlayout>.figure{grid-area:m}.stlayout>.fright{grid-area:r;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.flv{display:flex;align-items:center;gap:8px;justify-content:center;font-family:var(--display)}.flv input{width:64px;font-size:14px;padding:2px 6px;text-align:center}
+@media (min-width:1100px){.stlayout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}.stlayout>.fright{display:flex;flex-direction:column}
+ .stlayout .fcols{grid-template-columns:76px minmax(0,300px) 76px!important}.stlayout .fcol .slot{width:76px!important;height:76px!important}.stlayout .fperso img{width:130px;height:130px}}
 .figure{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fcols{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center}
 .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -352,7 +356,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .fdofus{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .fdofus .slot{min-height:58px;padding:3px 12px}
 .fdofus .slot img{width:26px;height:26px}
-@media (max-width:520px){ .stlayout{grid-template-columns:1fr} }
+@media (max-width:520px){ .stlayout{grid-template-columns:1fr;grid-template-areas:"l" "m" "r"} .stlayout>.fright{grid-template-columns:1fr} }
 .panel{padding:12px 14px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:2fr 1fr 1.3fr 1fr auto;gap:8px;align-items:end}
 @media (max-width:560px){ .grid{grid-template-columns:1fr 1fr} }
@@ -982,20 +986,24 @@ function drawStuff(b){
   left.append(b1,b2,b3);  const mid=el("div","figure");
   const cols=el("div","fcols");
   const lc=el("div","fcol"), rc=el("div","fcol");
-  [["amulette","Amulette"],["bouclier","Bouclier"],["anneau1","Anneau"],["ceinture","Ceinture"],["bottes","Bottes"]].forEach(([k,l])=>lc.append(slotEl(st,k,l)));
-  [["coiffe","Coiffe"],["arme","Arme"],["anneau2","Anneau"],["cape","Cape"],["familier","Familier"],["monture","Monture"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
+  // même répartition que le créateur de référence : coiffe, cape, arme, bouclier, familier, monture | amulette, anneaux, ceinture, bottes
+  [["coiffe","Coiffe"],["cape","Cape"],["arme","Arme"],["bouclier","Bouclier"],["familier","Familier"],["monture","Monture"]].forEach(([k,l])=>lc.append(slotEl(st,k,l)));
+  [["amulette","Amulette"],["anneau1","Anneau"],["anneau2","Anneau"],["ceinture","Ceinture"],["bottes","Bottes"]].forEach(([k,l])=>rc.append(slotEl(st,k,l)));
   const br=CB.get(st.breed);
   const perso=el("div","fperso");
   if(br){ const h=CLASS_HEADS[br[0]]; if(h){ const corps=h[st.f?3:2], im=el("img",corps?"corps":""); im.src=corps||h[st.f?1:0]; im.alt=""; perso.append(im); }
     const sex=el("button","wood",st.f?"Femme":"Homme"); sex.title="Changer le portrait"; sex.onclick=()=>{ st.f=!st.f; save(); draw(); };
-    perso.append(el("b",null,br[1]), el("span",null,"Niveau "+st.lv), sex); }
+    perso.append(el("b",null,br[1]), sex); }
   else perso.append(el("span",null,"Choisis une classe pour afficher les sorts"));
   cols.append(lc, perso, rc);
   const dofusRow=el("div","fdofus");
   [1,2,3,4,5,6].forEach(i=>dofusRow.append(slotEl(st,"dofus"+i,"Dofus")));
-  const fres=el("div","spgrid"); fres.append(b4,b5); // sous les Dofus : tout tient sans défiler
-  mid.append(cols, dofusRow, fres);
-  lay.append(left, mid);
+  const fright=el("div","fright"); fright.append(b4,b5); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
+  const lvRow=el("div","flv"), lvIn=el("input"); lvIn.type="number"; lvIn.min=1; lvIn.max=200; lvIn.value=st.lv;
+  lvIn.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lvIn.value)||200)); save(); draw(); };
+  lvRow.append(el("b",null,"Niveau"), lvIn);
+  mid.append(lvRow, cols, dofusRow);
+  lay.append(left, mid, fright);
   b.append(lay);
 
   // recherche d'objet pour l'emplacement ouvert : nom, niveau min/max, stats
