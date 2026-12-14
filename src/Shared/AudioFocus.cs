@@ -14,6 +14,12 @@ public static class AudioFocus
     static int _active;                           // processus qui a le son (écrit sans verrou : le fil de l'interface n'attend jamais l'audio)
     static bool _enabled, _withMoonlight;
     static System.Threading.Timer? _timer;
+    // fondu en cours, par session (un programme peut en avoir une par sortie audio) : niveau réglé par
+    // l'utilisateur et part entendue (1 = tout, 0 = rien). Une session absente d'ici est au repos.
+    static readonly Dictionary<(int pid, int n), (float level, float gain)> Fades = new();
+    static System.Threading.Timer? _step;
+    static long _last;
+    const int FadeMs = 300, StepMs = 20;
 
     /// Processus gérés : clients Dofus, et streams Moonlight si demandé (hub).
     static bool Managed(string name) =>
@@ -71,18 +77,62 @@ public static class AudioFocus
             }
             try
             {
-                var seen = new HashSet<int>();
-                foreach (var (pid, vol) in Sessions())
+                long now = Environment.TickCount64;
+                float part = Math.Clamp((Fades.Count > 0 ? now - _last : StepMs) / (float)FadeMs, 0f, .25f);
+                _last = now;
+                var seen = new HashSet<(int pid, int n)>();
+                foreach (var (key, vol) in Numbered())
                 {
-                    seen.Add(pid);
-                    if (!Managed(NameOf(pid))) continue;
-                    bool mute = pid != active;
-                    SetMute(vol, mute);
-                    if (mute) Muted.Add(pid); else Muted.Remove(pid);
+                    seen.Add(key);
+                    if (!Managed(NameOf(key.pid))) continue;
+                    Step(key, vol, key.pid == active, part);
                 }
-                Muted.IntersectWith(seen); // programme fermé : son numéro peut resservir à un autre, on l'oublie
+                // programme fermé : son numéro peut resservir à un autre, on l'oublie
+                Muted.IntersectWith(seen.Select(k => k.pid));
+                foreach (var key in Fades.Keys.Where(k => !seen.Contains(k)).ToList()) Fades.Remove(key);
+                if (Fades.Count > 0)
+                {
+                    _step ??= new System.Threading.Timer(_ => Reapply());
+                    _step.Change(StepMs, Timeout.Infinite);
+                }
             }
             catch { }
+        }
+    }
+
+    /// Un pas du fondu vers « entendu » ou « coupé ». Changer de fenêtre en plein fondu change seulement le sens :
+    /// on repart du niveau en cours.
+    static void Step((int pid, int n) key, ISimpleAudioVolume vol, bool heard, float part)
+    {
+        if (!Fades.TryGetValue(key, out var f))
+        {
+            bool muted = vol.GetMute(out bool m) == 0 && m;
+            if (muted != heard) { if (muted) Muted.Add(key.pid); else Muted.Remove(key.pid); return; } // déjà au repos
+            if (vol.GetMasterVolume(out float level) != 0) return;
+            f = (level, muted ? 0f : 1f);
+            if (muted) { vol.SetMasterVolume(0f, ref _ctx); SetMute(vol, false); }
+        }
+        float gain = Math.Clamp(f.gain + (heard ? part : -part), 0f, 1f);
+        if (gain != (heard ? 1f : 0f))
+        {
+            vol.SetMasterVolume(f.level * gain, ref _ctx);
+            Fades[key] = (f.level, gain);
+            if (!heard) Muted.Add(key.pid);
+            return;
+        }
+        // arrivé : le niveau de l'utilisateur est remis (Windows le garde d'une fois sur l'autre)
+        if (!heard) { SetMute(vol, true); Muted.Add(key.pid); } else Muted.Remove(key.pid);
+        vol.SetMasterVolume(f.level, ref _ctx);
+        Fades.Remove(key);
+    }
+
+    static IEnumerable<((int pid, int n) key, ISimpleAudioVolume vol)> Numbered()
+    {
+        var count = new Dictionary<int, int>();
+        foreach (var (pid, vol) in Sessions())
+        {
+            count[pid] = count.GetValueOrDefault(pid) + 1;
+            yield return ((pid, count[pid]), vol);
         }
     }
 
@@ -100,12 +150,16 @@ public static class AudioFocus
     {
         try
         {
-            if (Muted.Count > 0)
-                foreach (var (pid, vol) in Sessions())
-                    if (Muted.Contains(pid)) SetMute(vol, false);
+            if (Muted.Count > 0 || Fades.Count > 0)
+                foreach (var (key, vol) in Numbered())
+                {
+                    if (Fades.TryGetValue(key, out var f)) vol.SetMasterVolume(f.level, ref _ctx);
+                    if (Muted.Contains(key.pid)) SetMute(vol, false);
+                }
         }
         catch { }
         Muted.Clear();
+        Fades.Clear();
     }
 
     /// Nom lu à chaque fois (pas de cache) : le numéro d'un Dofus fermé peut resservir à un autre programme,
