@@ -153,7 +153,7 @@ public sealed class ToolsStore
     // types d'objets équipables : 1 amulette, 9 anneau, 10 ceinture, 11 bottes, 16 coiffe, 17 cape, 18 familier, 23 dofus ;
     // armes : 2 arc, 3 baguette, 4 bâton, 5 dague, 6 épée, 7 marteau, 8 pelle, 19 hache, 22 faux
     static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 121, 331, 332, 333, 23, 151, 217, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
-    string StuffPath => Path.Combine(_dir, "stuff-v6.json"); // v6 : trophées ; v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
+    string StuffPath => Path.Combine(_dir, "stuff-v7.json"); // v7 : noms des panoplies ; v6 : trophées ; v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
     string AllPath => Path.Combine(_dir, "objets-v1.json");
     static readonly TimeSpan AllAge = TimeSpan.FromDays(30); // 21 000 objets : on ne les reprend pas chaque semaine
     static readonly int[] Weapons = { 2, 3, 4, 5, 6, 7, 8, 19, 22 };
@@ -289,13 +289,13 @@ public sealed class ToolsStore
     }
 
     /// Classes et leurs sorts : [id, nom, image, [[id du sort, nom, image, [[niveau du sort, niveau requis, PA]...]]...]].
-    /// Bonus de panoplie : {idPanoplie: [bonus à 1 pièce, à 2 pièces, …]}, chaque bonus = [[carac, min, max]…] (seulement les caracs visibles).
+    /// Bonus de panoplie : {idPanoplie: [nom, [bonus à 1 pièce, à 2 pièces, …]]}, chaque bonus = [[carac, min, max]…] (seulement les caracs visibles).
     async Task<JsonObject> DownloadSetsAsync(JsonObject chars)
     {
         var sets = new JsonObject();
         for (int skip = 0; skip < 5000; skip += 50)
         {
-            var data = await PageAsync($"/item-sets?$limit=50&$skip={skip}&$select[]=id&$select[]=effects&$select[]=isCosmetic");
+            var data = await PageAsync($"/item-sets?$limit=50&$skip={skip}&$select[]=id&$select[]=name&$select[]=effects&$select[]=isCosmetic");
             foreach (var st in data.OfType<JsonObject>())
             {
                 if (st["isCosmetic"]?.GetValue<bool>() == true) continue;
@@ -310,7 +310,7 @@ public sealed class ToolsStore
                     }
                     byCount.Add(one);
                 }
-                sets[GuideStore.Int(st["id"]).ToString()] = byCount;
+                sets[GuideStore.Int(st["id"]).ToString()] = new JsonArray(Fr(st["name"]), byCount); // [nom, bonus par nombre de pièces]
             }
             if (data.Count < 50) break;
         }

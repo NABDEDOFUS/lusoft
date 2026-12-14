@@ -683,7 +683,7 @@ function statsOf(st){
   const add=([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z||a; tot.set(c,t); };
   const inSet=new Map();
   Object.values(st.eq).forEach(id=>{ const it=SItems.get(id); if(it){ it[5].forEach(add); if(it[7]) inSet.set(it[7],(inSet.get(it[7])||0)+1); } });
-  inSet.forEach((n,sid)=>{ const b=((SD&&SD.sets)||{})[sid]; if(b&&n>1&&b[n-1]) b[n-1].forEach(add); }); // bonus de panoplie : total pour n pièces équipées
+  inSet.forEach((n,sid)=>{ const b=((SD&&SD.sets)||{})[sid]; if(b&&n>1&&b[1][n-1]) b[1][n-1].forEach(add); }); // bonus de panoplie : total pour n pièces équipées
   return [...tot.entries()].sort((x,y)=>(SChars[x[0]]||"").localeCompare(SChars[y[0]]||"","fr"));
 }
 const sgn=v=>(v>0?"+":"")+v;
@@ -1126,11 +1126,31 @@ function statPicker(set){
 let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat="0";
 // tous les autres objets du jeu : chargés seulement quand on les demande
 let ALL=null, allAsked=false, allMsg="";
+// panoplies : nom, pièces connues, bonus complet ; un clic équipe toutes les pièces
+function fillSets(list,st,f){
+  const pieces=new Map(); SItems.forEach(it=>{ if(it[7]>0){ if(!pieces.has(it[7])) pieces.set(it[7],[]); pieces.get(it[7]).push(it); } });
+  const names=[...rStats].map(c=>c);
+  const rows=Object.entries((SD&&SD.sets)||{}).map(([id,[n,bon]])=>({id:+id,n,bon,items:pieces.get(+id)||[]}))
+    .filter(x=>x.items.length>1 && (!f||plain(x.n).includes(f)) && Math.max(...x.items.map(i=>i[3]))>=rMin && Math.max(...x.items.map(i=>i[3]))<=rMax
+      && names.every(c=>x.bon.some(l=>l.some(e=>e[0]===c))||x.items.some(i=>i[5].some(e=>e[0]===c))))
+    .sort((a,c)=>Math.max(...c.items.map(i=>i[3]))-Math.max(...a.items.map(i=>i[3]))||a.n.localeCompare(c.n,"fr"));
+  if(!rows.length){ list.append(el("div","more",SD&&SD.sets?"Aucune panoplie ne correspond.":"Panoplies pas encore téléchargées (relance l'onglet Stuff).")); return; }
+  rows.slice(0,100).forEach(x=>{
+    const lvl=Math.max(...x.items.map(i=>i[3])), full=[...x.bon].reverse().find(l=>l.length)||[];
+    const row=el("div","rec"), nm=el("div","nm");
+    const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+x.items[0][2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
+    nm.append(el("b",null,x.n), el("span",null,"Niv. "+lvl+" · "+x.items.length+" pièces"), statLines(full.map(([c,a,z])=>(z&&z!==a?a+" à "+z:a)+" "+(SChars[c]||""))));
+    row.append(im,nm); row.title="Équiper toute la panoplie : "+x.items.map(i=>i[1]).join(", ");
+    row.onclick=()=>{ x.items.forEach(it=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(keys.length) st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; }); S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Panoplie équipée : "+x.n); };
+    list.append(row);
+  });
+  if(rows.length>100) list.append(el("div","more","… "+(rows.length-100)+" autres : affine la recherche"));
+}
 function drawSearch(b,st){
   const box=el("div","card pick");
   const row1=el("div","r"); const q=el("input"); q.placeholder="Nom de l'objet…"; q.value=rQ;
   const cat=el("select"); RECH_CATS.forEach((c,i)=>cat.append(new Option(i?c[0]:"Tous les équipements", String(i))));
-  cat.append(new Option("Tous les objets du jeu","all"));
+  cat.append(new Option("Panoplies","sets"), new Option("Tous les objets du jeu","all"));
   if(ALL) Object.entries(ALL.types).filter(([id])=>ALL.used.has(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,n])=>cat.append(new Option(n,"t"+id)));
   cat.value=rCat;
   row1.append(q,cat); box.append(row1);
@@ -1144,6 +1164,7 @@ function drawSearch(b,st){
   const list=el("div","list items");
   const fill=()=>{
     list.textContent="";
+    if(rCat==="sets"){ fillSets(list,st,plain(rQ)); return; }
     const f=plain(rQ), types=rCat[0]==="t"?[+rCat.slice(1)]:(RECH_CATS[+rCat]||[])[1];
     const names=[...rStats].map(c=>SChars[c]||"");
     const pool=rCat==="all"?[...SItems.values(), ...(ALL?ALL.items:[])]:(rCat[0]==="t"?(ALL?ALL.items:[]):[...SItems.values()]);
