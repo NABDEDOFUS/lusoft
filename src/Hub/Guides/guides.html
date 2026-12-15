@@ -140,8 +140,8 @@ html.t-gold #progTxt,html.t-galaxy #progTxt,html.t-monochrome #progTxt{color:#ff
 .cb .box{flex:none;width:18px;height:18px;margin-top:2px;border:2px solid var(--blight);border-radius:4px;background:var(--input);display:flex;align-items:center;justify-content:center;color:var(--onacc);font-size:13px;font-weight:700}
 .cb.on .box{background:var(--gold);border-color:var(--gold)}
 .cb.on .txt{opacity:.5}
-.cb .txt{flex:1}
-.ent{cursor:pointer;white-space:nowrap;font-weight:600}
+.cb .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.ent{cursor:pointer;font-weight:600}
 .ent img{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:3px;object-fit:contain}
 .ent:hover{text-decoration:underline}
 .e-quest{color:var(--quest)}.e-object{color:var(--object)}.e-monster{color:var(--monster)}.e-dungeon{color:var(--dungeon)}.e-other{color:var(--link)}
@@ -411,11 +411,13 @@ function doneRow(g){
 }
 
 // ---------- lecteur ----------
+// le guide ouvert n'a pas toujours son image : on reprend celle de la liste (Mes guides / Officiels / Certifiés)
+function iconOf(id){ for(const l of [state.mine, ...Object.values(state.lists||{})]) { const g=Array.isArray(l) && l.find(x=>x && x.id===id && (x.node_image||x.img)); if(g) return g.node_image||g.img; } return ""; }
 function openGuide(guide, step, checks, note){
   state.guide=guide; state.checks=checks||{};
   let tab=state.open.find(g=>g.id===guide.id);
   if(!tab){ tab={id:guide.id, name:guide.name}; state.open.push(tab); }
-  Object.assign(tab, {img:guide.node_image||"", max:guide.steps?guide.steps.length:0, step:step||1});
+  Object.assign(tab, {img:guide.node_image||iconOf(guide.id), max:guide.steps?guide.steps.length:0, step:step||1});
   $("head").classList.remove("hidden"); $("list").classList.add("hidden"); $("reader").classList.remove("hidden");
   drawTabs();
   $("rtitle").textContent=guide.name; $("rtitle").title=guide.name+" — par "+((guide.user&&guide.user.name)||"?");
