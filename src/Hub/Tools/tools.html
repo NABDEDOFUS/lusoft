@@ -124,7 +124,7 @@ h2{font-family:var(--display);font-weight:normal;font-size:14px;letter-spacing:.
 .sp-grades{display:flex;gap:6px}
 .sp-g{min-width:22px;height:22px;font-size:12px;border:0;border-radius:6px;background:var(--input);color:var(--sub);cursor:pointer;font-weight:600}
 .sp-g.on{background:var(--green);color:#fff}
-.sp-mid{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.sp-info{display:flex;flex-direction:column;gap:3px;font-size:14px;justify-content:center;margin-left:12px}.sp-mid{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
 .sp-mid>img{width:38px;height:38px;border-radius:10px;flex:none}
 .sp-chip{border:0;border-radius:999px;background:var(--input);color:var(--text);padding:2px 10px;font-size:12px;cursor:pointer}
 .sp-ex .sdesc{font-size:13.5px;color:var(--sub);margin-top:6px}
@@ -775,7 +775,18 @@ function drawSpells(b,st){
     if(l && sp[3].length>1){ const g=el("div","sp-grades"); sp[3].forEach((x,i)=>{ const bt=el("button","sp-g"+(x===l?" on":""),String(i+1)); bt.title="Rang "+(i+1)+" (niv. "+x[0]+")"; bt.onclick=()=>{ grade[sp[0]]=x[0]; draw(); }; g.append(bt); }); head.append(g); }
     row.append(head);
     const mid=el("div","sp-mid"); mid.append(im);
-    if(sp[4]){ const ex=el("div","sp-ex"), chip=el("button","sp-chip","Explication du sort"), tx=el("div","sdesc hidden",sp[4]); chip.onclick=()=>tx.classList.toggle("hidden"); ex.append(chip,tx); mid.append(ex); }
+    if(l){ // à droite de l'icône : coût, portée, critique, limites par tour
+      const ic=id=>{ const x=statIcon(id); return x?statImg(x[1],x[2]):el("span"); };
+      const inf=el("div","sp-info"), ln=(label,val,icon,extra)=>{ const d=el("div"); d.append(document.createTextNode(label+" "), el("b",null,val)); if(icon) d.append(" ",ic(icon)); if(extra) d.append(" ",el("b",null,extra)); inf.append(d); };
+      ln("Coût",String(l[2]),1);
+      ln("Portée",l[3]===l[4]?String(l[4]):l[3]+" - "+l[4],19,l[12]?"(modifiable)":"");
+      if(l[5]) ln("Critique",l[5]+"%",18);
+      if(l[7]) ln("Limitation par tour par cible:",String(l[7]));
+      if(l[6]) ln("Utilisations par tour:",String(l[6]));
+      if(l[8]) ln("Relance:",l[8]+" tour"+(l[8]>1?"s":""));
+      if(l[9]) ln("Relance initiale:",String(l[9]));
+      mid.append(inf);
+    }
     row.append(mid);
     if(l){
       const f=fighter(st);
@@ -783,13 +794,7 @@ function drawSpells(b,st){
       c1.append(el("div","sp-h","Normal"),dmgLines(l[10],f,false,sp[1]));
       if(l[11].length) c2.append(el("div","sp-h","Critique"),dmgLines(l[11],f,true,sp[1]));
       eff.append(c1,c2); row.append(eff);
-      const info=["ID "+sp[0],l[2]+" PA","Portée "+(l[3]===l[4]?l[4]:l[3]+" - "+l[4])];
-      if(l[5]) info.push(l[5]+" % CC");
-      if(l[6]) info.push(l[6]+" lancer"+(l[6]>1?"s":"")+" par tour");
-      if(l[7]) info.push(l[7]+" par cible");
-      if(l[8]) info.push("Relance "+l[8]+" tour"+(l[8]>1?"s":""));
-      if(l[9]) info.push("Relance initiale "+l[9]);
-      const foot=el("ul","sp-foot"); info.forEach(t=>foot.append(el("li",null,t))); row.append(foot);
+
     } else row.append(el("div","sm","Pas de données"));
     list.append(row);
   });
