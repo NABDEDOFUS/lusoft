@@ -327,6 +327,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .slot.wide{grid-column:1/-1}
 .pick{padding:8px 10px;margin-bottom:10px}
 .pick .list{max-height:260px;overflow:auto;margin-top:6px}
+.pick .list,.sugg,.psbox,.treList,.stdlg{overscroll-behavior:contain} /* la molette ne fait plus défiler la page quand la liste est au bout */
 .pick .list.items{max-height:62vh;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-content:start;padding:2px}
 .pick.full{display:flex;flex-direction:column;height:calc(100vh - 170px);min-height:320px}
 .pick.full .list.items{flex:1;max-height:none;min-height:0}
