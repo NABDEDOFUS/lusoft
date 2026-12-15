@@ -1559,7 +1559,7 @@ public sealed class MainForm : Form
         base.OnPaint(e);
         if (WindowState == FormWindowState.Maximized || _resizing != Edge.None) return;
         e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        using var path = Theme.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), RoundFrame.Radius - .5f);
+        using var path = Theme.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), (Theme.Win11 ? Theme.Px(8) : RoundFrame.Radius) - .5f); // Windows 11 : coins natifs de 8 px, le contour doit les suivre
         using var pen = new Pen(Theme.Outline, 1f);
         e.Graphics.DrawPath(pen, path);
     }
