@@ -52,13 +52,12 @@ function dock(w) {
     rememberers.set(wid(w), remember);
     callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:" + (c === "LuSoft" ? "-" : c), r => { // le hub se recolle à la barre à chaque lancement, il ne mémorise pas sa place
         const p = String(r || "").split(",").map(Number);
-        if (p.length === 4 && p.every(Number.isFinite)) {   // dernière place connue (position et taille), ramenée dans l'écran
-            const nw = Math.min(p[2], area0.width), nh = Math.min(p[3], area0.height);
-            setGeo(w, { x: Math.round(Math.max(area0.x, Math.min(p[0], area0.x + area0.width - nw))), y: Math.round(Math.max(area0.y, Math.min(p[1], area0.y + area0.height - nh))), width: Math.round(nw), height: Math.round(nh) });
-        } else if (bar) place();
-        else show(w);
+        // taille mémorisée seulement : la place suit toujours la barre (haut sur haut), sinon elle serait désalignée dès qu'on déplace la barre
+        const sized = p.length === 4 && p.every(Number.isFinite);
+        const sz = sized ? { width: Math.round(Math.min(p[2], area0.width)), height: Math.round(Math.min(p[3], area0.height)) } : { width: g.width, height: g.height };
+        if (bar) place(sz); else show(w);
     });
-    function place() {
+    function place(g) {
     const area = area0, b = rectOf(bar), gap = 4;
     const used = all.filter(x => x !== w && String(x.caption).startsWith("LuSoft") && String(x.caption) !== "LuSoft Roue" && !x.minimized).map(rectOf);
     // barre verticale : fenêtres à côté d'elle, haut aligné, puis à la suite en s'éloignant (côté de l'écran où il y a de la place)
@@ -71,7 +70,7 @@ function dock(w) {
         x = dir > 0 ? hit.x + hit.width + gap : hit.x - g.width - gap;
     }
     x = Math.max(area.x, Math.min(x, area.x + area.width - g.width));
-    setGeo(w, { x: Math.round(x), y: Math.round(y), width: g.width, height: g.height });
+    setGeo(w, { x: Math.round(x), y: Math.round(y), width: Math.round(g.width), height: Math.round(g.height) });
     }
 }
 
