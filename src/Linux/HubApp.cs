@@ -371,6 +371,7 @@ public sealed class HubApp
         var win = Gtk.ApplicationWindow.New(_app);
         win.SetTitle(title);
         win.SetDecorated(false);
+        win.SetResizable(false); // KWin ne propose ni pavage aux bords de l'écran ni redimensionnement
         win.SetDefaultSize(w, h);
         win.AddCssClass("lusoft-float");
         page.SetTransparent();
