@@ -3,84 +3,11 @@
   const ICONS=window.__gIcons={{GUIDE_ICONS}};
   let dragged=false;
   const tabs=[...{{GUIDE_TABS}}]; // {id,name,step,max,img} : repris du dernier lancement
-  const bar=document.createElement("div"); bar.id="gtabs";
-  const css=document.createElement("style");
-  css.textContent=`#gtabs{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--head);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
-#gtabs::-webkit-scrollbar{display:none}
-#gtabs .gt{position:relative;flex:none;width:38px;height:38px;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center;font:700 13px var(--display,sans-serif);color:#fff;cursor:pointer;opacity:.75;touch-action:none;user-select:none}
-#gtabs .gt:hover{opacity:1}#gtabs .gt.on{opacity:1;border-color:var(--gold);box-shadow:0 0 0 2px var(--accsh,transparent)}
-#gtabs .gt img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;border-radius:50%}
-#gtabs .gt i{position:absolute;left:4px;right:4px;bottom:-5px;height:3px;border-radius:2px;background:var(--bdark);overflow:hidden}
-#gtabs .gt i b{display:block;height:100%;background:var(--green)}
-#gtabs .gt u{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:var(--card);color:var(--text);border:1px solid var(--border);font:12px/14px sans-serif;text-align:center;text-decoration:none;display:none}
-#gtabs .gt:hover u{display:block}
-#gtabs .hm,#gtabs .pl{flex:none;width:34px;height:34px;border-radius:8px;border:0;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center}
-#gtabs .hm:hover,#gtabs .pl:hover{background:var(--hover);color:var(--text)}#gtabs .hm.on{color:var(--gold)}
-#gtabs .gt.drag{z-index:5;opacity:.9;transition:none;pointer-events:none}#gtabs .gt.drag u{display:none!important}
-#gtabs{position:relative}#gtabs .gind{position:absolute;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--gold);pointer-events:none}
-#gtabs .gt img{pointer-events:none;-webkit-user-drag:none}
-#gtabs .sep{flex:none;width:1px;height:22px;background:var(--border)}`;
-  document.head.appendChild(css);
-  // profil actif : à droite de la rangée d'icônes (hors de la zone qui défile, donc jamais recouvert)
-  const wrap=document.createElement("div"); wrap.id="gwrap"; const prof=document.createElement("button"); prof.id="gprof";
-  prof.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
-  prof.onclick=()=>send({t:"accounts"}); wrap.append(bar,prof);
-  const gcss=document.createElement("style");
-  gcss.textContent="#gwrap{display:flex;align-items:center;background:var(--head);border-bottom:1px solid var(--border)}#gwrap #gtabs{flex:1;min-width:0;border-bottom:0}#gprof{flex:none;width:34px;height:34px;margin:0 8px 0 2px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center}#gprof:hover{background:var(--hover);color:var(--text)}.tab.right{display:none}";
-  document.head.appendChild(gcss);
-  const app=document.querySelector(".app"); app.insertBefore(wrap,app.firstChild);
   const color=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},45%,40%)`};
   const ini=n=>{const t=n.replace(/\[[^\]]*\]/g,"").trim()||n;const w=t.split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:t.slice(0,2)).toUpperCase()};
-  const home='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>';
-  const plus='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   const reading=()=>!document.getElementById("reader").classList.contains("hidden");
-  function draw(){
-    try{send({t:'gtabs',json:JSON.stringify(tabs)})}catch(e){}
-    bar.textContent="";
-    prof.classList.toggle("hidden",!state.profile); prof.title="Profil actif : "+state.profile+"\nClic : changer ou créer un profil (onglet Comptes)";
-    const h=document.createElement("button"); h.className="hm"+(reading()?"":" on"); h.title="Accueil (liste des guides)"; h.innerHTML=home; h.onclick=()=>showList(); bar.append(h);
-    if(tabs.length){const s=document.createElement("div");s.className="sep";bar.append(s)}
-    for(const t of tabs){
-      const d=document.createElement("div"); d.className="gt"+(reading()&&state.guide&&state.guide.id===t.id?" on":"");
-      d.style.background=color(t.name); d.title=t.name; d.textContent=ini(t.name);
-      if(t.img){const im=document.createElement('img');im.src=t.img;im.draggable=false;im.onerror=()=>im.remove();d.append(im);d.style.background='var(--card)'}
-      d.innerHTML+=`<i><b style="width:${t.max?100*t.step/t.max:0}%"></b></i>`;
-      const x=document.createElement("u"); x.textContent="×"; x.title="Fermer";
-      x.onclick=e=>{e.stopPropagation();const was=reading()&&state.guide&&state.guide.id===t.id;tabs.splice(tabs.indexOf(t),1);if(was)showList();else draw()};
-      d.append(x);
-      d.onpointerdown=e=>{
-        if(e.button!==0||e.target.tagName==="U")return;
-        e.preventDefault();
-        const sx=e.clientX; let moved=false, to=tabs.indexOf(t);
-        const ind=document.createElement("div"); ind.className="gind"; ind.style.display="none"; bar.append(ind);
-        const others=[...bar.querySelectorAll(".gt")].filter(x=>x!==d);
-        const place=()=>{ // barre verticale à l'endroit où l'icône sera posée
-          const r=d.getBoundingClientRect(), c=r.left+r.width/2, br=bar.getBoundingClientRect();
-          to=others.filter(x=>{const q=x.getBoundingClientRect();return q.left+q.width/2<c}).length;
-          const ref=others[to]||null, prev=others[to-1]||null;
-          const x=ref?ref.getBoundingClientRect().left-4:prev?prev.getBoundingClientRect().right+4:br.left;
-          ind.style.left=(x-br.left+bar.scrollLeft-1)+"px";
-        };
-        const move=ev=>{
-          const dx=ev.clientX-sx;
-          if(!moved&&Math.abs(dx)>6){moved=true;d.classList.add("drag");ind.style.display="block"}
-          if(moved){d.style.transform=`translateX(${dx}px)`;place()}
-        };
-        const end=ok=>{
-          removeEventListener("pointermove",move); removeEventListener("pointerup",up); removeEventListener("pointercancel",cancel); removeEventListener("keydown",key); removeEventListener("blur",cancel);
-          ind.remove();
-          if(moved){ if(ok){tabs.splice(tabs.indexOf(t),1);tabs.splice(to,0,t)} }
-          else if(ok&&!(reading()&&state.guide&&state.guide.id===t.id)) send({t:"open",id:t.id,step:t.step});
-          draw(); // toujours : remet les icônes à plat, même si le relâchement a été perdu
-        };
-        const up=()=>end(true), cancel=()=>end(false), key=ev=>{if(ev.key==="Escape")end(false)};
-        addEventListener("pointermove",move); addEventListener("pointerup",up); addEventListener("pointercancel",cancel); addEventListener("keydown",key); addEventListener("blur",cancel);
-      };
-      /* l'ouverture se fait au relâchement (voir pointerdown) : preventDefault y supprime le « click » */
-      bar.append(d);
-    }
-    const p=document.createElement("button"); p.className="pl"; p.title="Ouvrir un autre guide"; p.innerHTML=plus; p.onclick=()=>showList(); bar.append(p);
-  }
+  state.open.push(...tabs.map(t=>({id:t.id,name:t.name,step:t.step||1,max:t.max||0,img:t.img||""}))); // onglets du dernier lancement ; la page (partagée avec Windows) les dessine
+  { const dt=window.drawTabs; window.drawTabs=function(){ dt.apply(this,arguments); try{send({t:"gtabs",json:JSON.stringify(state.open)})}catch(e){} }; }
 
   // ---------- notes d'étape (comme Ganymède) : 📝 dans l'en-tête, encart sous la barre de position, liste des notes du guide ----------
   const NOTES={{GUIDE_NOTES}}; // {profil:{idGuide:{étape:{content,reminder}}}}
@@ -106,7 +33,7 @@
   nb.innerHTML=ico('<path d="M5 3h14v12l-6 6H5z"/><path d="M13 21v-6h6"/>');
   const lb=document.createElement("button"); lb.className="wood icon"; lb.id="gnotes"; lb.title="Notes du guide";
   lb.innerHTML=ico('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>');
-  const nav=document.querySelector("#reader .nav"); nav.insertBefore(lb,nav.firstChild); nav.insertBefore(nb,nav.firstChild);
+  const pv=document.getElementById("prev"); pv.parentNode.insertBefore(lb,pv); pv.parentNode.insertBefore(nb,lb);
   const view=document.createElement("div"); view.id="gnoteView"; view.className="hidden";
   const stepEl=document.getElementById("step"); stepEl.parentNode.insertBefore(view,stepEl);
   const modal=document.createElement("div"); modal.className="modal hidden"; modal.id="gnm"; document.body.append(modal);
@@ -162,7 +89,6 @@
  #reader .rtitle{display:none}
  #reader .rhead .nav{flex:1 1 100%;justify-content:flex-end}
  #reader .place{padding:6px 10px;gap:8px}
- #gtabs{padding:4px 8px}#gtabs .gt{width:30px;height:30px;font-size:11px}#gtabs .hm,#gtabs .pl{width:28px;height:28px}
  #reader .rfoot{padding:8px 10px}
  .step{padding:10px 12px 18px}
 }`;
@@ -178,26 +104,6 @@
     window[fn]=function(g){ const r=orig.apply(this,arguments); r.insertBefore(chip(g),r.firstChild); return r; };
   }
 
-  // ---------- barre de progression façon Ganymède : épaisse, verte, « 130/156 » au centre ----------
-  const pcss=document.createElement("style");
-  pcss.textContent=`#reader .prog .bar{height:22px;border-radius:6px;position:relative;margin-top:0;background:var(--bdark)}
-#reader .prog .bar i{background:var(--green)!important;border-radius:6px;transition:width .15s}
-#reader .prog .bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 12px sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}`;
-  document.head.appendChild(pcss);
-  const ptxt=document.createElement("span"); document.querySelector("#reader .prog .bar").append(ptxt);
-  const pset=()=>{ ptxt.textContent=state.guide?state.step+"/"+state.guide.steps.length:"" };
-
-  // flèches de part et d'autre de la barre ; clic (ou glisser) sur la barre = aller à cette étape
-  { const prog=document.querySelector("#reader .prog"), bar=prog.querySelector(".bar");
-    prog.parentNode.insertBefore(document.getElementById("prev"),prog);
-    prog.parentNode.insertBefore(document.getElementById("next"),prog.nextSibling);
-    prog.style.flex="1"; bar.style.cursor="pointer"; bar.style.background="var(--card)";
-    const at=e=>{const r=bar.getBoundingClientRect();return Math.max(1,Math.min(state.guide.steps.length,Math.ceil((e.clientX-r.left)/r.width*state.guide.steps.length)))};
-    let down=false;
-    bar.addEventListener("pointerdown",e=>{ if(!state.guide)return; down=true; bar.setPointerCapture(e.pointerId); goStep(at(e)); });
-    bar.addEventListener("pointermove",e=>{ if(!state.guide)return; bar.title="Aller à l'étape "+at(e); if(down){const n=at(e); if(n!==state.step)goStep(n)} });
-    bar.addEventListener("pointerup",()=>down=false); bar.addEventListener("pointercancel",()=>down=false);
-  }
   const zc=document.createElement('style'); zc.textContent='#step{font-size:var(--gpx,14px)!important}'; document.head.appendChild(zc); // taille du texte des guides (Options)
   // boutons latéraux de la souris : précédent / suivant = étape précédente / suivante
   addEventListener("mouseup",e=>{ if(!state.guide||!reading()||(e.button!==3&&e.button!==4))return; e.preventDefault(); goStep(state.step+(e.button===3?-1:1)); });
@@ -211,14 +117,12 @@
     if(firstOpen && !live()){ firstOpen=false;
       // le code du pote rouvre toujours le 1er guide de « Mes guides » : on corrige vers le guide (ou la liste) du dernier lancement
       if(!ACTIVE) setTimeout(()=>window.showList(),0); else if(ACTIVE!==guide.id) send({t:"open",id:ACTIVE}); }
-    let t=tabs.find(t=>t.id===guide.id); if(!t){t={id:guide.id,name:guide.name,step:1,max:0,img:guide.node_image||ICONS[guide.id]||''};tabs.push(t)}
-    t.img=guide.node_image||ICONS[guide.id]||t.img; t.max=guide.steps?guide.steps.length:0; t.step=state.step||1; draw();
+    const o=state.open.find(t=>t.id===guide.id); if(o&&!o.img){ o.img=ICONS[guide.id]||""; drawTabs(); }
   };
-  window.showList=function(){ sl.apply(this,arguments); if(live()) send({t:"gactive",id:0}); draw(); };
+  window.showList=function(){ sl.apply(this,arguments); if(live()) send({t:"gactive",id:0}); };
   window.goStep=function(n){
     gs.apply(this,arguments);
     pset(); showNote(); { const r=state.guide&&gn()[state.step]; if(r&&r.reminder&&r.content&&typeof toast==='function') toast('🔔 '+r.content); }
-    const t=state.guide&&tabs.find(t=>t.id===state.guide.id); if(t){t.step=state.step;draw()}
   };
-  draw();
+  drawTabs();
 })();

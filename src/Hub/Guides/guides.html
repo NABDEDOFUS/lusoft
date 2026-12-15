@@ -149,7 +149,8 @@ select:focus,input:focus{border-color:var(--golddark)}
 .lk{color:var(--link);cursor:pointer;text-decoration:underline}
 .sus{color:var(--red)}
 .cpos{color:var(--cpos);cursor:pointer;font-weight:600}.cpos:hover{color:var(--cposh);text-decoration:underline}
-.cpos.zp{color:var(--zp);font-weight:600}.cpos.zp:hover{color:var(--zph)}
+.cpos.zp{color:var(--zp);font-weight:600}
+.zi{display:inline-block;width:1.25em;height:1.08em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(data:image/png;base64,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) center/contain no-repeat;mask:url(data:image/png;base64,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) center/contain no-repeat}.cpos.zp:hover{color:var(--zph)}
 .rfoot{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--border);background:var(--head)}
 .rfoot .wood{flex:1;padding:8px;font-size:15px}
 
@@ -270,7 +271,9 @@ const tabColor=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return 
 const ini=n=>{const t=n.replace(/\[[^\]]*\]/g,"").trim()||n;const w=t.split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:t.slice(0,2)).toUpperCase()};
 function drawTabs(){
   const box=$("tabs"); box.textContent="";
-  for(const [k,label] of SECTIONS){
+  const reading=!!state.guide; // en lecture : accueil + guides ouverts seulement (les sections reviennent avec l'accueil)
+  if(reading){ const h=el("button","tab"); h.title="Accueil (liste des guides)"; h.innerHTML='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>'; h.onclick=()=>showList(); box.append(h); }
+  else for(const [k,label] of SECTIONS){
     const b=el("button","tab"+(state.section===k?" on":""),label);
     b.onclick=()=>openSection(k); box.append(b);
   }
@@ -596,13 +599,20 @@ function prep(html){
     .replace(/<mark\s*=[^>]*>/gi,"").replace(/<\/mark>/gi,"");
 }
 
+// le mot « Zaap » est remplacé par l'icône du zaap (le texte reste dans l'infobulle)
+const zaapIcon=()=>{ const i=el("span","zi"); i.title="Zaap"; i.setAttribute("aria-label","Zaap"); return i; };
+function plainText(out, t){
+  let last=0, m; const re=/\bzaap\b/gi;
+  while((m=re.exec(t))){ if(m.index>last) out.append(document.createTextNode(t.slice(last,m.index))); out.append(zaapIcon()); last=re.lastIndex; }
+  if(last<t.length) out.append(document.createTextNode(t.slice(last)));
+}
 function appendText(out, text){
   const re=/\[\s*(zaap\s*:\s*)?(-?\d{1,3})\s*,\s*(-?\d{1,3})\s*\]/gi; let last=0, m;
   while((m=re.exec(text))){
-    if(m.index>last) out.append(document.createTextNode(text.slice(last,m.index)));
+    if(m.index>last) plainText(out, text.slice(last,m.index));
     const x=+m[2], y=+m[3];
     if(m[1]){ // balise « [zaap:x,y] » : zaap à prendre pour cette étape
-      const z=el("span","cpos zp","Zaap ["+x+","+y+"]"); z.title="Clic : copier /zaap "+x+" "+y; z.onclick=()=>copy("/zaap "+x+" "+y);
+      const z=el("span","cpos zp"); z.append(zaapIcon(), " ["+x+","+y+"]"); z.title="Clic : copier /zaap "+x+" "+y; z.onclick=()=>copy("/zaap "+x+" "+y);
       out.append(z);
     } else {
       const s=el("span","cpos","["+x+","+y+"]"); s.title="Clic : copier la commande de voyage"; s.onclick=()=>copyPos(x,y);
@@ -610,7 +620,7 @@ function appendText(out, text){
     }
     last=re.lastIndex;
   }
-  if(last<text.length) out.append(document.createTextNode(text.slice(last)));
+  if(last<text.length) plainText(out, text.slice(last));
 }
 
 function clean(src, out){
