@@ -1250,7 +1250,7 @@ function drawStuff(b){
         row.onclick=()=>{ if(st.fm) delete st.fm[pickSlot]; st.eq[pickSlot]=it[0]; pickSlot=null; stuffQ=""; save(); draw(); };
         list.append(row);
       });
-      const pb=pagerBar(rows.length,per,pPage,k=>{ pPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
+      padPage(list,rows.length-pPage*per,per); const pb=pagerBar(rows.length,per,pPage,k=>{ pPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
     };
     q.oninput=()=>{ stuffQ=q.value; fill(); };
     mn.onchange=()=>{ pMin=Math.min(200,Math.max(1,parseInt(mn.value)||1)); fill(); };
@@ -1281,6 +1281,8 @@ const STAT_EXTRA=[[141,"damagesPercent","RS","% Résistance aux sorts"],[142,"we
 const statIcon=id=>STAT_ICONS.flat().concat(STAT_EXTRA).find(x=>x[0]===id);
 // pagination commune (recherche d'objets, sorts) : taille de page selon le nombre de colonnes visibles
 const perPage=(cardW,rows)=>Math.max(1,Math.floor(($("body").clientWidth||320)/cardW))*rows;
+// dernière page incomplète : lignes invisibles pour que la pagination ne bouge pas
+function padPage(list,left,per){ const r=list.querySelector(".rec"); if(!r||left>=per||per<=left&&left<=0) return; for(let i=left;i<per;i++){ const g=r.cloneNode(true); g.style.visibility="hidden"; g.onclick=null; g.removeAttribute("title"); list.append(g); } }
 function pagerBar(total,per,page,go){
   const pages=Math.ceil(total/per); if(pages<=1) return null;
   const pg=el("div","pager"), btn=(t,k,dis,on,title)=>{ const b=el("button","pg"+(on?" on":""),t); b.disabled=dis; if(title) b.title=title; b.onclick=()=>go(k); pg.append(b); };
@@ -1388,7 +1390,7 @@ function drawSearch(b,st){
       row.onclick=()=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(!keys.length) return; st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Équipé : "+it[1]); };
       list.append(row);
     });
-    const pb=pagerBar(rows.length,per,sPage,k=>{ sPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
+    padPage(list,rows.length-sPage*per,per); const pb=pagerBar(rows.length,per,sPage,k=>{ sPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
   };
   q.oninput=()=>{ rQ=q.value; fill(); };
   cat.onchange=()=>{ rCat=cat.value; draw(); };
