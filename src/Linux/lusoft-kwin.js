@@ -21,8 +21,35 @@ function activate(id) {
 }
 
 // Barre flottante et roue : toujours au-dessus, hors barre des tâches et Alt+Tab ; la roue s'ouvre sous la souris.
+// Fenêtre d'onglet (« LuSoft · Guides »…) : posée contre la barre flottante, à la première place libre en s'éloignant d'elle.
+const docked = new Set();
+function dock(w) {
+    const c = String(w.caption);
+    if (!c.startsWith("LuSoft \u00b7 ") || docked.has(wid(w))) return;
+    const all = workspace.windowList().filter(isHub);
+    const bar = all.find(x => String(x.caption) === "LuSoft Barre");
+    docked.add(wid(w));
+    if (!bar) return;
+    const area = workspace.clientArea(KWin.MaximizeArea, bar), b = bar.frameGeometry, g = w.frameGeometry, gap = 4;
+    const used = all.filter(x => x !== w && String(x.caption).startsWith("LuSoft") && String(x.caption) !== "LuSoft Roue" && !x.minimized).map(x => x.frameGeometry);
+    const below = b.y + b.height / 2 < area.y + area.height / 2;
+    let y = below ? b.y + b.height + gap : b.y - g.height - gap;
+    let x = b.x;
+    // glisser vers la droite (ou la gauche si la barre est dans la moitié droite) tant que ça recouvre une fenêtre déjà posée
+    const dir = b.x + b.width / 2 < area.x + area.width / 2 ? 1 : -1;
+    for (let i = 0; i < 12; i++) {
+        const hit = used.find(r => x < r.x + r.width && x + g.width > r.x && y < r.y + r.height && y + g.height > r.y);
+        if (!hit) break;
+        x = dir > 0 ? hit.x + hit.width + gap : hit.x - g.width - gap;
+    }
+    x = Math.max(area.x, Math.min(x, area.x + area.width - g.width));
+    y = Math.max(area.y, Math.min(y, area.y + area.height - g.height));
+    w.frameGeometry = { x: Math.round(x), y: Math.round(y), width: g.width, height: g.height };
+}
+
 function decorate(w) {
     if (!isHub(w)) return;
+    dock(w);
     const apply = () => {
         const c = String(w.caption);
         if (c !== "LuSoft Barre" && c !== "LuSoft Roue") return;
@@ -33,7 +60,7 @@ function decorate(w) {
         }
     };
     apply();
-    w.captionChanged.connect(apply);
+    w.captionChanged.connect(() => { apply(); dock(w); });
 }
 
 const watched = new Set();

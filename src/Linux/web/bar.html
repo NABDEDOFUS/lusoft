@@ -15,6 +15,10 @@ button{border:0;background:none;cursor:pointer;padding:0;color:inherit;font:inhe
 .h.ld::after{content:"★";position:absolute;right:-1px;top:-3px;font-size:14px;color:var(--gold)}
 .hub{width:34px;height:34px;border-radius:50%;background:var(--head);color:var(--gold);border:1px solid var(--border);font-weight:700;font-size:11px;flex:none}
 .hub:hover{background:var(--hover)}
+.tb{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+.tb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb:hover{background:var(--hover);color:var(--text)}
+.tb.on{background:var(--head);color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 </style>
 </head>
 <body>
@@ -22,12 +26,18 @@ button{border:0;background:none;cursor:pointer;padding:0;color:inherit;font:inhe
 <script>
 const send=m=>window.chrome.webview.postMessage(m);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const TB=[["guides","Guides"],["route","Route"],["metamob","Metamob"],["boss","Boss"]];
+const P={guides:'<path d="M4 5.5C4 4.7 4.7 4 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',metamob:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>',boss:'<path d="M12 3C7.6 3 4.5 6 4.5 10c0 2.4 1.2 4 2.5 5v3h10v-3c1.3-1 2.5-2.6 2.5-5 0-4-3.1-7-7.5-7z"/><circle cx="9" cy="10.5" r="1.3"/><circle cx="15" cy="10.5" r="1.3"/><path d="M10 18v2M14 18v2"/>'};
+let open=[],last=[];
 function draw(a){
+  last=a;
   document.getElementById("bar").innerHTML=a.map(x=>`<button class="h${x.active?' act':''}${x.leader?' ld':''}" data-n="${esc(x.name)}" title="${esc(x.name)} · ${esc(x.cls)}" style="background:${x.color}"><img src="app://skin/${x.head}.png" onerror="this.remove()" alt="">${esc(x.name[0]||'?')}</button>`).join("")+
+   '<span style="width:1px;height:28px;background:var(--border);flex:none"></span>'+
+   TB.map(([id,t])=>`<button class="tb${open.includes(id)?' on':''}" data-tab="${id}" title="${t}"><svg viewBox="0 0 24 24">${P[id]}</svg></button>`).join("")+
    '<button class="hub" data-hub="1" title="Ouvrir LuSoft">LU</button>';
 }
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.hub)send({t:"showHub"});else send({t:"focus",name:b.dataset.n});});
-window.chrome.webview.addEventListener("message",ev=>{if(ev.data.t==="state")draw(ev.data.accounts);});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.tab)send({t:"tab",id:b.dataset.tab});else if(b.dataset.hub)send({t:"showHub"});else send({t:"focus",name:b.dataset.n});});
+window.chrome.webview.addEventListener("message",ev=>{if(ev.data.t==="state"){open=ev.data.open||[];draw(ev.data.accounts);}});
 window.setTheme=name=>{document.documentElement.className="t-"+name};
 draw([]);send({t:"ready"});
 </script>
