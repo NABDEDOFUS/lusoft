@@ -348,6 +348,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .ptiles .ptile:not(:has(.pck)){opacity:1;cursor:default;background:none;box-shadow:none}
 .itip{position:fixed;z-index:60;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:var(--sh);font-size:15px;line-height:1.5;pointer-events:none;color:var(--text)}
 .itip b{display:block;font-size:18px;font-weight:700;margin-bottom:4px}
+.armel{position:absolute;left:3px;bottom:3px;border:1px solid var(--border);background:var(--input);border-radius:6px;font-size:11px;line-height:1;padding:2px 4px;cursor:pointer}
 .exoadd{width:100%;opacity:.8;grid-column:1/-1}
 .exo{flex:none;margin-left:auto;border:1px solid var(--border);background:var(--input);color:var(--sub);border-radius:6px;font-size:11px;line-height:1;padding:2px 5px;cursor:pointer}.exo.on{background:var(--gold);border-color:var(--gold);color:var(--onacc)}
 .stlayout .sprow span.stimg:not(.spn){flex:none;width:22px;height:22px;display:block}
@@ -822,10 +823,10 @@ function ghostImg(key){
 // infobulle d'objet : nom en gras et grand, statistiques colorées par élément
 const TIPC=[[/Vitalité/,"vit"],[/Sagesse/,"sag"],[/Force|Terre/,"terre"],[/Intelligence|Feu/,"feu"],[/Chance|Eau/,"eau"],[/Agilité|Air/,"air"],[/Neutre/,"neutre"],[/\bPA\b/,"pa"],[/\bPM\b/,"pm"],[/Portée/,"po"]];
 let tipEl=null;
-function itemTip(d,it){
+function itemTip(d,it,xf){
   const move=e=>{ if(!tipEl) return; const w=tipEl.offsetWidth, h=tipEl.offsetHeight; let x=e.clientX+16, y=e.clientY+16; if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=y+"px"; };
   d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1]));
-    useful(it[6]||[]).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; tipEl.append(el("div",c?"el-"+c:null,l)); });
+    useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; tipEl.append(el("div",c?"el-"+c:null,l)); });
     document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
@@ -845,6 +846,15 @@ function exoDialog(st){
   box.append(head,row,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
   document.addEventListener("keydown",esc); document.body.append(back); amt.focus(); amt.select();
 }
+// l'équipement grossit pour remplir la hauteur libre de la fenêtre (jamais en dessous de la taille normale, sans déborder en largeur)
+function fitLay(){
+  const l=document.querySelector(".stlayout"); if(!l) return;
+  l.style.zoom=1; const top=l.getBoundingClientRect().top, h=l.getBoundingClientRect().height, avail=innerHeight-top-14;
+  if(h<=0||pickSlot!=null) return;
+  let z=Math.max(1,Math.min(1.7,avail/h)); l.style.zoom=z;
+  for(let i=0;i<10&&z>1&&l.scrollWidth>l.parentElement.clientWidth+1;i++){ z=Math.max(1,z-.05); l.style.zoom=z; }
+}
+addEventListener("resize",fitLay);
 // la carte de recherche prend toute la hauteur restante de la fenêtre
 function fitPick(){ const bx=document.querySelector(".pick.full"); if(!bx) return; bx.style.height=Math.max(320,innerHeight-bx.getBoundingClientRect().top-14)+"px"; }
 addEventListener("resize",fitPick);
@@ -855,11 +865,14 @@ function slotEl(st,key,label){
   const id=st.eq[key], it=id!=null?SItems.get(id):null;
   const d=el("div","slot"+(pickSlot===key?" on":"")+(key==="arme"?" wide":""));
   d.title=label;
-  if(it){ d.removeAttribute("title"); itemTip(d,it); }
+  const xf=key==="arme"&&st.armeEl&&st.armeEl!=="Neutre"?(l=>l.replace(/(dommages\s+)Neutre/i,"$1"+st.armeEl)):null; // exo de transformation : dommages neutres de l'arme dans un autre élément
+  if(it){ d.removeAttribute("title"); itemTip(d,it,xf); }
   if(it){ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; d.append(im); } // le nom de l'objet est dans l'infobulle
   else d.append(ghostImg(key)||el("span",null,label));
   d.setAttribute("aria-label",it?it[1]:label);
   d.onclick=()=>{ pickSlot=pickSlot===key?null:key; pickFresh=pickSlot!=null; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
+  if(it&&key==="arme"){ const cur=st.armeEl||"Neutre", eb=el("button","armel el-"+({Neutre:"neutre",Terre:"terre",Feu:"feu",Eau:"eau",Air:"air"})[cur],cur.slice(0,2)); eb.title="Exo de transformation : élément des dommages neutres de l'arme ("+cur+") — clic pour changer";
+    eb.onclick=e=>{ e.stopPropagation(); const L=["Neutre","Terre","Feu","Eau","Air"]; st.armeEl=L[(L.indexOf(cur)+1)%5]; save(); draw(); }; d.append(eb); }
   if(it){ const x=el("button","sx","×"); x.title="Retirer"; x.onclick=e=>{ e.stopPropagation(); delete st.eq[key]; save(); draw(); }; d.append(x); }
   return d;
 }
@@ -1113,7 +1126,7 @@ function drawStuff(b){
   lvRow.append(el("b",null,"Niveau"), lvIn);
   mid.append(cols, dofusRow); // le niveau se change dans « Modifier »
   lay.append(left, mid, fright);
-  b.append(lay);
+  b.append(lay); fitLay(); requestAnimationFrame(fitLay);
 
   // recherche d'objet pour l'emplacement ouvert : nom, niveau min/max, stats
   if(pickSlot){
@@ -1598,7 +1611,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "init":{
       const s=m.state||{};
       if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
-      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9), exoC:cleanExoC(x.exoC)}));
+      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9), exoC:cleanExoC(x.exoC), armeEl:["Terre","Feu","Eau","Air"].includes(x.armeEl)?x.armeEl:undefined}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
       if(Number.isInteger(s.job)) S.job=s.job;
