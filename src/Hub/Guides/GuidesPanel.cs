@@ -289,8 +289,8 @@ public sealed class GuidesPanel : WebTabPanel
             case "accounts":
                 OpenAccounts?.Invoke();
                 break;
-            case "profiles":
-                Post(new JsonObject { ["t"] = "profiles", ["list"] = new JsonArray(_store.Profiles().Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()), ["profile"] = CurrentProfile() });
+            case "profMenuGet":
+                Post(new JsonObject { ["t"] = "profMenu", ["list"] = new JsonArray(_store.Profiles().Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()), ["profile"] = CurrentProfile() });
                 break;
             case "useProfile":
                 ProfileChosen?.Invoke(S(m, "name"));

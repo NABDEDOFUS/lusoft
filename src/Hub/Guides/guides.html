@@ -314,7 +314,7 @@ function drawTabs(){
     const p=el("button","tab right"); { const n=el("span","pn"); n.textContent=" "+state.profile; p.append(ico("user"),n); }
     p.title=state.profile+" · Profil actif : chaque profil garde sa propre progression.\nClic : changer ou créer un profil (onglet Comptes)";
     p.onclick=()=>send({t:"accounts"}); box.append(p);
-    p.oncontextmenu=e=>{ e.preventDefault(); profMenuAt=p; send({t:"profiles"}); }
+    p.oncontextmenu=e=>{ e.preventDefault(); profMenuAt=p; send({t:"profMenuGet"}); }
   }
 }
 
@@ -848,7 +848,7 @@ function confirmBox(title, text, ok, fn){
 window.chrome.webview.addEventListener("message", ev=>{
   const m=ev.data;
   switch(m.t){
-    case "profiles": if(profMenuAt) showProfMenu(profMenuAt, m.list||[], m.profile); break;
+    case "profMenu": if(profMenuAt) showProfMenu(profMenuAt, m.list||[], m.profile); break;
     case "init":
       state.prefs=m.prefs; state.profile=m.profile||""; state.caps=capPrep(m.captures); state.captured=new Set(m.captured||[]);
       drawTabs();
