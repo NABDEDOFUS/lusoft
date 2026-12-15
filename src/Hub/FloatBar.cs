@@ -70,6 +70,7 @@ public sealed class FloatBar : Form
     {
         if (m.Msg == WM_MOUSEACTIVATE) { m.Result = (IntPtr)MA_NOACTIVATE; return; }
         base.WndProc(ref m);
+        if (m.Msg == 0x0232 /* WM_EXITSIZEMOVE */) Moved?.Invoke(Location); // fin du déplacement natif : position mémorisée
     }
 
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Present(); }
