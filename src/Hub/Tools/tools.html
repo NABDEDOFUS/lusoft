@@ -377,7 +377,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 @media (min-width:1100px){.stlayout{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"l r m"}.stlayout>.fright{display:flex;flex-direction:column}.stlayout>.figure{align-self:center}}
 @media (min-width:1500px){.stlayout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}
  .stlayout .fperso img{width:130px;height:130px}}
-@media (min-width:1100px){.stlayout.midfig .fcols,.stlayout.midfig .fdofus{max-width:var(--fmax,100%)}.stlayout.midfig{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}}
+.stlayout.dyn{grid-template-columns:var(--dcols);grid-template-areas:none}.stlayout.dyn>*{grid-area:auto}.stlayout.dyn>.spanel,.stlayout.dyn>.fright{display:none}.stlayout.dyn>.figure{align-self:center}.stlayout.dyn .fcols,.stlayout.dyn .fdofus{max-width:var(--fmax,100%)}.dcol{display:flex;flex-direction:column;gap:6px;min-width:0}
 .figure{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fcols{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center}
 .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -911,10 +911,26 @@ function exoDialog(st){
 // la mise en page grossit pour remplir la hauteur libre de la fenêtre, ou rétrécit (jusqu'à 60 %) pour tout y faire tenir ; sans déborder en largeur
 function fitLay(){
   const l=document.querySelector(".stlayout"); if(!l) return;
-  l.style.zoom=1; l.classList.remove("midfig"); { const cap=Math.min(900,Math.max(260,(innerHeight-150)*.9)); if(innerWidth>=1100&&innerWidth*.385>cap*1.25) l.classList.add("midfig"); } // assez de place : l'équipement reste au milieu
-  const top=l.getBoundingClientRect().top, avail=innerHeight-top-14; let h=l.getBoundingClientRect().height;
-  if(h<=0||pickSlot!=null) return;
-  if(l.classList.contains("midfig")){ const f=l.querySelector(".figure"); let w=f.clientWidth; l.style.setProperty("--fmax",w+"px"); for(let i=0;i<14&&w>200&&f.getBoundingClientRect().height>avail;i++){ w*=.94; l.style.setProperty("--fmax",w+"px"); } h=l.getBoundingClientRect().height; } // au milieu : l'équipement prend toute la place libre
+  const fig=l.querySelector(".figure"), left=l.querySelector(".spanel"), right=l.querySelector(".fright");
+  if(pickSlot!=null) return;
+  l.style.zoom=1; l.classList.remove("dyn"); l.querySelectorAll(":scope>.dcol").forEach(c=>c.remove());
+  if(!l._cards) l._cards=[...left.children,...right.children];
+  // cartes : réparties dynamiquement en 1 à 3 colonnes selon la place (fenêtre assez large seulement)
+  const top=l.getBoundingClientRect().top, avail=innerHeight-top-14;
+  if(innerWidth>=900){
+    l.classList.add("dyn"); const cards=l._cards;
+    const build=n=>{ l.querySelectorAll(":scope>.dcol").forEach(c=>c.remove()); const cols=[]; for(let k=0;k<n;k++){ const c=el("div","dcol"); cols.push(c); l.insertBefore(c,fig); }
+      if(n>=2) l.insertBefore(fig,cols[1]); else l.append(fig); // 2 colonnes ou plus : l'équipement reste entre les cartes
+      l.style.setProperty("--dcols",(n>=2?"minmax(0,1fr) minmax(0,1.15fr) "+"minmax(0,1fr) ".repeat(n-1):"minmax(0,1fr) minmax(0,1fr)"));
+      cards.forEach(c=>cols[0].append(c)); const hs=cards.map(c=>c.getBoundingClientRect().height+6), tot=cols.map(()=>0);
+      cards.forEach((c,ix)=>{ let m=0; tot.forEach((t,k)=>{ if(t<tot[m]) m=k; }); cols[m].append(c); tot[m]+=hs[ix]; });
+      return Math.max(...tot); };
+    let best=null;
+    for(const n of [1,2,3]){ if(n>1&&innerWidth/(n+1)<260) break; const H=build(n); if(!best||(best.H>avail&&H<best.H)) best={n,H}; if(H<=avail) break; }
+    build(best.n);
+    let w=fig.clientWidth; l.style.setProperty("--fmax",w+"px"); for(let i=0;i<14&&w>200&&fig.getBoundingClientRect().height>avail;i++){ w*=.94; l.style.setProperty("--fmax",w+"px"); }
+  } else if(l._cards&&!left.children.length){ l._cards.forEach((c,ix)=>(ix<3?left:right).append(c)); }
+  const h=l.getBoundingClientRect().height; if(h<=0) return;
   const lo=innerWidth>520?.6:1; let z=Math.max(lo,Math.min(1.7,avail/h)); l.style.zoom=z;
   for(let i=0;i<8&&z>lo&&l.getBoundingClientRect().height>avail+1;i++){ z=Math.max(lo,z-.05); l.style.zoom=z; }
   for(let i=0;i<10&&z>1&&l.scrollWidth>l.parentElement.clientWidth+1;i++){ z=Math.max(1,z-.05); l.style.zoom=z; }
