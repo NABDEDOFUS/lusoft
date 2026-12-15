@@ -506,7 +506,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stdlg .card{width:100%;max-width:580px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
 .gravgrid{display:flex;flex-direction:column;gap:6px}.gravrow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.gravtile{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--line);background:var(--input);border-radius:8px;color:var(--text);font-size:16px;cursor:pointer}.gravtile.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .stdhead.cen{justify-content:center;position:relative}.stdhead.cen .wood{position:absolute;right:0}
-.fmgrid{display:flex;flex-direction:column;gap:4px}.fmrow{display:grid;grid-template-columns:48px 20px 90px 26px 1fr;gap:8px;align-items:center}.fmrow input,.fmrow select{width:100%;box-sizing:border-box}.fmrow em{font-style:normal;color:var(--sub)}
+.fmx{border:0;background:none;color:var(--sub);font-size:18px;cursor:pointer;padding:0 6px}.fmx:hover{color:#e5484d}.fmgrid{display:flex;flex-direction:column;gap:4px}.fmrow{display:grid;grid-template-columns:48px 20px 90px 26px 1fr auto;gap:8px;align-items:center}.fmrow input,.fmrow select{width:100%;box-sizing:border-box}.fmrow em{font-style:normal;color:var(--sub)}
 .stdhead{display:flex;justify-content:space-between;align-items:center}
 .stdhead b{font-family:var(--display);font-weight:normal;font-size:18px;color:var(--gold);text-transform:uppercase}
 .stheads{display:flex;flex-wrap:wrap;gap:4px}
@@ -865,7 +865,7 @@ function fmDialog(st,key,it){
   const rows=it[5].map(e=>[e[0],e[1],e[2]]); Object.keys(f.v).forEach(c=>{ if(!rows.some(e=>e[0]==c)) rows.push([+c,0,0]); });
   const draw1=()=>{ grid.textContent=""; rows.forEach(([c,a,z])=>{ const ic=statIcon(c); if(!ic) return; const r=el("div","fmrow"), cur=f.v[c]!=null?f.v[c]:(z||a);
     const inp=el("input"); inp.type="number"; inp.value=cur; inp.oninput=()=>{ const v=parseInt(inp.value); if(isNaN(v)) delete f.v[c]; else f.v[c]=Math.max(-9999,Math.min(9999,v)); };
-    r.append(el("span",null,String(z||a)), el("span",null,"▸"), inp, statImg(ic[1],ic[2]), el("em",null,ic[3])); grid.append(r); }); };
+    r.append(el("span",null,String(z||a)), el("span",null,"▸"), inp, statImg(ic[1],ic[2]), el("em",null,ic[3])); if(!it[5].some(e=>e[0]==c)){ const rm=el("button","fmx","×"); rm.title="Retirer cet exo"; rm.setAttribute("aria-label","Retirer cet exo"); rm.onclick=()=>{ delete f.v[c]; rows.splice(rows.findIndex(e=>e[0]==c),1); draw1(); }; r.append(rm); } grid.append(r); }); };
   draw1();
   const xs=el("select"); [["","------"],["PA","PA"],["PM","PM"],["PO","PO"]].concat(Object.entries(SChars).filter(([id])=>![1,23,19].includes(+id)&&statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr"))).forEach(([v,n])=>xs.append(new Option(n,v)));
   xs.value=f.x||""; xs.onchange=()=>{ if(xs.value&&!["PA","PM","PO"].includes(xs.value)){ const c=+xs.value; if(!rows.some(e=>e[0]==c)){ f.v[c]=0; rows.push([c,0,0]); draw1(); } xs.value=f.x||""; return; } st.exo=st.exo||{}; if(f.x) st.exo[f.x]=0; f.x=xs.value||undefined; if(f.x) st.exo[f.x]=1; };
