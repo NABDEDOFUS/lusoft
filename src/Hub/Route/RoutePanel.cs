@@ -31,7 +31,9 @@ public sealed class RoutePanel : WebTabPanel
     }
 
     /// Retour sur l'onglet : la page replie tout (visibilitychange ne se déclenche pas sous WebView2).
+#if !LINUX
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) PostRaw("{\"t\":\"show\"}"); }
+#endif
 
     string PathOf(string profile) => Path.Combine(_dir, GuideStore.CleanName(profile) + ".json");
 
