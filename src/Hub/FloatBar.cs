@@ -80,6 +80,8 @@ public sealed class FloatBar : Form
 
     Rectangle CellRect(int i) => new(Shadow + Pad, Shadow + Pad + Grip + i * (Cell + Gap), Cell, Cell);
     Rectangle GripRect => new(Shadow, Shadow, _body.Width, Pad + Grip - 2);
+    /// Toute la barre se saisit pour la déplacer, sauf les icônes (la poignée du haut reste la plus évidente).
+    bool Draggable(Point p) => new Rectangle(Shadow, Shadow, _body.Width, _body.Height).Contains(p) && HitTest(p) < 0;
     int HitTest(Point p) { for (int i = 0; i < _items.Count; i++) if (CellRect(i).Contains(p)) return i; return -1; }
 
     protected override void OnMouseDown(MouseEventArgs e)
@@ -87,7 +89,7 @@ public sealed class FloatBar : Form
         base.OnMouseDown(e);
         // choix dès l'appui (et chaque clic compte, même rapprochés : pas de double-clic qui en avale un)
         if (e.Button == MouseButtons.Left && HitTest(e.Location) is int h and >= 0) { Picked?.Invoke(h); return; }
-        if (e.Button == MouseButtons.Left && GripRect.Contains(e.Location))
+        if (e.Button == MouseButtons.Left && Draggable(e.Location))
         {
             // déplacement natif par la poignée (sans activer la fenêtre)
             ReleaseCapture();
@@ -100,7 +102,7 @@ public sealed class FloatBar : Form
     {
         base.OnMouseMove(e);
         int h = HitTest(e.Location);
-        Cursor = GripRect.Contains(e.Location) ? Cursors.SizeAll : h >= 0 ? Cursors.Hand : Cursors.Default;
+        Cursor = Draggable(e.Location) ? Cursors.SizeAll : h >= 0 ? Cursors.Hand : Cursors.Default;
         if (h == _hover) return;
         _hover = h;
         if (h >= 0)
