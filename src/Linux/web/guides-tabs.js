@@ -120,6 +120,7 @@
   window.showList=function(){ sl.apply(this,arguments); if(live()) send({t:"gactive",id:0}); };
   window.goStep=function(n){
     gs.apply(this,arguments);
+    if(state.dragging) return; // glisser sur la barre : notes et enregistrement au relâchement
     pset(); showNote(); { const r=state.guide&&gn()[state.step]; if(r&&r.reminder&&r.content&&typeof toast==='function') toast('🔔 '+r.content); }
   };
   drawTabs();

@@ -442,6 +442,7 @@ function goStep(n, initial){
   $("map").textContent = hasPos ? "" : (s.name||""); // nom du monde (« Douze ») retiré : seules les coordonnées restent
   renderStep(s.text||"");
   $("step").scrollTop=0;
+  if(state.dragging) return; // en glissant sur la barre : position enregistrée et pastilles redessinées au relâchement seulement
   send({t:"step", id:state.guide.id, step:n});
   const tab=state.open.find(g=>g.id===state.guide.id); if(tab){ tab.step=n; tab.max=max; drawTabs(); }
 }
@@ -532,9 +533,13 @@ $("next").onclick=$("next2").onclick=()=>goStep(state.step+1);
   const tip=document.createElement("div"); tip.style.cssText="position:fixed;display:none;z-index:99;pointer-events:none;padding:4px 8px;border-radius:6px;font:12px sans-serif;background:var(--card);color:var(--text);box-shadow:0 2px 8px #0006;white-space:nowrap"; document.body.append(tip);
   track.onpointerleave=()=>tip.style.display="none";
   const at=e=>{ const r=track.getBoundingClientRect(); return Math.max(1,Math.min(stepCount(),Math.ceil((e.clientX-r.left)/r.width*stepCount()))); };
-  /* clic gauche seulement : le clic droit restait « enfoncé » */ track.onpointerdown=e=>{ if(!state.guide||e.button!==0)return; down=true; track.setPointerCapture(e.pointerId); goStep(at(e)); };
-  track.onpointermove=e=>{ if(!state.guide)return; tip.textContent="Aller à l'étape "+at(e); tip.style.display="block"; tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-4)+"px"; tip.style.top=(e.clientY+18)+"px"; if(down && at(e)!==state.step) goStep(at(e)); };
-  track.onpointerup=track.onpointercancel=()=>down=false;
+  // glisser : un seul changement d'étape par image affichée (le plus récent), sans enregistrer ni redessiner les pastilles à chaque étape
+  let pending=0, raf=0;
+  const flush=()=>{ raf=0; if(down && pending!==state.step) goStep(pending); };
+  /* clic gauche seulement : le clic droit restait « enfoncé » */
+  track.onpointerdown=e=>{ if(!state.guide||e.button!==0)return; down=true; state.dragging=true; track.setPointerCapture(e.pointerId); pending=at(e); flush(); };
+  track.onpointermove=e=>{ if(!state.guide)return; tip.textContent="Aller à l'étape "+at(e); tip.style.display="block"; tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-4)+"px"; tip.style.top=(e.clientY+18)+"px"; if(down){ pending=at(e); if(!raf) raf=requestAnimationFrame(flush); } };
+  track.onpointerup=track.onpointercancel=()=>{ if(!down) return; down=false; if(raf){ cancelAnimationFrame(raf); raf=0; if(pending!==state.step) goStep(pending); } state.dragging=false; goStep(state.step); };
 }
 
 document.addEventListener("keydown",e=>{
