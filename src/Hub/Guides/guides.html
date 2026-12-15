@@ -835,6 +835,9 @@ window.chrome.webview.addEventListener("message", ev=>{
     case "icons": window.__gIcons=Object.assign(window.__gIcons||{}, m.map); drawTabs(); break;
     case "mine":
       state.mine=m.guides;
+      // la progression est celle du profil actif (pastilles des guides ouverts comprises) ; un guide inconnu du profil repart à 0
+      for(const t of state.open){ const g=m.guides.find(x=>x.id===t.id); if(state.guide&&state.guide.id===t.id){ t.step=state.step; continue; } t.step=g?(g.current||0):0; if(g&&g.steps) t.max=g.steps; }
+      drawTabs();
       { const ids=new Set(m.guides.map(x=>x.id)); for(const k in state.lists) for(const g of state.lists[k]||[]) g.local=ids.has(g.id); }
       if(!state.guide) drawList();
       break;
