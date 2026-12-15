@@ -1382,9 +1382,29 @@ public sealed class MainForm : Form
         const int gap = 4;
         var used = _tabWins.Values.Select(x => x.Bounds).ToList();
         if (Visible && WindowState == FormWindowState.Normal && _float != null && _float.Visible) used.Add(Bounds);
-        int x = to.X;
-        if (used.Count > 0)
-            x = dir >= 0 ? Math.Max(to.X, used.Max(r => r.Right + gap)) : Math.Min(to.X, used.Min(r => r.Left - gap - w.Width));
+        // première place libre en s'éloignant de la barre : un trou laissé par une fenêtre fermée est réutilisé
+        int x;
+        if (dir >= 0)
+        {
+            x = to.X;
+            foreach (var r in used.OrderBy(r => r.Left))
+            {
+                if (r.Right + gap <= x) continue;                // derrière la position cherchée
+                if (x + w.Width + gap <= r.Left) break;          // ça rentre avant cette fenêtre
+                x = Math.Max(x, r.Right + gap);
+            }
+        }
+        else
+        {
+            int xr = to.X + w.Width;
+            foreach (var r in used.OrderByDescending(r => r.Right))
+            {
+                if (r.Left - gap >= xr) continue;
+                if (xr - w.Width - gap >= r.Right) break;
+                xr = Math.Min(xr, r.Left - gap);
+            }
+            x = xr - w.Width;
+        }
         x = Math.Clamp(x, wa.Left, Math.Max(wa.Left, wa.Right - w.Width)); // au bout de l'écran : les fenêtres se chevauchent plutôt que de sortir
         int y = Math.Clamp(to.Y, wa.Top, Math.Max(wa.Top, wa.Bottom - w.Height));
         w.Location = new Point(x, y);
