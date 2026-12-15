@@ -767,7 +767,7 @@ function renderCaptures(text, box){
     };
     wrap.append(row);
   }
-  box.append(wrap);
+  box.prepend(wrap); // en haut de l'étape : sur une longue étape (intro de guide) la capture restait sous le pli
 }
 
 // Texte d'une étape (ou d'un bloc de quête) : cases à cocher et images ; ctx.idx numérote les cases sur toute l'étape
