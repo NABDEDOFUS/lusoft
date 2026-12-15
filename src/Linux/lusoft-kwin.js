@@ -53,6 +53,7 @@ function decorate(w) {
     w.frameGeometryChanged.connect(() => dock(w));
     const apply = () => {
         const c = String(w.caption);
+        if (c.startsWith("LuSoft \u00b7 ")) { w.skipTaskbar = true; w.skipPager = true; return; } // fenêtres d'onglet : ouvertes et fermées depuis la barre flottante
         if (c !== "LuSoft Barre" && c !== "LuSoft Roue") return;
         w.keepAbove = true; w.skipTaskbar = true; w.skipSwitcher = true; w.skipPager = true;
         if (c === "LuSoft Barre" && !docked.has(wid(w))) {
