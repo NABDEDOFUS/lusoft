@@ -171,7 +171,7 @@ workspace.windowList().forEach(w => { watch(w); decorate(w); });
 // Seul le raccourci interne reste ici : les vrais raccourcis (Meta+F1..F5) sont enregistrés par le hub
 // sous son propre composant « LuSoft » (Configuration du système → Raccourcis).
 registerShortcut("LuSoft-top", "LuSoft : (interne) premier plan de la barre", "", () => callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:barTop", r => {
-    workspace.windowList().filter(w => { const c = String(w.caption); return c === "LuSoft Barre" || c.startsWith("LuSoft \u00b7 "); }).forEach(w => { w.keepAbove = String(r) !== "0"; });
+    workspace.windowList().filter(w => { const c = String(w.caption); return c === "LuSoft Barre" || c.startsWith("LuSoft \u00b7 "); }).forEach(w => { w.keepAbove = String(r) !== "0"; callDBus(SVC, OBJ, IFACE, "Shortcut", "dbg:top " + w.caption + " r=" + r + " above=" + w.keepAbove, () => {}); });
 }));
 registerShortcut("LuSoft-activate", "LuSoft : (interne) activer la fenêtre demandée", "", () => callDBus(SVC, OBJ, IFACE, "Shortcut", "activate", activate));
 
