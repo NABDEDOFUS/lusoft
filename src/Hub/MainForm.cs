@@ -21,6 +21,7 @@ public sealed class MainForm : Form
     /// Onglet Stuff ouvert : fenêtre plus grande (restée dans l'écran) ; reprise de la taille normale en le quittant.
     void SetToolsBig(bool on)
     {
+        bool docked = _float != null && _float.Visible && Visible && WindowState == FormWindowState.Normal && _dockedAt == Location; // collé à la barre : on le recolle après le changement de taille
         if (on && _sizeBeforeBig == null)
         {
             _sizeBeforeBig = Size;
@@ -35,6 +36,7 @@ public sealed class MainForm : Form
             Size = normal;
             _sizeBeforeBig = null;
         }
+        if (docked) Location = (_dockedAt = DockedPlace(Size).to).Value;
     }
     MetamobPanel _metamob = null!;
     readonly List<Panel> _pages = new();
