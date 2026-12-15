@@ -587,12 +587,13 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .search{margin:22px 0 10px}
 .card.rec{margin-bottom:10px}
 .sh.static+div{margin-top:4px}
+.list.items .pager{grid-column:1/-1}
 .pager{display:flex;justify-content:center;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
 .pager .pg{min-width:32px;height:32px;padding:0 6px;border:0;border-radius:8px;background:var(--input);color:var(--text);cursor:pointer;font-family:var(--display)}
 .pager .pg:hover:not(:disabled){background:var(--hover)}
 .pager .pg.on{background:var(--gold);color:#fff}
 .pager .pg:disabled{opacity:.35;cursor:default}
-@media (max-width:520px){ .view{padding:8px 6px 14px} .sstats{padding:4px;gap:6px} .sp2{padding:6px 8px} .sp-eff{grid-template-columns:1fr 1fr;gap:4px 8px} .sp-eff .stats-lines{font-size:12.5px} .sp-info{font-size:12.5px} }
+@media (max-width:520px){ .pick .r>input:not(.lv){flex:1 1 100%} .pick .r select{flex:1 1 100%} .view{padding:8px 6px 14px} .sstats{padding:4px;gap:6px} .sp2{padding:6px 8px} .sp-eff{grid-template-columns:1fr 1fr;gap:4px 8px} .sp-eff .stats-lines{font-size:12.5px} .sp-info{font-size:12.5px} }
 </style>
 </head>
 <body>
@@ -767,7 +768,10 @@ function drawSpells(b,st){
   if(!br){ b.append(el("div","more","Choisis une classe ci-dessus pour voir ses sorts.")); return; }
   const list=el("div","card sstats");
   const critBonus=(statsOf(st).find(([c])=>c===18)||[0,[0,0]])[1][1]; // critique du stuff : s'ajoute à celui du sort
-  [...br[3]].sort((x,y)=>(x[3][0]?x[3][0][1]:0)-(y[3][0]?y[3][0][1]:0) || x[1].localeCompare(y[1],"fr")).forEach(sp=>{
+  const allSp=[...br[3]].sort((x,y)=>(x[3][0]?x[3][0][1]:0)-(y[3][0]?y[3][0][1]:0) || x[1].localeCompare(y[1],"fr"));
+  const spk=st.breed+"|"+S.cur; if(spk!==spKey){ spKey=spk; spPage=0; }
+  const perSp=perPage(338,3), spPages=Math.ceil(allSp.length/perSp); spPage=Math.min(spPage,spPages-1);
+  allSp.slice(spPage*perSp,(spPage+1)*perSp).forEach(sp=>{
     // fiche façon Dofusnook mobile : titre + niveau + grades, icône et « Explication », effets (normal | critique), puis pied d'infos
     const row=el("div","sp2"); const im=el("img"); im.src=sp[2]; im.referrerPolicy="no-referrer"; im.alt="";
     const l=sp[3].find(x=>x[0]===grade[sp[0]]) || levelAt(sp,st.lv) || sp[3][0];
@@ -801,6 +805,7 @@ function drawSpells(b,st){
     list.append(row);
   });
   b.append(list);
+  const spb=pagerBar(allSp.length,perSp,spPage,k=>{ spPage=k; draw(); $("view").scrollTop=0; }); if(spb) b.append(spb);
 }
 // dessin d'une case vide : l'objet de plus bas niveau de ce type, grisé
 const ghosts={};
@@ -1101,15 +1106,18 @@ function drawStuff(b){
       list.textContent="";
       const f=plain(stuffQ);
       const rows=[...SItems.values()].filter(it=>def[2].includes(it[4]) && it[3]>=pMin && it[3]<=pMax && (!f||plain(it[1]).includes(f)) && [...pStats].every(c=>it[5].some(e=>e[0]===c)))
-        .sort((a,c)=>c[3]-a[3]||a[1].localeCompare(c[1],"fr")).slice(0,80);
+        .sort((a,c)=>c[3]-a[3]||a[1].localeCompare(c[1],"fr"));
       if(!rows.length){ list.append(el("div","more","Aucun objet ne correspond.")); return; }
-      rows.forEach(it=>{
+      const fk=[pickSlot,stuffQ,pMin,pMax,[...pStats].join()].join("|"); if(fk!==pKey){ pKey=fk; pPage=0; }
+      const per=perPage(218,4), pages=Math.ceil(rows.length/per); pPage=Math.min(pPage,pages-1);
+      rows.slice(pPage*per,(pPage+1)*per).forEach(it=>{
         const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
         const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines(it[6]||[]));
         row.append(im, nmEl); row.title=it[1];
         row.onclick=()=>{ st.eq[pickSlot]=it[0]; pickSlot=null; stuffQ=""; save(); draw(); };
         list.append(row);
       });
+      const pb=pagerBar(rows.length,per,pPage,k=>{ pPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
     };
     q.oninput=()=>{ stuffQ=q.value; fill(); };
     mn.onchange=()=>{ pMin=Math.min(200,Math.max(1,parseInt(mn.value)||1)); fill(); };
@@ -1138,6 +1146,18 @@ function statImg(asset,tag){
 // résistances aux sorts et aux armes : affichées dans le panneau, sans filtre (aucun objet filtrable)
 const STAT_EXTRA=[[141,"damagesPercent","RS","% Résistance aux sorts"],[142,"weaponDamage","R","% Résistance aux armes"]];
 const statIcon=id=>STAT_ICONS.flat().concat(STAT_EXTRA).find(x=>x[0]===id);
+// pagination commune (recherche d'objets, sorts) : taille de page selon le nombre de colonnes visibles
+const perPage=(cardW,rows)=>Math.max(1,Math.floor(($("body").clientWidth||320)/cardW))*rows;
+function pagerBar(total,per,page,go){
+  const pages=Math.ceil(total/per); if(pages<=1) return null;
+  const pg=el("div","pager"), btn=(t,k,dis,on,title)=>{ const b=el("button","pg"+(on?" on":""),t); b.disabled=dis; if(title) b.title=title; b.onclick=()=>go(k); pg.append(b); };
+  btn("‹",page-1,page===0,false,"Page précédente");
+  const from=Math.max(0,Math.min(page-2,pages-5));
+  for(let k=from;k<Math.min(pages,from+5);k++) btn(String(k+1),k,false,k===page);
+  btn("›",page+1,page>=pages-1,false,"Page suivante");
+  return pg;
+}
+let sPage=0, sKey="", pPage=0, pKey="", spPage=0, spKey="";
 function statPicker(set){
   // menu déroulant : reste ouvert quand la liste se redessine
   const menu=el("details","stmenu"), head=el("summary",null,set.size?"Statistiques :":"Statistiques"), box=el("div","sticons");
@@ -1226,14 +1246,16 @@ function drawSearch(b,st){
     const rows=pool.filter(it=>(!types||types.includes(it[4])) && it[3]>=(everything?0:rMin) && it[3]<=rMax && (!f||plain(it[1]).includes(f)) && has(it))
       .sort((a,c)=>c[3]-a[3]||a[1].localeCompare(c[1],"fr"));
     if(!rows.length){ if(!nSets) list.append(el("div","more","Aucun objet ne correspond.")); return; }
-    rows.slice(0,100).forEach(it=>{
+    const fk=[rQ,rCat,rMin,rMax,[...rStats].join()].join("|"); if(fk!==sKey){ sKey=fk; sPage=0; }
+    const per=perPage(218,4), pages=Math.ceil(rows.length/per); sPage=Math.min(sPage,pages-1);
+    rows.slice(sPage*per,(sPage+1)*per).forEach(it=>{
       const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
       const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines((Array.isArray(it[6])?it[6]:it[5])||[]));
       row.append(im,nmEl); row.title=TYPE_SLOTS[it[4]]?"Équiper : "+it[1]:it[1];
       row.onclick=()=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(!keys.length) return; st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Équipé : "+it[1]); };
       list.append(row);
     });
-    if(rows.length>100) list.append(el("div","more","… "+(rows.length-100)+" autres : affine la recherche"));
+    const pb=pagerBar(rows.length,per,sPage,k=>{ sPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
   };
   q.oninput=()=>{ rQ=q.value; fill(); };
   cat.onchange=()=>{ rCat=cat.value; draw(); };
