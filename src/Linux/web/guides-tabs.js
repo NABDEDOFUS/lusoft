@@ -92,6 +92,7 @@
  .step{padding:10px 12px 18px}
 }`;
   document.head.appendChild(lcss);
+  { const pc=document.createElement('style'); pc.textContent='.pos{padding:3px 10px 6px}'; document.head.appendChild(pc); } // police de repli Linux : le texte sortait 1,5 px trop bas dans la pastille
   function chip(g){
     const d=document.createElement("div"); d.className="gi"; d.style.background=color(g.name); d.textContent=ini(g.name);
     const u=g.node_image||ICONS[g.id];
