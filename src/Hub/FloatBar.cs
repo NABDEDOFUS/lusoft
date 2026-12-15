@@ -91,11 +91,13 @@ public sealed class FloatBar : Form
             var r = System.Runtime.InteropServices.Marshal.PtrToStructure<RECT>(m.LParam);
             var mouse = Cursor.Position; // place « libre » = départ + déplacement de la souris, indépendante de la place aimantée
             var _free = new Rectangle(_start.X + mouse.X - _startMouse.X, _start.Y + mouse.Y - _startMouse.Y, _start.Width, _start.Height);
-            var wa = Screen.FromRectangle(_free).WorkingArea;
+            var wa = Screen.FromPoint(mouse).WorkingArea; // écran où se trouve la souris : la barre ne sort jamais de sa zone de travail
             int bl = _free.X + Shadow, bt = _free.Y + Shadow, br = bl + _body.Width, bb = bt + _body.Height;
             int dx = Math.Abs(bl - wa.Left) <= Snap ? wa.Left - bl : Math.Abs(br - wa.Right) <= Snap ? wa.Right - br : 0;
             int dy = Math.Abs(bt - wa.Top) <= Snap ? wa.Top - bt : Math.Abs(bb - wa.Bottom) <= Snap ? wa.Bottom - bb : 0;
-            var o = new Rectangle(_free.X + dx, _free.Y + dy, _free.Width, _free.Height);
+            int nx = Math.Clamp(bl + dx, wa.Left, Math.Max(wa.Left, wa.Right - _body.Width)) - Shadow;
+            int ny = Math.Clamp(bt + dy, wa.Top, Math.Max(wa.Top, wa.Bottom - _body.Height)) - Shadow;
+            var o = new Rectangle(nx, ny, _free.Width, _free.Height);
             r.L = o.Left; r.T = o.Top; r.R = o.Right; r.B = o.Bottom;
             System.Runtime.InteropServices.Marshal.StructureToPtr(r, m.LParam, false);
             m.Result = (IntPtr)1;
