@@ -770,7 +770,7 @@ function renderCaptures(text, box){
 
 // Texte d'une étape (ou d'un bloc de quête) : cases à cocher et images ; ctx.idx numérote les cases sur toute l'étape
 // case de direction (« 2 maps en haut », « Porte », « Montez à la Surface », [x,y]) : affichée sans case à cocher
-const DIR_RX=/\b(ressort(ez|ir)|bateaux?|barque|maps?|portes?|montez|descendez|allez|entrez|sortez|zaap|surface|gauche|droite|haut|bas|nord|sud)\b|\[-?\d+\s*,\s*-?\d+\]/i;
+const DIR_RX=/\b(zaapi|portails?|ressort(ez|ir)|bateaux?|barque|maps?|portes?|montez|descendez|allez|entrez|sortez|zaap|surface|gauche|droite|haut|bas|nord|sud)\b|\[-?\d+\s*,\s*-?\d+\]/i;
 function isDirection(html){ return DIR_RX.test(html.replace(/<[^>]+>/g," ")); }
 function renderPart(box, text, ctx){
   const re=/<checkbox>([\s\S]*?)<\/checkbox>|<image\s+url\s*=\s*"([^"]+)"(?:\s+ratio\s*=\s*"([\d.,]+)")?\s*\/?>/gi;
