@@ -26,7 +26,10 @@ const docked = new Set(), rememberers = new Map();
 // KWin place la fenêtre à son ouverture (au centre) après notre premier réglage : on le réapplique deux fois, 150 ms plus tard.
 // La fenêtre reste transparente jusqu'à sa place (sinon on la voit passer au centre) : voir show().
 function show(w) { try { w.opacity = 1; } catch (e) {} }
+const placed = new Map(); // place visée par setGeo : la géométrie réelle n'est pas encore à jour pendant les 300 ms de réapplication
+const rectOf = x => placed.get(wid(x)) || x.frameGeometry;
 function setGeo(w, r) {
+    placed.set(wid(w), r);
     w.frameGeometry = r;
     callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => {
         w.frameGeometry = r;
@@ -47,7 +50,7 @@ function dock(w) {
     const remember = () => { try { const f = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "winpos:" + c + "|" + [f.x, f.y, f.width, f.height].map(Math.round).join(",")); } catch (e) {} };
     w.interactiveMoveResizeFinished.connect(remember);
     rememberers.set(wid(w), remember);
-    callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:" + c, r => {
+    callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:" + (c === "LuSoft" ? "-" : c), r => { // le hub se recolle à la barre à chaque lancement, il ne mémorise pas sa place
         const p = String(r || "").split(",").map(Number);
         if (p.length === 4 && p.every(Number.isFinite)) {   // dernière place connue (position et taille), ramenée dans l'écran
             const nw = Math.min(p[2], area0.width), nh = Math.min(p[3], area0.height);
@@ -56,8 +59,8 @@ function dock(w) {
         else show(w);
     });
     function place() {
-    const area = area0, b = bar.frameGeometry, gap = 4;
-    const used = all.filter(x => x !== w && String(x.caption).startsWith("LuSoft") && String(x.caption) !== "LuSoft Roue" && !x.minimized).map(x => x.frameGeometry);
+    const area = area0, b = rectOf(bar), gap = 4;
+    const used = all.filter(x => x !== w && String(x.caption).startsWith("LuSoft") && String(x.caption) !== "LuSoft Roue" && !x.minimized).map(rectOf);
     // barre verticale : fenêtres à côté d'elle, haut aligné, puis à la suite en s'éloignant (côté de l'écran où il y a de la place)
     const dir = b.x + b.width / 2 < area.x + area.width / 2 ? 1 : -1;
     const y = Math.max(area.y, Math.min(b.y, area.y + area.height - g.height));
@@ -124,7 +127,7 @@ workspace.windowActivated.connect(w => {
     lastDofus = d;
 });
 workspace.windowAdded.connect(w => { watch(w); decorate(w, true); if (isDofus(w)) push(); });
-workspace.windowRemoved.connect(w => { if (isDofus(w)) { watched.delete(wid(w)); push(); } });
+workspace.windowRemoved.connect(w => { placed.delete(wid(w)); if (isDofus(w)) { watched.delete(wid(w)); push(); } });
 workspace.windowList().forEach(w => { watch(w); decorate(w); });
 
 // Seul le raccourci interne reste ici : les vrais raccourcis (Meta+F1..F5) sont enregistrés par le hub
