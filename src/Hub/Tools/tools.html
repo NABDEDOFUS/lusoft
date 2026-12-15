@@ -941,8 +941,8 @@ function fitLay(){
   if(pickSlot!=null) return;
   l.style.zoom=1; l.classList.remove("dyn"); l.querySelectorAll(":scope>.dcol").forEach(c=>c.remove());
   if(!l._cards){ l._cards=[...left.children,...right.children];
-    // plein écran : les stats (base / parchemin) passent sous PA / PM / PO, les résistances prennent leur place
-    const i=l._cards.findIndex(c=>c.dataset.k==="stat"), j=l._cards.findIndex(c=>c.dataset.k==="res"); if(i>=0&&j>=0) [l._cards[i],l._cards[j]]=[l._cards[j],l._cards[i]]; }
+    // plein écran : les résistances passent en dernier, les stats restent sous PA / PM / PO
+    const j=l._cards.findIndex(c=>c.dataset.k==="res"); if(j>=0) l._cards.push(...l._cards.splice(j,1)); }
   // cartes : réparties dynamiquement en 1 à 3 colonnes selon la place (fenêtre assez large seulement)
   const top=l.getBoundingClientRect().top, avail=innerHeight-top-14;
   if(innerWidth>=900){
