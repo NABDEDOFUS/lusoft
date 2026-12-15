@@ -24,10 +24,13 @@ function activate(id) {
 // Fenêtre d'onglet (« LuSoft · Guides »…) : posée contre la barre flottante, à la première place libre en s'éloignant d'elle.
 const docked = new Set(), rememberers = new Map();
 // KWin place la fenêtre à son ouverture (au centre) après notre premier réglage : on le réapplique deux fois, 150 ms plus tard.
+// La fenêtre reste transparente jusqu'à sa place (sinon on la voit passer au centre) : voir show().
+function show(w) { try { w.opacity = 1; } catch (e) {} }
 function setGeo(w, r) {
     w.frameGeometry = r;
     callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => {
         w.frameGeometry = r;
+        show(w);
         callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => { w.frameGeometry = r; });
     });
 }
@@ -38,7 +41,7 @@ function dock(w) {
     const bar = all.find(x => String(x.caption) === "LuSoft Barre");
     const g = w.frameGeometry;
     if (g.width < 100) return; // taille pas encore connue : on réessaie au prochain changement de géométrie
-    if (!bar && c === "LuSoft") return; // le hub attend la barre pour se coller à elle
+    if (!bar && c === "LuSoft") { show(w); return; } // le hub attend la barre pour se coller à elle
     docked.add(wid(w));
     const area0 = workspace.clientArea(KWin.MaximizeArea, bar || w);
     const remember = () => { try { const f = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "winpos:" + c + "|" + [f.x, f.y, f.width, f.height].map(Math.round).join(",")); } catch (e) {} };
@@ -50,6 +53,7 @@ function dock(w) {
             const nw = Math.min(p[2], area0.width), nh = Math.min(p[3], area0.height);
             setGeo(w, { x: Math.round(Math.max(area0.x, Math.min(p[0], area0.x + area0.width - nw))), y: Math.round(Math.max(area0.y, Math.min(p[1], area0.y + area0.height - nh))), width: Math.round(nw), height: Math.round(nh) });
         } else if (bar) place();
+        else show(w);
     });
     function place() {
     const area = area0, b = bar.frameGeometry, gap = 4;
@@ -68,13 +72,20 @@ function dock(w) {
     }
 }
 
-function decorate(w) {
+function decorate(w, fresh) {
     if (!isHub(w)) return;
+    if (fresh) {
+        w.opacity = 0;
+        // filet de sécurité : jamais invisible plus d'une seconde, même si le placement échoue
+        const again = n => callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => { if (n > 0) again(n - 1); else show(w); });
+        again(6);
+    }
     dock(w);
     w.frameGeometryChanged.connect(() => dock(w));
     const apply = () => {
         const c = String(w.caption);
         if (c.startsWith("LuSoft \u00b7 ")) { w.skipTaskbar = true; w.skipPager = true; return; } // fenêtres d'onglet : ouvertes et fermées depuis la barre flottante
+        if (c && c !== "LuSoft" && c !== "LuSoft Barre" && c !== "LuSoft Roue") { show(w); return; } // autre fenêtre du hub : rien à placer
         if (c !== "LuSoft Barre" && c !== "LuSoft Roue") return;
         w.keepAbove = true; w.skipTaskbar = true; w.skipSwitcher = true; w.skipPager = true;
         if (c === "LuSoft Barre" && !docked.has(wid(w))) {
@@ -83,6 +94,7 @@ function decorate(w) {
             callDBus(SVC, OBJ, IFACE, "Shortcut", "barget", r => {
                 const p = String(r || "").split(",");
                 if (p.length === 2) { const g = w.frameGeometry; setGeo(w, { x: +p[0], y: +p[1], width: Math.round(g.width), height: Math.round(g.height) }); }
+                else show(w);
                 workspace.windowList().filter(isHub).forEach(dock); // le hub attendait la barre
             });
             if (w.tileChanged) w.tileChanged.connect(() => { if (w.tile) w.tile = null; }); // pas de pavage (Maj pendant le glissement)
@@ -91,6 +103,7 @@ function decorate(w) {
         if (c === "LuSoft Roue") {
             const p = workspace.cursorPos, g = w.frameGeometry;
             w.frameGeometry = { x: Math.round(p.x - g.width / 2), y: Math.round(p.y - g.height / 2), width: g.width, height: g.height };
+            show(w);
         }
     };
     apply();
@@ -110,7 +123,7 @@ workspace.windowActivated.connect(w => {
     if (d || lastDofus) push(); // navigateur -> Discord : rien ne change pour le hub
     lastDofus = d;
 });
-workspace.windowAdded.connect(w => { watch(w); decorate(w); if (isDofus(w)) push(); });
+workspace.windowAdded.connect(w => { watch(w); decorate(w, true); if (isDofus(w)) push(); });
 workspace.windowRemoved.connect(w => { if (isDofus(w)) { watched.delete(wid(w)); push(); } });
 workspace.windowList().forEach(w => { watch(w); decorate(w); });
 
