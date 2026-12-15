@@ -93,7 +93,7 @@ public static class WebHost
     /// `<style>` du thème « system » (palette KDE), vide pour les autres thèmes.
     public static string SystemStyle => $"<style id=\"sysTheme\">{_sysCss}</style>";
     public static string ThemeJs => "(function(){var s=document.getElementById('sysTheme');if(!s){s=document.createElement('style');s.id='sysTheme';document.head.appendChild(s)}s.textContent="
-        + System.Text.Json.JsonSerializer.Serialize(_sysCss) + ";document.documentElement.style.setProperty('--gpx','" + GuidePx.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px');document.documentElement.toggleAttribute('data-nofoot'," + (GuideFooter ? "false" : "true") + ");window.setTheme&&setTheme('" + ThemeName + "')})()";
+        + System.Text.Json.JsonSerializer.Serialize(_sysCss) + ";document.documentElement.style.setProperty('--gz','" + (GuidePx / 14).ToString(System.Globalization.CultureInfo.InvariantCulture) + "');document.documentElement.style.setProperty('--gpx','" + GuidePx.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px');document.documentElement.toggleAttribute('data-nofoot'," + (GuideFooter ? "false" : "true") + ");window.setTheme&&setTheme('" + ThemeName + "')})()";
 
     /// Exécute sur le fil GTK (les widgets ne se touchent que depuis lui).
     public static void Run(Action a) => GLib.Functions.IdleAdd(0, () => { try { a(); } catch { } return false; });

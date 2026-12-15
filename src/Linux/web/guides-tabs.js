@@ -103,7 +103,6 @@
     window[fn]=function(g){ const r=orig.apply(this,arguments); r.insertBefore(chip(g),r.firstChild); return r; };
   }
 
-  const zc=document.createElement('style'); zc.textContent='#step{font-size:var(--gpx,14px)!important}'; document.head.appendChild(zc); // taille du texte des guides (Options)
   // boutons latéraux de la souris : précédent / suivant = étape précédente / suivante
   addEventListener("mouseup",e=>{ if(!state.guide||!reading()||(e.button!==3&&e.button!==4))return; e.preventDefault(); goStep(state.step+(e.button===3?-1:1)); });
   const fc=document.createElement('style'); fc.textContent='html[data-nofoot] #reader .rfoot{display:none}'; document.head.appendChild(fc); // option « boutons Précédente / Suivante en bas »
