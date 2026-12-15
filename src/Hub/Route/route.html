@@ -67,7 +67,7 @@ button:focus,button:focus-visible,input:focus-visible,select:focus-visible{outli
 svg.i{width:1.1em;height:1.1em;vertical-align:-.2em;display:inline-block;flex:none}
 
 /* bandeau : progression + filtres */
-.head{padding:12px 16px 10px;background:var(--head);border-bottom:1px solid var(--border)}
+.head{padding:12px 16px 10px;background:var(--head);border-bottom:1px solid var(--blight);box-shadow:0 3px 8px -2px rgba(0,0,0,.45);position:relative;z-index:2}
 .top{display:flex;align-items:center;gap:12px}
 .ring{flex:none;width:46px;height:46px}
 .sum{flex:1;min-width:0}
@@ -78,7 +78,7 @@ svg.i{width:1.1em;height:1.1em;vertical-align:-.2em;display:inline-block;flex:no
 @media (max-width:560px){.filters{flex-wrap:wrap}.filters input{flex:1 1 100%}.filters select{flex:1 1 0;min-width:0}.top{flex-wrap:wrap}.top .sum{flex:1 1 120px;min-width:0}}
 input,select{background:var(--card);color:var(--text);border:0;border-radius:10px;padding:6px 10px;font:13px "Segoe UI",sans-serif;outline:none;box-shadow:var(--shin)}
 input:focus,select:focus{box-shadow:var(--shin),0 0 0 2px var(--posbd)}
-select{max-width:190px}
+select{max-width:190px;flex:1 1 0;min-width:0;text-overflow:ellipsis}
 .wood{background:var(--card);border:0;box-shadow:var(--shs);color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer;
   font-weight:600;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:transform .08s,box-shadow .08s,background .12s}
 .wood:hover{background:var(--hover)}
@@ -155,7 +155,7 @@ select{max-width:190px}
     <div class="filters">
       <input id="q" type="search" placeholder="Rechercher : quête, donjon, succès…">
       <select id="cat"></select>
-      <select id="status"><option value="">Toutes les étapes</option><option value="todo">À faire</option><option value="done">Terminées</option></select>
+      <select id="status"><option value="">Étapes</option><option value="todo">À faire</option><option value="done">Terminées</option></select>
       <button class="wood icon" id="fold" title="Tout déplier ou replier"></button>
     </div>
   </div>
@@ -195,7 +195,7 @@ function prepare(list){
       s.gp.map(g=>g.name).join(" ")].join(" "));
   });
   const cats = [...new Set(steps.map(s => s.cat))];
-  const sel = $("cat"); sel.textContent = ""; sel.append(new Option("Toutes les catégories", ""));
+  const sel = $("cat"); sel.textContent = ""; sel.append(new Option("Catégories", ""));
   cats.forEach(c => sel.append(new Option(c, c)));
 }
 
