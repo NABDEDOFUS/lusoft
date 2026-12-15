@@ -444,17 +444,21 @@ public sealed class HubApp
         _navHost?.SetVisible(!on); // la barre flottante sert de menu : pas de doublon des onglets dans le hub
         if (on)
         {
-            _barWin ??= NewFloat("LuSoft Barre", _bar, 52, 300);
-            var press = Gtk.GestureClick.New();
-            press.SetButton(1);
-            press.SetPropagationPhase(Gtk.PropagationPhase.Capture);
-            press.OnPressed += (g, a) => _barPress = (g.GetCurrentEventDevice(), g.GetCurrentEventTime(), a.X, a.Y);
-            _barWin.AddController(press);
-            _barWin.OnCloseRequest += (_, _) => { _barWin = null; _cfg.FloatBar = false; _cfg.Save(); PushOptions(); return false; };
+            if (_barWin == null)
+            {
+                _barWin = NewFloat("LuSoft Barre", _bar, 52, 300);
+                var press = Gtk.GestureClick.New();
+                press.SetButton(1);
+                press.SetPropagationPhase(Gtk.PropagationPhase.Capture);
+                press.OnPressed += (g, a) => _barPress = (g.GetCurrentEventDevice(), g.GetCurrentEventTime(), a.X, a.Y);
+                _barWin.AddController(press);
+                // fermée (croix ou option décochée) : simplement masquée, sa page web ne peut pas passer dans une nouvelle fenêtre
+                _barWin.OnCloseRequest += (w, _) => { w.SetVisible(false); if (_cfg.FloatBar) { _cfg.FloatBar = false; _cfg.Save(); _navHost?.SetVisible(true); PushOptions(); } return true; };
+            }
             _barWin.Present();
             PushAccounts();
         }
-        else { _barWin?.Close(); _barWin = null; }
+        else _barWin?.SetVisible(false);
         PushOptions();
     }
 
