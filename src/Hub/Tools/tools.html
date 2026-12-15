@@ -661,6 +661,7 @@ function nextStep(k){ const s0=step(); let s=xpToLevel(replay().xp); for(let i=0
 
 // ---------- sauvegarde ----------
 let saveT=0;
+const cleanPm=(o,max)=>{ const r={}; if(o&&typeof o==="object") for(const k of ["PA","PM","PO"]) if(Number.isFinite(o[k])) r[k]=Math.min(max,Math.max(0,Math.floor(o[k]))); return r; }; // exos / autres bonus PA PM PO relus au démarrage
 function save(){ clearTimeout(saveT); saveT=setTimeout(()=>send({t:"save",state:S}),400); }
 // molette sur un champ numérique : +1 / −1 (input tout de suite, change après une courte pause pour ne pas redessiner à chaque cran)
 document.addEventListener("wheel",e=>{
@@ -1545,7 +1546,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "init":{
       const s=m.state||{};
       if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
-      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}}));
+      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9)}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
       if(Number.isInteger(s.job)) S.job=s.job;
