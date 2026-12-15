@@ -67,7 +67,7 @@ button:focus,button:focus-visible,input:focus-visible,select:focus-visible,.g:fo
 
 /* bandeau : sections + profil */
 .head{display:flex;align-items:center;gap:8px;padding:6px 14px 4px;border-bottom:1px solid var(--border);background:var(--head)}
-.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;padding:3px 0 9px;margin-bottom:-6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;padding:3px 0 9px;margin-bottom:-6px;scrollbar-width:none;-ms-overflow-style:none}.tabs::-webkit-scrollbar,.tabs::-webkit-scrollbar-thumb,.tabs::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important;border:0!important}
 .tab{border:1px solid transparent;background:none;color:var(--sub);font-family:var(--display);font-size:14px;letter-spacing:.5px;
   text-transform:uppercase;padding:5px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .tab:hover{color:var(--text);background:var(--hover)}
