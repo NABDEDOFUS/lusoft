@@ -222,6 +222,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
 .qb::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--quest)}
 .qh{display:flex;align-items:center;gap:7px;margin:0 0 2px;font-size:12.5px;font-weight:700;color:var(--quest);min-width:0}
 @media(max-width:520px){.tab.right .pn{display:none}.tab.right{padding-left:8px;padding-right:8px}} /* fenêtre étroite : profil réduit à son icône (nom dans l'infobulle), le bandeau reste sur une ligne */
+.pmenu{position:fixed;z-index:60;min-width:160px;max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;box-shadow:var(--sh)}.pmenu .pm{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);padding:6px 10px;border-radius:8px;cursor:pointer;font:inherit}.pmenu .pm:hover{background:var(--hover)}.pmenu .pm.on{color:var(--gold)}
 .tab.right{margin-left:auto;flex:none} /* profil collé à droite du bandeau */
 </style>
 </head>
@@ -274,6 +275,15 @@ function fmt(n){ return n>=1000 ? (n/1000).toFixed(n>=10000?0:1).replace(".",","
 // ---------- bandeau ----------
 const tabColor=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},45%,40%)`};
 const ini=n=>{const t=n.replace(/\[[^\]]*\]/g,"").trim()||n;const w=t.split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:t.slice(0,2)).toUpperCase()};
+// clic droit sur le profil : liste des profils, un clic change de profil
+let profMenuAt=null;
+function showProfMenu(anchor, list, cur){
+  document.querySelectorAll(".pmenu").forEach(x=>x.remove());
+  const m=el("div","pmenu"); const r=anchor.getBoundingClientRect();
+  list.forEach(n=>{ const b=el("button","pm"+(n===cur?" on":""),(n===cur?"✓ ":"")+n); b.onclick=()=>{ m.remove(); if(n!==cur) send({t:"useProfile",name:n}); }; m.append(b); });
+  m.style.top=(r.bottom+4)+"px"; m.style.right=Math.max(4,innerWidth-r.right)+"px"; document.body.append(m);
+  const off=e=>{ if(!m.contains(e.target)){ m.remove(); document.removeEventListener("pointerdown",off,true); } }; setTimeout(()=>document.addEventListener("pointerdown",off,true),0);
+}
 function drawTabs(){
   const box=$("tabs"); box.textContent="";
   const reading=!!state.guide; // en lecture : accueil + guides ouverts seulement (les sections reviennent avec l'accueil)
@@ -300,6 +310,7 @@ function drawTabs(){
     const p=el("button","tab right"); { const n=el("span","pn"); n.textContent=" "+state.profile; p.append(ico("user"),n); }
     p.title=state.profile+" · Profil actif : chaque profil garde sa propre progression.\nClic : changer ou créer un profil (onglet Comptes)";
     p.onclick=()=>send({t:"accounts"}); box.append(p);
+    p.oncontextmenu=e=>{ e.preventDefault(); profMenuAt=p; send({t:"profiles"}); }
   }
 }
 
@@ -833,6 +844,7 @@ function confirmBox(title, text, ok, fn){
 window.chrome.webview.addEventListener("message", ev=>{
   const m=ev.data;
   switch(m.t){
+    case "profiles": if(profMenuAt) showProfMenu(profMenuAt, m.list||[], m.profile); break;
     case "init":
       state.prefs=m.prefs; state.profile=m.profile||""; state.caps=capPrep(m.captures); state.captured=new Set(m.captured||[]);
       drawTabs();

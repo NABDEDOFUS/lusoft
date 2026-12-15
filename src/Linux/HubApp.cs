@@ -60,6 +60,7 @@ public sealed class HubApp
 
         _route.OpenGuide += id => { Select("guides"); _guides.OpenFromElsewhere(id); };
         _guides.OpenAccounts += () => Select("accounts");
+        _guides.ProfileChosen += n => { if (n.Length > 0 && n != _guides.ActiveProfile) { _guides.UseProfile(n); OnProfileSwitched(null); } };
         _log.Line += line => { Console.WriteLine(line); _options.Send(new JsonObject { ["t"] = "log", ["line"] = line }); };
         _core.Changed += () => WebHost.Run(PushAccounts);
         _core.Kwin.BarPos = () => _cfg.FloatBarX is { } bx && _cfg.FloatBarY is { } by ? $"{bx},{by}" : "";

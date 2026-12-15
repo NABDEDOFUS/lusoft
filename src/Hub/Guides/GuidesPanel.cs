@@ -205,6 +205,7 @@ public sealed class GuidesPanel : WebTabPanel
 
     /// Clic sur le profil dans le bandeau de la page : ouvrir l'onglet Comptes.
     public event Action? OpenAccounts;
+    public event Action<string>? ProfileChosen; // choix d'un profil depuis le clic droit du bandeau
 
     public string ActiveProfile => CurrentProfile();
     public List<string> ProfileNames() => _store.Profiles();
@@ -287,6 +288,12 @@ public sealed class GuidesPanel : WebTabPanel
                 break;
             case "accounts":
                 OpenAccounts?.Invoke();
+                break;
+            case "profiles":
+                Post(new JsonObject { ["t"] = "profiles", ["list"] = new JsonArray(_store.Profiles().Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()), ["profile"] = CurrentProfile() });
+                break;
+            case "useProfile":
+                ProfileChosen?.Invoke(S(m, "name"));
                 break;
             case "list":
             {

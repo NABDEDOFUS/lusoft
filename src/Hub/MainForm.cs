@@ -498,6 +498,7 @@ public sealed class MainForm : Form
 
         // pastille du profil dans la page des guides : les profils se gèrent ici, dans l'onglet Comptes
         _guides.OpenAccounts += () => _side.Selected = 0;
+        _guides.ProfileChosen += n => { if (n.Length > 0 && n != _guides.ActiveProfile) { _guides.UseProfile(n); OnProfileSwitched(null); } };
         UpdateProfileCard();
         ShowLists();
     }
