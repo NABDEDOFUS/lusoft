@@ -172,6 +172,14 @@ public sealed class GuidesPanel : WebTabPanel
         base.Dispose(disposing);
     }
 
+    /// Icônes des guides (pastilles des guides ouverts) : celles déjà connues tout de suite, puis celles de l'API de Ganymède.
+    async Task SendIcons()
+    {
+        Post(new JsonObject { ["t"] = "icons", ["map"] = GuideIcons.Cached() });
+        var fresh = await GuideIcons.FetchAsync();
+        if (fresh != null) Post(new JsonObject { ["t"] = "icons", ["map"] = fresh });
+    }
+
     void PostMine() => Post(new JsonObject { ["t"] = "mine", ["guides"] = _store.Mine(_profile) });
 
     /// Profil actif affiché dans le bandeau de la page (il se gère dans l'onglet Comptes).
@@ -265,6 +273,7 @@ public sealed class GuidesPanel : WebTabPanel
                     ["captured"] = Arr(_meta.CapturedIds(p)),
                 });
                 _ready = true;
+                _ = SendIcons();
                 if (_pendingOpen > 0) { int id = _pendingOpen; _pendingOpen = 0; await OpenGuide(id, 0); }
                 else if (resume > 0) await OpenGuide(resume, 0);
                 if (_pending != null) { Post(new JsonObject { ["t"] = "cmd", ["cmd"] = _pending }); _pending = null; }

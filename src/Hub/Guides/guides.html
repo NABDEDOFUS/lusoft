@@ -274,7 +274,7 @@ function drawTabs(){
   const box=$("tabs"); box.textContent="";
   const reading=!!state.guide; // en lecture : accueil + guides ouverts seulement (les sections reviennent avec l'accueil)
   if(reading){ const h=el("button","tab"); h.title="Accueil (liste des guides)"; h.innerHTML='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>'; h.onclick=()=>showList(); box.append(h); }
-  else for(const [k,label] of SECTIONS){
+  else if(!window.__lusoftLinux) for(const [k,label] of SECTIONS){ // Linux : pas de sections Mes guides / Officiels / Certifiés
     const b=el("button","tab"+(state.section===k?" on":""),label);
     b.onclick=()=>openSection(k); box.append(b);
   }
@@ -283,7 +283,7 @@ function drawTabs(){
   for(const g of state.open){
     const d=el("div","gt"+(state.guide&&state.guide.id===g.id?" on":""));
     d.title=g.name; d.style.background=tabColor(g.name); d.textContent=ini(g.name);
-    if(g.img){ const im=el("img"); im.src=g.img; im.draggable=false; im.onerror=()=>im.remove(); d.append(im); d.style.background="var(--card)"; }
+    const gimg=g.img||iconOf(g.id); if(gimg){ const im=el("img"); im.src=gimg; im.draggable=false; im.onerror=()=>im.remove(); d.append(im); d.style.background="var(--card)"; }
     const pr=el("i"), pb=el("b"); pb.style.width=(g.max?100*g.step/g.max:0)+"%"; pr.append(pb); d.append(pr);
     const x=el("u"); x.textContent="×"; x.title="Fermer";
     x.onclick=e=>{ e.stopPropagation(); state.open=state.open.filter(o=>o.id!==g.id); if(state.guide&&state.guide.id===g.id) showList(); else drawTabs(); };
@@ -412,7 +412,7 @@ function doneRow(g){
 
 // ---------- lecteur ----------
 // le guide ouvert n'a pas toujours son image : on reprend celle de la liste (Mes guides / Officiels / Certifiés)
-function iconOf(id){ for(const l of [state.mine, ...Object.values(state.lists||{})]) { const g=Array.isArray(l) && l.find(x=>x && x.id===id && (x.node_image||x.img)); if(g) return g.node_image||g.img; } return ""; }
+function iconOf(id){ const t=(window.__gIcons||{})[id]; if(t) return t; for(const l of [state.mine, ...Object.values(state.lists||{})]) { const g=Array.isArray(l) && l.find(x=>x && x.id===id && (x.node_image||x.img)); if(g) return g.node_image||g.img; } return ""; }
 function openGuide(guide, step, checks, note){
   state.guide=guide; state.checks=checks||{};
   let tab=state.open.find(g=>g.id===guide.id);
@@ -818,6 +818,7 @@ window.chrome.webview.addEventListener("message", ev=>{
       state.lists[m.section]=m.guides;
       if(state.section===m.section && !state.guide) drawList();
       break;
+    case "icons": window.__gIcons=Object.assign(window.__gIcons||{}, m.map); drawTabs(); break;
     case "mine":
       state.mine=m.guides;
       { const ids=new Set(m.guides.map(x=>x.id)); for(const k in state.lists) for(const g of state.lists[k]||[]) g.local=ids.has(g.id); }

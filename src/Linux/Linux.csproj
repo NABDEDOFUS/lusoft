@@ -18,7 +18,7 @@
   <!-- Fichiers du Hub Windows qui ne dépendent pas de WinForms : liés tels quels, jamais copiés (les merges amont restent propres). -->
   <ItemGroup>
     <Compile Include="*.cs" />
-    <Compile Include="..\Hub\Guides\GuidesPanel.cs;..\Hub\Guides\GuideStore.cs" />
+    <Compile Include="..\Hub\Guides\GuidesPanel.cs;..\Hub\Guides\GuideStore.cs;..\Hub\Guides\GuideIcons.cs" />
     <Compile Include="..\Hub\Boss\*.cs" />
     <Compile Include="..\Hub\Route\*.cs" />
     <Compile Include="..\Hub\Metamob\*.cs" />
