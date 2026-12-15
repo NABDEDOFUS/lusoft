@@ -308,7 +308,16 @@ public sealed class MainForm : Form
         _side.Visible = !_cfg.FloatBar;
         TopMost = _cfg.FloatBar; // avec la barre flottante, le hub reste au-dessus du jeu (lire un guide en jouant)
         _pinTip.SetToolTip(_nav.PinButton, PinTipText());
-        Shown +=(_, _) => { if (_cfg.FloatBar) { ShowFloatBar(); BringUp(); } }; // au lancement avec la barre : le hub se colle à elle (et non au centre de l'écran)
+        // au lancement avec la barre : le hub est placé contre elle avant d'être affiché (pas d'apparition au centre de l'écran)
+        Load += (_, _) =>
+        {
+            if (!_cfg.FloatBar) return;
+            ShowFloatBar();
+            var (to, _) = DockedPlace(Size);
+            _dockedAt = to;
+            Location = to;
+        };
+        Shown += (_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
         _side.SelectedChanged += i =>
         {
             // à chaque clic sur un onglet : sections d'Options et liste des persos refermées
