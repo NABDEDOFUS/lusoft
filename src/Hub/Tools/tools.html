@@ -905,6 +905,7 @@ addEventListener("resize",fitLay);
 function fitPick(){ const bx=document.querySelector(".pick.full"); if(!bx) return; bx.style.height=Math.max(320,innerHeight-bx.getBoundingClientRect().top-14)+"px"; }
 addEventListener("resize",fitPick);
 // un clic en dehors de la recherche d'objets (et des cases) la referme
+document.addEventListener("keydown",e=>{ if(e.key!=="Escape"||pickSlot==null||document.querySelector(".stdlg")) return; const pk=document.querySelector(".pick"); if(pk){ pk.classList.remove("in"); pk.classList.add("out"); setTimeout(()=>{ pickSlot=null; draw(); },170); } else { pickSlot=null; draw(); } });
 document.addEventListener("click",e=>{ if(pickSlot==null||!e.target.closest) return; if(e.target.closest(".pick,.slot,.stdlg,.itip,.sugg")) return; const pk=document.querySelector(".pick"); if(pk){ pk.classList.remove("in"); pk.classList.add("out"); setTimeout(()=>{ pickSlot=null; draw(); },170); } else { pickSlot=null; draw(); } });
 function hideTip(){ if(tipEl){ tipEl.remove(); tipEl=null; } }
 function slotEl(st,key,label){
