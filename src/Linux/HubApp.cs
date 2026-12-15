@@ -62,7 +62,7 @@ public sealed class HubApp
         _log.Line += line => { Console.WriteLine(line); _options.Send(new JsonObject { ["t"] = "log", ["line"] = line }); };
         _core.Changed += () => WebHost.Run(PushAccounts);
         _core.Kwin.BarPos = () => _cfg.FloatBarX is { } bx && _cfg.FloatBarY is { } by ? $"{bx},{by}" : "";
-        _core.Kwin.WinGet = key => WebHost.PrefString("win." + key) ?? "";
+        _core.Kwin.WinGet = key => key == "-" ? (_cfg.FloatBar ? "bar" : "") : WebHost.PrefString("win." + key) ?? ""; // "-" : le hub demande si une barre va apparaître
         _core.Kwin.WinSaved = (key, geo) => WebHost.SetPref("win." + key, geo);
         _core.Kwin.BarMoved = (x, y) => { _cfg.FloatBarX = x; _cfg.FloatBarY = y; _cfg.Save(); };
         foreach (var (id, p) in _tabs)

@@ -37,6 +37,7 @@ function setGeo(w, r) {
         callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => { w.frameGeometry = r; });
     });
 }
+const asked = new Set();
 function dock(w) {
     const c = String(w.caption);
     if (!(c.startsWith("LuSoft \u00b7 ") || c === "LuSoft") || docked.has(wid(w))) return; // fenêtres d'onglet et hub
@@ -44,7 +45,10 @@ function dock(w) {
     const bar = all.find(x => String(x.caption) === "LuSoft Barre");
     const g = w.frameGeometry;
     if (g.width < 100) return; // taille pas encore connue : on réessaie au prochain changement de géométrie
-    if (!bar && c === "LuSoft") { show(w); return; } // le hub attend la barre pour se coller à elle
+    if (!bar && c === "LuSoft") { // le hub attend la barre pour se coller à elle (si le hub annonce qu'il en aura une), invisible d'ici là
+        if (!asked.has(wid(w))) { asked.add(wid(w)); callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:-", r => { if (String(r) !== "bar") show(w); }); }
+        return;
+    }
     docked.add(wid(w));
     const area0 = workspace.clientArea(KWin.MaximizeArea, bar || w);
     const remember = () => { try { const f = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "winpos:" + c + "|" + [f.x, f.y, f.width, f.height].map(Math.round).join(",")); } catch (e) {} };
