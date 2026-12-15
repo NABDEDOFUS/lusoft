@@ -377,7 +377,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 @media (min-width:1100px){.stlayout{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"l r m"}.stlayout>.fright{display:flex;flex-direction:column}.stlayout>.figure{align-self:center}}
 @media (min-width:1500px){.stlayout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}
  .stlayout .fperso img{width:130px;height:130px}}
-@media (min-width:1100px){.stlayout.mid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}}
+@media (min-width:1100px){.stlayout.midfig{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}}
 .figure{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fcols{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center}
 .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -563,11 +563,11 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .stlayout .stimg{width:20px;height:20px;display:block}
 .stlayout .figure,.stlayout .fcol{gap:5px}
 .stlayout .fcols{gap:6px}
-.stlayout .fcols{grid-template-columns:minmax(0,1fr) minmax(0,2.5fr) minmax(0,1fr);max-width:min(100%,900px,max(260px,calc((100vh - 170px)*.72)));width:100%;margin:0 auto} /* cases fluides : tout suit la largeur de la fenêtre */
+.stlayout .fcols{grid-template-columns:minmax(0,1fr) minmax(0,2.5fr) minmax(0,1fr);max-width:min(100%,900px,max(260px,calc((100vh - 150px)*.9)));width:100%;margin:0 auto} /* cases fluides : tout suit la largeur de la fenêtre */
 .stlayout .fcol .slot{width:100%;height:auto;aspect-ratio:1;min-width:0;min-height:0;padding:2px}
 .stlayout .fdofus .slot{width:100%;aspect-ratio:1;min-width:0;min-height:0;padding:2px}
 .stlayout .fdofus .slot img.ghost{max-width:80%;height:auto}
-.stlayout .fdofus{grid-template-columns:repeat(6,minmax(0,1fr));max-width:min(100%,900px,max(260px,calc((100vh - 170px)*.72)));width:100%;margin:0 auto;gap:5px}
+.stlayout .fdofus{grid-template-columns:repeat(6,minmax(0,1fr));max-width:min(100%,900px,max(260px,calc((100vh - 150px)*.9)));width:100%;margin:0 auto;gap:5px}
 .stlayout .fperso{min-height:0;gap:2px;padding:4px;align-self:stretch}
 .stlayout .fperso img{width:150px;height:150px;max-width:100%}
 .stlayout .fperso img.corps{width:auto;height:240px}
@@ -911,7 +911,7 @@ function exoDialog(st){
 // la mise en page grossit pour remplir la hauteur libre de la fenêtre, ou rétrécit (jusqu'à 60 %) pour tout y faire tenir ; sans déborder en largeur
 function fitLay(){
   const l=document.querySelector(".stlayout"); if(!l) return;
-  l.style.zoom=1; l.classList.remove("mid"); { const cap=Math.min(900,Math.max(260,(innerHeight-170)*.72)); if(innerWidth>=1100&&innerWidth*.385>cap*1.25) l.classList.add("mid"); } // assez de place : l'équipement reste au milieu
+  l.style.zoom=1; l.classList.remove("midfig"); { const cap=Math.min(900,Math.max(260,(innerHeight-150)*.9)); if(innerWidth>=1100&&innerWidth*.385>cap*1.25) l.classList.add("midfig"); } // assez de place : l'équipement reste au milieu
   const top=l.getBoundingClientRect().top, h=l.getBoundingClientRect().height, avail=innerHeight-top-14;
   if(h<=0||pickSlot!=null) return;
   const lo=innerWidth>520?.6:1; let z=Math.max(lo,Math.min(1.7,avail/h)); l.style.zoom=z;
