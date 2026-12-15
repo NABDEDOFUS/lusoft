@@ -800,7 +800,7 @@ function drawSpells(b,st){
     const row=el("div","sp2"); const im=el("img"); im.src=sp[2]; im.referrerPolicy="no-referrer"; im.alt="";
     const l=sp[3].find(x=>x[0]===grade[sp[0]]) || levelAt(sp,st.lv) || sp[3][0];
     const head=el("div","sp-head"), tt=el("div","sp-t"); tt.append(el("div","sn",sp[1]));
-    if(l) tt.append(el("div","sm","Niveau "+l[1]));
+    if(l) tt.append(el("div","sm","Niveau "+l[1]+(sp[6]&&sp[5]?" · variante de "+((br[3].find(x=>x[0]===sp[5])||[])[1]||"?"):(sp[5]?" · a une variante":""))));
     head.append(tt);
     if(l && sp[3].length>1){ const g=el("div","sp-grades"); sp[3].forEach((x,i)=>{ const bt=el("button","sp-g"+(x===l?" on":""),String(i+1)); bt.title="Rang "+(i+1)+" (niv. "+x[0]+")"; bt.onclick=()=>{ grade[sp[0]]=x[0]; draw(); }; g.append(bt); }); head.append(g); }
     row.append(head);

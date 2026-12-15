@@ -153,7 +153,7 @@ public sealed class ToolsStore
     // types d'objets équipables : 1 amulette, 9 anneau, 10 ceinture, 11 bottes, 16 coiffe, 17 cape, 18 familier, 23 dofus ;
     // armes : 2 arc, 3 baguette, 4 bâton, 5 dague, 6 épée, 7 marteau, 8 pelle, 19 hache, 22 faux
     static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 121, 324, 331, 332, 333, 23, 151, 217, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
-    string StuffPath => Path.Combine(_dir, "stuff-v9.json"); // v8 : portée modifiable des sorts ; v7 : noms des panoplies ; v6 : trophées ; v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
+    string StuffPath => Path.Combine(_dir, "stuff-v10.json"); // v10 : variantes de sorts ; v9 : montures d'apparat ; v8 : portée modifiable des sorts ; v7 : noms des panoplies ; v6 : trophées ; v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
     string AllPath => Path.Combine(_dir, "objets-v1.json");
     static readonly TimeSpan AllAge = TimeSpan.FromDays(30); // 21 000 objets : on ne les reprend pas chaque semaine
     static readonly int[] Weapons = { 2, 3, 4, 5, 6, 7, 8, 19, 22 };
@@ -336,6 +336,24 @@ public sealed class ToolsStore
         }
         if (breeds.Count < 10) throw new InvalidDataException("classes incomplètes");
 
+        // variantes de sorts (Dofus 3) : chaque sort a un jumeau absent de la liste de la classe
+        var partner = new Dictionary<int, int>();
+        for (int skip = 0; skip < 2000; skip += 50)
+        {
+            var vs = await PageAsync($"/spell-variants?$limit=50&$skip={skip}&$select[]=spellIds");
+            foreach (var v in vs.OfType<JsonObject>())
+            {
+                var ids = (v["spellIds"] as JsonArray ?? new()).Select(GuideStore.Int).ToArray();
+                if (ids.Length == 2) { partner[ids[0]] = ids[1]; partner[ids[1]] = ids[0]; }
+            }
+            if (vs.Count < 50) break;
+        }
+        var baseSpells = breeds.ToDictionary(b => b.Id, b => new HashSet<int>(b.Spells));
+        for (int i = 0; i < breeds.Count; i++)
+        {
+            var b = breeds[i];
+            breeds[i] = (b.Id, b.Name, b.Img, b.Spells.Concat(b.Spells.Where(partner.ContainsKey).Select(x => partner[x])).Distinct().ToArray());
+        }
         var spellIds = breeds.SelectMany(b => b.Spells).Distinct().ToArray();
         var spells = new Dictionary<int, (string Name, string Img, int[] Levels, string Desc)>();
         for (int b0 = 0; b0 < spellIds.Length; b0 += 50)
@@ -374,7 +392,7 @@ public sealed class ToolsStore
                                          V("maxCastPerTurn"), V("maxCastPerTarget"), V("minCastInterval"), V("initialCooldown"),
                                          Lines(l["effects"]), Lines(l["criticalEffect"]), l["rangeCanBeBoosted"]?.GetValue<bool>() == true ? 1 : 0));
                 }
-                sp.Add(new JsonArray(sid, s.Name, s.Img, lv, s.Desc));
+                sp.Add(new JsonArray(sid, s.Name, s.Img, lv, s.Desc, partner.TryGetValue(sid, out var pv) ? pv : 0, baseSpells[b.Id].Contains(sid) ? 0 : 1)); // [5] jumeau, [6] 1 = variante absente de la liste d'origine
             }
             result.Add(new JsonArray(b.Id, b.Name, b.Img, sp));
         }
