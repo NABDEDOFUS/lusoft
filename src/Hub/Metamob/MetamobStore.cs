@@ -168,8 +168,10 @@ public sealed class MetamobStore
         if (GuideStore.CleanName(profile).Length == 0 || state.ValueKind != JsonValueKind.Object) return;
         string s = state.GetRawText();
         if (s.Length > 100_000) return;
+        var before = CapturedIds(profile);
         Directory.CreateDirectory(Path.Combine(_dir, "progres"));
         Write(BwPath(profile), s);
+        if (!before.OrderBy(x => x).SequenceEqual(CapturedIds(profile).OrderBy(x => x))) CaptureChanged?.Invoke(profile); // captures cochées dans Metamob : guides et Boss suivent
     }
 
     /// Profil renommé : sa progression (les deux suivis) suit.

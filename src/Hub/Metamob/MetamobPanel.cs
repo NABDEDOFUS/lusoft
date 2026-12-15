@@ -83,7 +83,8 @@ public sealed class MetamobPanel : WebTabPanel
             case "savebw":
                 if (m.TryGetProperty("state", out var st))
                 {
-                    _store.SaveBw(_profile, st);
+                    _ownSave = true;
+                    try { _store.SaveBw(_profile, st); } finally { _ownSave = false; }
                     _bw = _store.LoadBw(_profile);
                 }
                 break;
@@ -204,9 +205,10 @@ public sealed class MetamobPanel : WebTabPanel
     }
 
     /// Capture cochée depuis un guide ou l'onglet Boss : la checklist se met à jour sans recharger.
+    bool _ownSave; // la coche vient de cet onglet : pas la peine de lui renvoyer son propre état
     void OnCaptureChanged(string profile)
     {
-        if (profile != _profile) return;
+        if (_ownSave || profile != _profile) return;
         _bw = _store.LoadBw(_profile);
         Post(new JsonObject { ["t"] = "done", ["done"] = Arr(_done), ["bw"] = JsonNode.Parse(_bw), ["profile"] = _profile });
     }
