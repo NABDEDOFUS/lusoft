@@ -247,7 +247,7 @@ public sealed class HubApp
         {
             // re-clic sur l'onglet déjà affiché : le hub se réduit (comme sous Windows)
             // (l'état « réduit » de GTK n'est pas fiable sous KWin : on le suit nous-mêmes)
-            if (!_hubMin && _win.IsVisible() && _active == id && !_detached.ContainsKey(id)) { _hubMin = true; _win.Minimize(); return; }
+            if (!_hubMin && _win.IsVisible() && _active == id && !_detached.ContainsKey(id)) { _hubMin = true; _win.SetVisible(false); return; }
             _hubMin = false; Select(id); _win.Present(); return;
         }
         if (_detached.TryGetValue(id, out var open)) open.Close(); else Detach(id);
