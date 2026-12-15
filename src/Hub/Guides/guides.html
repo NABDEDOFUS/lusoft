@@ -67,7 +67,7 @@ button:focus,button:focus-visible,input:focus-visible,select:focus-visible,.g:fo
 
 /* bandeau : sections + profil */
 .head{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;border-bottom:1px solid var(--border);background:var(--head)}
-.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;padding-bottom:9px;margin-bottom:-6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tab{border:1px solid transparent;background:none;color:var(--sub);font-family:var(--display);font-size:14px;letter-spacing:.5px;
   text-transform:uppercase;padding:5px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .tab:hover{color:var(--text);background:var(--hover)}
@@ -273,7 +273,7 @@ const ini=n=>{const t=n.replace(/\[[^\]]*\]/g,"").trim()||n;const w=t.split(/\s+
 function drawTabs(){
   const box=$("tabs"); box.textContent="";
   const reading=!!state.guide; // en lecture : accueil + guides ouverts seulement (les sections reviennent avec l'accueil)
-  if(reading){ const h=el("button","tab"); h.title="Accueil (liste des guides)"; h.innerHTML='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>'; h.onclick=()=>showList(); box.append(h); }
+  if(reading || window.__lusoftLinux){ const h=el("button","tab"+(!reading?" on":"")); h.title="Accueil (liste des guides)"; h.innerHTML='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>'; h.onclick=()=>{ if(window.__lusoftLinux) state.section="mine"; showList(); }; box.append(h); }
   else if(!window.__lusoftLinux) for(const [k,label] of SECTIONS){ // Linux : pas de sections Mes guides / Officiels / Certifiés
     const b=el("button","tab"+(state.section===k?" on":""),label);
     b.onclick=()=>openSection(k); box.append(b);
