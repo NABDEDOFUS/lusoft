@@ -40,8 +40,8 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
     <div class="themes" id="themes"></div>
     <div style="margin-top:12px"><button class="sw2" id="sys"></button> <span class="sub">Suivre le thème de KDE (couleurs et accent de Plasma)</span></div></div>
   <div class="card"><h2>Affichage</h2>
-    <div class="row col"><div class="grow"><div>Taille de la police</div><div class="sub" style="margin:0">Taille de base des pages du hub, 14 px par défaut (la barre latérale garde sa taille).</div></div><div id="fs" style="display:flex;gap:6px"></div></div>
-    <div class="row col"><div class="grow"><div>Taille du texte des guides</div></div><div id="gs" style="display:flex;gap:6px"></div></div>
+    <div class="row col"><div class="grow"><div>Taille de la police</div><div class="sub" style="margin:0">Pages du hub (Guides, Boss, Outils…). Comptes et Options gardent leur taille.</div></div><div id="fs" style="display:flex;gap:6px"></div></div>
+    <div class="row col"><div class="grow"><div>Taille du texte des guides</div><div class="sub" style="margin:0">Le texte de l'étape affichée.</div></div><div id="gs" style="display:flex;gap:6px"></div></div>
     <div class="row"><div class="grow"><div>Boutons Précédente / Suivante en bas des guides</div></div><button class="sw2" id="foot"></button></div>
     <div class="row col"><div class="grow"><div>Relief et ombres</div><div class="sub" style="margin:0">Aucun : tout à plat · Breeze : léger liseré et ombre courte · Complet : relief marqué.</div></div><div id="rel" style="display:flex;gap:6px"></div></div>
   </div>
@@ -79,8 +79,8 @@ function draw(){
   document.getElementById("themes").innerHTML=Object.keys(NAMES).map(k=>`<button class="th${S.theme===k?' on':''}" data-th="${k}"><div class="sw ${k}"><i></i><i></i><i></i></div><b>${NAMES[k][0]}</b><div class="sub" style="margin:0">${NAMES[k][1]}</div></button>`).join("");
   document.getElementById("sys").className="sw2"+(S.sys?" on":"");
   document.getElementById("rel").innerHTML=[["none","Aucun"],["breeze","Breeze"],["full","Complet"]].map(([k,t])=>`<button class="btn${S.rel===k?" on":""}" data-rel="${k}">${t}</button>`).join("");
-  const SC=[12,13,14,15,16,18,20].map(v=>[v,v+" px"]);
-  const sc=(id,key,cur)=>document.getElementById(id).innerHTML=SC.map(([v,t])=>`<button class="btn${cur===v?" on":""}" data-sc="${key}" data-v="${v}">${t}</button>`).join("");
+  const PC=[85,100,115,130,150]; // en % comme sous Windows ; enregistré en px (14 px = 100 %)
+  const sc=(id,key,cur)=>{ const p=cur/14*100, near=PC.reduce((a,b)=>Math.abs(b-p)<Math.abs(a-p)?b:a); document.getElementById(id).innerHTML=PC.map(v=>`<button class="btn${near===v?" on":""}" data-sc="${key}" data-v="${14*v/100}">${v} %</button>`).join(""); };
   sc("fs","font",S.font||14); sc("gs","guide",S.gpx||14);
   document.getElementById("foot").className="sw2"+(S.foot!==false?" on":"");
   document.getElementById("ver").textContent="LuSoft Linux v"+(S.version||"");document.getElementById("upd").textContent=S.update||"";
