@@ -38,6 +38,7 @@ public sealed class MainForm : Form
     }
     MetamobPanel _metamob = null!;
     readonly List<Panel> _pages = new();
+    readonly Dictionary<int, TabWindow> _tabWins = new(); // onglets ouverts dans leur propre fenêtre (barre flottante), par index d'onglet
     readonly List<FoldHeader> _folds = new();
     readonly FlowLayoutPanel _accountList = NewStack();
     readonly FlowLayoutPanel _agentList = NewStack();
@@ -82,7 +83,7 @@ public sealed class MainForm : Form
         _hooks = new InputHooks(() => _cfg.Binds);
         _hooks.Down += OnBindDown;
         // raccourcis Guides : captés seulement quand l'onglet Guides est ouvert (index 3), sinon les touches vont au jeu
-        _hooks.Enabled = name => !name.StartsWith("guide", StringComparison.Ordinal) || _side.Selected == 3;
+        _hooks.Enabled = name => !name.StartsWith("guide", StringComparison.Ordinal) || _side.Selected == 3 || _tabWins.ContainsKey(3);
         _hooks.Up += OnBindUp;
         _log.Line += line =>
         {
@@ -855,6 +856,10 @@ public sealed class MainForm : Form
             ShowFloatBar();
         };
         Add(top, 34);
+        var wins = new GoldCheck("Un onglet = une fenêtre (barre flottante)") { BackColor = Theme.Card, Checked = _cfg.FloatBarWindows };
+        wins.CheckedChanged += () => { _cfg.FloatBarWindows = wins.Checked; _cfg.Save(); };
+        Add(wins, 34);
+        Add(Text("Guides, Route, Metamob et Boss s'ouvrent chacun dans leur fenêtre ; un clic sur l'onglet la ferme.", 8f, Theme.SubText), 24);
         Add(Text("La barre s'affiche avec l'épingle, en haut.", 8f, Theme.SubText), 24);
         var card = new CardPanel { Dock = DockStyle.Top, Height = Theme.Px(height + 32), Padding = Theme.Pad(16, 14, 16, 14), Margin = Theme.Pad(0, 0, 0, 12) };
         card.Controls.Add(grid);
@@ -1347,8 +1352,30 @@ public sealed class MainForm : Form
     }
 
     /// Clic dans la barre flottante : ouvre le hub sur cet onglet ; re-clic sur l'onglet déjà au premier plan : réduit le hub.
+    /// Panneau et libellé d'un onglet qui peut avoir sa propre fenêtre (Outils reste dans le hub : il agrandit sa fenêtre).
+    (Control panel, string label)? TabWindowTarget(int i) => i switch
+    {
+        3 => (_guides, "Guides"), 4 => (_route, "Route"), 5 => (_metamob, "Metamob"), 7 => (_boss, "Boss"), _ => null
+    };
+
+    /// Ouvre l'onglet dans sa fenêtre, ou la ferme s'il y est déjà.
+    void ToggleTabWindow(int i, Control panel, string label)
+    {
+        if (_tabWins.TryGetValue(i, out var open)) { open.Close(); return; }
+        var w = new TabWindow(label, panel);
+        w.FormClosed += (_, _) => { _tabWins.Remove(i); SyncFloatBar(); };
+        _tabWins[i] = w;
+        w.Show();
+        if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); }
+        if (i == 4) { _guides.FlushProfile(); _ = _route.EnsureStartedAsync(); _route.Activated(); }
+        if (i == 5) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); }
+        if (i == 7) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
+        SyncFloatBar();
+    }
+
     void OnFloatPicked(int i)
     {
+        if (_cfg.FloatBarWindows && TabWindowTarget(i) is { } t) { ToggleTabWindow(i, t.panel, t.label); return; }
         // au-dessus du jeu (TopMost), le hub est visible même quand le jeu a le focus : un re-clic le ferme quand même
         bool front = Visible && WindowState != FormWindowState.Minimized && (TopMost || Native.GetForegroundWindow() == Handle);
         if (front && _side.Selected == i) { _slide.Stop(); WindowState = FormWindowState.Minimized; return; } // réduit, pas masqué : l'icône reste dans la barre des tâches

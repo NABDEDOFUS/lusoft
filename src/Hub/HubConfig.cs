@@ -77,6 +77,7 @@ public class HubConfig
     public string RemoteApp { get; set; } = "Desktop"; // ancien champ, repris dans Remotes
     public List<RemoteTarget> Remotes { get; set; } = new();
     public bool FloatBar { get; set; }                 // barre flottante affichée
+    public bool FloatBarWindows { get; set; } = true;  // barre flottante : chaque onglet (Guides, Route, Metamob, Boss) s'ouvre dans sa propre fenêtre, re-clic = la ferme
     public bool FloatBarTopMost { get; set; } = true;  // barre flottante au-dessus des autres fenêtres
     public int PageZoom { get; set; } = 100;           // taille des pages web du hub, en %
     public int GuideZoom { get; set; } = 100;          // taille du texte des guides, en %
