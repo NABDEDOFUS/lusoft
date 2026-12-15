@@ -915,22 +915,22 @@ function fmDialog(st,key,it){
 }
 // exos à la DofusBook : les valeurs du stuff sont affichées, toute différence saisie devient un exo (positif ou négatif)
 function exoDialog(st,shown,lab){
-  const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); };
+  const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); if(dirty) draw(); };
   const esc=e=>{ if(e.key==="Escape") close(); };
   const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
   const head=el("div","stdhead"); head.append(el("b",null,"Exos : modifier les valeurs"), xb);
-  const hint=el("div","pt2","Change une valeur : la différence est ajoutée en exo (positif ou négatif).");
-  const ins=[], grid=el("div","exosecs");
-  const col=ids=>{ const c=el("div","exocol"); ids.filter(id=>statIcon(id)).forEach(id=>{ const cur=shown(id), inp=el("input"); inp.type="number"; inp.value=cur; inp.className="lv"; const r=el("label","exorow"); r.append(inp,lab(id,SChars[id]||statIcon(id)[3])); c.append(r); ins.push([id,cur,inp]); }); return c; };
+  const hint=el("div","pt2","Change une valeur : la différence est ajoutée en exo (positif ou négatif) et enregistrée automatiquement.");
+  const ref={}, grid=el("div","exosecs"); let dirty=false;
+  const col=ids=>{ const c=el("div","exocol"); ids.filter(id=>statIcon(id)).forEach(id=>{ const cur=shown(id), inp=el("input"); inp.type="number"; inp.value=cur; inp.className="lv"; const r=el("label","exorow"); r.append(inp,lab(id,SChars[id]||statIcon(id)[3])); c.append(r);
+    inp.onchange=()=>{ const v=parseInt(inp.value); if(!Number.isFinite(v)){ inp.value=ref[id]; return; } // l'écart devient un exo, enregistré tout de suite
+      st.exoC=st.exoC||{}; const t=Math.max(-9999,Math.min(9999,(st.exoC[id]||0)+v-ref[id])); if(t) st.exoC[id]=t; else delete st.exoC[id]; ref[id]=v; dirty=true; save(); }; ref[id]=cur; }); return c; };
   // même disposition que DofusBook : [titre, colonne gauche, colonne droite]
   [["",[1,23,19,11,12,10,15,13,14],[25,44,18,26,49,48,78,79]],
    ["Dommages",[16,92,88,89,90,91,86],[84,122,123,125,120]],
    ["Résistances",[58,54,55,56,57,37,33,34],[35,36,87,85,124,121,142]],
    ["",[27,28,82,83],[40,70,69,50]]].forEach(([t,l,r])=>{ const sec=el("div","exosec"); if(t) sec.append(el("div","sphead",t)); const g=el("div","exogrid"); g.append(col(l),col(r)); sec.append(g); grid.append(sec); });
-  const cancel=el("button","wood","Annuler"); cancel.onclick=close;
-  const ok=()=>{ st.exoC=st.exoC||{}; ins.forEach(([id,cur,inp])=>{ const v=parseInt(inp.value); if(!Number.isFinite(v)||v===cur) return; const t=Math.max(-9999,Math.min(9999,(st.exoC[id]||0)+v-cur)); if(t) st.exoC[id]=t; else delete st.exoC[id]; }); close(); save(); draw(); };
-  const good=el("button","wood on","Valider"); good.onclick=ok;
-  const foot=el("div","stfoot"); foot.append(cancel,good);
+  const good=el("button","wood on","Fermer"); good.onclick=()=>close();
+  const foot=el("div","stfoot"); foot.append(good);
   box.append(head,hint,grid,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
   document.addEventListener("keydown",esc); document.body.append(back);
 }
