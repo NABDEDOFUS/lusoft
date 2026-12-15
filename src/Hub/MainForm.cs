@@ -1336,9 +1336,25 @@ public sealed class MainForm : Form
                 if (Visible && WindowState == FormWindowState.Normal && _dockedAt == Location) Location = (_dockedAt = DockedPlace(Size).to).Value;
             };
             _float.Location = FloatBarStart(_float.Size);
+            ClampFloatBar();
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => { if (IsHandleCreated) BeginInvoke(ClampFloatBar); }; // écran débranché ou résolution changée
         }
         SyncFloatBar();
         _float.Show();
+    }
+
+    /// La barre entière doit rester dans la zone de travail de son écran (position mémorisée d'un autre écran, résolution changée…).
+    void ClampFloatBar()
+    {
+        if (_float == null || _float.IsDisposed) return;
+        var b = _float.BodyBounds;
+        var wa = Screen.FromRectangle(b).WorkingArea;
+        int dx = b.Left < wa.Left ? wa.Left - b.Left : b.Right > wa.Right ? wa.Right - b.Right : 0;
+        int dy = b.Top < wa.Top ? wa.Top - b.Top : b.Bottom > wa.Bottom ? wa.Bottom - b.Bottom : 0;
+        if (dx == 0 && dy == 0) return;
+        _float.Location = new Point(_float.Left + dx, _float.Top + dy);
+        _cfg.FloatBarX = _float.Left; _cfg.FloatBarY = _float.Top; _cfg.Save();
+        if (Visible && WindowState == FormWindowState.Normal && _dockedAt == Location) Location = (_dockedAt = DockedPlace(Size).to).Value;
     }
 
     /// Position mémorisée si elle est encore visible sur un écran, sinon bord droit de l'écran principal, à mi-hauteur.
