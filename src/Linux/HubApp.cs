@@ -99,6 +99,7 @@ public sealed class HubApp
         _stack.Hexpand = true;
         row.Append(_stack);
         foreach (var (id, p) in _tabs) _stack.AddNamed(p.Widget, id);
+        _navHost.SetVisible(!_cfg.FloatBar);
         _win.SetChild(row);
         _win.OnCloseRequest += (_, _) => { SaveWindow(); foreach (var d in _detached.Values.ToList()) d.Close(); Shutdown(); return false; };
         Console.WriteLine("fenêtre présentée"); _win.Present();
@@ -235,7 +236,8 @@ public sealed class HubApp
     void ToggleTab(string id)
     {
         if (!_tabs.ContainsKey(id)) return;
-        if (!_cfg.FloatBarWindows) { Select(id); _win.Present(); return; }
+        // Comptes, Outils et Options restent dans le hub (comme sous Windows)
+        if (!_cfg.FloatBarWindows || id is "accounts" or "tools" or "options") { Select(id); _win.Present(); return; }
         if (_detached.TryGetValue(id, out var open)) open.Close(); else Detach(id);
     }
 
@@ -383,6 +385,7 @@ public sealed class HubApp
     void ToggleBar(bool on)
     {
         _cfg.FloatBar = on; _cfg.Save();
+        _navHost?.SetVisible(!on); // la barre flottante sert de menu : pas de doublon des onglets dans le hub
         if (on)
         {
             _barWin ??= NewFloat("LuSoft Barre", _bar, 52, 300);
@@ -488,7 +491,7 @@ public sealed class HubApp
         string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
         _bar.SendRaw(floatJson);
         _radial.SendRaw(floatJson);
-        if (_barWin != null) { int bh = Math.Max(1, accounts.Count) * 44 + 253; _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
+        if (_barWin != null) { int bh = Math.Max(1, accounts.Count) * 44 + 341; _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
     }
 
     void OnProfileSwitched(string? deleted)
