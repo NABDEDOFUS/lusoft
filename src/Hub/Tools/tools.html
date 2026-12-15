@@ -847,13 +847,15 @@ let tipEl=null;
 function fmExtra(st){ const t=new Map(); Object.entries(st.fm||{}).forEach(([k,f])=>{ const it=SItems.get(st.eq[k]); if(!it) return; Object.entries(f.v||{}).forEach(([c,v])=>{ if(v&&!it[5].some(e=>e[0]==c)) t.set(c,(t.get(c)||0)+v); }); }); return [...t].map(([c,v])=>({v:(v>0?"+":"")+v,id:+c})); }
 function fmLines(f,it){ const o=[]; Object.entries((f&&f.v)||{}).forEach(([c,v])=>{ const n=SChars[c]||""; const e=it[5].find(x=>x[0]==c); if(!e){ if(v) o.push((v>0?"+":"")+v+" "+n+" (exo)"); } else if(v!==(e[2]||e[1])) o.push(v+" "+n+" (FM)"); }); return o; }
 // conditions de caractéristiques d'un objet (it[8] = « CS>90&CI<40 ») comparées aux caractéristiques du stuff ouvert : [{t, ok}]
-const CONDC={CS:"Force",CI:"Intelligence",CA:"Agilité",CC:"Chance",CV:"Vitalité",CW:"Sagesse"};
+const CONDC={CS:"Force",CI:"Intelligence",CA:"Agilité",CC:"Chance",CV:"Vitalité",CW:"Sagesse",CP:"PA",CM:"PM"};
 function condLines(it){
   if(!it[8]) return [];
   let tot=null, st=null; try{ st=S.stuffs[S.cur]; if(st){ tot=new Map(statsOf(st).map(([c,[,z]])=>[c,z])); } }catch{}
-  return it[8].split("&").map(p=>{ const m=/^(C[SIACVW])([<>])(\d+)$/.exec(p); if(!m) return null;
+  return it[8].split("&").map(p=>{ const m=/^(C[SIACVWPM])([<>])(\d+)$/.exec(p); if(!m) return null;
     const name=CONDC[m[1]], e=Object.entries(SChars).find(([,v])=>v===name), id=e?e[0]:null;
-    let ok=null, now=0; if(st&&id!=null){ now=(tot.get(+id)||0)+((st.base||{})[id]||0)+((st.parcho||{})[id]||0); ok=m[2]===">"?now>+m[3]:now<+m[3]; }
+    let ok=null, now=0; if(st&&id!=null){ now=(tot.get(+id)||0)+((st.base||{})[id]||0)+((st.parcho||{})[id]||0);
+      if(name==="PA") now=Math.min(12,6+(st.lv>=100?1:0)+now+((st.exo||{}).PA||0)+((st.autre||{}).PA||0)); /* PA / PM : base du personnage + équipement, comme les stats affichées */
+      if(name==="PM") now=Math.min(6,3+now+((st.exo||{}).PM||0)+((st.autre||{}).PM||0)); ok=m[2]===">"?now>+m[3]:now<+m[3]; }
     return {t:name+" "+m[2]+" "+m[3]+(ok===false?" (actuel "+now+")":""), ok}; }).filter(Boolean);
 }
 function itemTip(d,it,xf,fl){
@@ -861,9 +863,10 @@ function itemTip(d,it,xf,fl){
   d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1]));
     if(d.oncontextmenu){ const h=el("div","sub","Clic droit : forgemagie de l'objet"); h.style.fontSize="14px"; tipEl.append(h); }
     (fl||[]).forEach(l=>{ const x=el("div",statColor(l),l); x.style.fontWeight="700"; tipEl.append(x); });
-    condLines(it).forEach(c=>{ const x=el("div",null,(c.ok===false?"✗ ":"")+"Condition : "+c.t); x.style.fontWeight="600"; x.style.color=c.ok===false?"#e5534b":"var(--sub)"; tipEl.append(x); });
     if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)"));
     useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; const x=el("div",c?"el-"+c:null,l); x.style.fontWeight="400"; tipEl.append(x); });
+    // pré-requis sous les stats, séparés par un espace
+    condLines(it).forEach((c,i)=>{ const x=el("div",null,(c.ok===false?"✗ ":"")+"Pré-requis : "+c.t); x.style.fontWeight="600"; x.style.color=c.ok===false?"#e5534b":"var(--sub)"; if(i===0) x.style.marginTop="10px"; tipEl.append(x); });
     document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
