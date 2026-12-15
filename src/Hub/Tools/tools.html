@@ -1097,9 +1097,8 @@ function drawStuff(b){
     q.oninput=()=>{ stuffQ=q.value; fill(); };
     mn.onchange=()=>{ pMin=Math.min(200,Math.max(1,parseInt(mn.value)||1)); fill(); };
     mx.onchange=()=>{ pMax=Math.min(200,Math.max(1,parseInt(mx.value)||200)); fill(); };
-    box.append(list); b.append(box); fill();
-    q.focus({preventScroll:true});
-    requestAnimationFrame(()=>box.scrollIntoView({block:"start",behavior:"smooth"})); // la recherche monte en haut de la vue
+    box.append(list); b.insertBefore(box,lay); fill(); // recherche et objets au-dessus du stuff
+    q.focus();
   }
 }
 // recherche globale : seulement les objets équipables (types d'équipement gardés par l'hub)
