@@ -96,6 +96,21 @@ function reanchor(w) {
     w.frameGeometry = r;
 }
 
+// Barre déplacée : le hub qui était collé à elle la suit (comme sous Windows) ; s'il a été déplacé à la main, il reste où il est.
+function followBar(bar) {
+    const b = rectOf(bar), area = workspace.clientArea(KWin.MaximizeArea, bar), gap = 4;
+    workspace.windowList().filter(isHub).filter(h => String(h.caption) === "LuSoft").forEach(h => {
+        const t = placed.get(wid(h)), f = h.frameGeometry;
+        if (!t || Math.abs(f.x - t.x) > 2 || Math.abs(f.y - t.y) > 2) return;
+        const w2 = Math.round(f.width), h2 = Math.round(f.height);
+        const right = b.x + b.width / 2 < area.x + area.width / 2;
+        const x = right ? b.x + b.width + gap : b.x - gap - w2;
+        const r = { x: Math.round(Math.max(area.x, Math.min(x, area.x + area.width - w2))), y: Math.round(Math.max(area.y, Math.min(b.y, area.y + area.height - h2))), width: w2, height: h2 };
+        placed.set(wid(h), r);
+        h.frameGeometry = r;
+    });
+}
+
 function decorate(w, fresh) {
     if (!isHub(w)) return;
     try { w.skipsCloseAnimation = true; } catch (e) {} // fermeture instantanée (hub, fenêtres d'onglet, barre, roue)
@@ -123,7 +138,7 @@ function decorate(w, fresh) {
                 workspace.windowList().filter(isHub).forEach(dock); // le hub attendait la barre
             });
             if (w.tileChanged) w.tileChanged.connect(() => { if (w.tile) w.tile = null; }); // pas de pavage (Maj pendant le glissement)
-            w.interactiveMoveResizeFinished.connect(() => { const g = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "barpos:" + Math.round(g.x) + "," + Math.round(g.y)); });
+            w.interactiveMoveResizeFinished.connect(() => { const g = w.frameGeometry; placed.set(wid(w), { x: Math.round(g.x), y: Math.round(g.y), width: Math.round(g.width), height: Math.round(g.height) }); callDBus(SVC, OBJ, IFACE, "Shortcut", "barpos:" + Math.round(g.x) + "," + Math.round(g.y)); followBar(w); });
         }
         if (c === "LuSoft Roue") {
             const p = workspace.cursorPos, g = w.frameGeometry;
