@@ -867,7 +867,7 @@ function fmDialog(st,key,it){
     const inp=el("input"); inp.type="number"; inp.value=cur; inp.oninput=()=>{ const v=parseInt(inp.value); if(isNaN(v)) delete f.v[c]; else f.v[c]=Math.max(-9999,Math.min(9999,v)); };
     r.append(el("span",null,String(z||a)), el("span",null,"▸"), inp, statImg(ic[1],ic[2]), el("em",null,ic[3])); if(!it[5].some(e=>e[0]==c)){ const rm=el("button","fmx","×"); rm.title="Retirer cet exo"; rm.setAttribute("aria-label","Retirer cet exo"); rm.onclick=()=>{ delete f.v[c]; rows.splice(rows.findIndex(e=>e[0]==c),1); draw1(); }; r.append(rm); } grid.append(r); }); };
   draw1();
-  const xs=el("select"); [["","------"],["PA","PA"],["PM","PM"],["PO","PO"]].concat(Object.entries(SChars).filter(([id])=>![1,23,19].includes(+id)&&statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr"))).forEach(([v,n])=>xs.append(new Option(n,v)));
+  const xs=el("select"); [["","------"],["PA","PA"],["PM","PM"],["PO","PO"]].concat(Object.entries(SChars).filter(([id])=>![1,23,19].includes(+id)&&statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).filter((e,i,t)=>t.findIndex(o=>o[1]===e[1])===i)).forEach(([v,n])=>xs.append(new Option(n,v)));
   xs.value=f.x||""; xs.onchange=()=>{ if(xs.value&&!["PA","PM","PO"].includes(xs.value)){ const c=+xs.value; if(!rows.some(e=>e[0]==c)){ f.v[c]=0; rows.push([c,0,0]); draw1(); } xs.value=f.x||""; return; } st.exo=st.exo||{}; if(f.x) st.exo[f.x]=0; f.x=xs.value||undefined; if(f.x) st.exo[f.x]=1; };
   const xr=el("div","fmrow"); xr.append(el("span",null,"Exo"), el("span",null,"▸"), xs);
   const clr=el("button","wood","Supprimer la FM de l'objet"); clr.onclick=()=>{ if(f.x&&st.exo) st.exo[f.x]=0; delete st.fm[key]; close(); };
@@ -882,7 +882,7 @@ function exoDialog(st){
   const esc=e=>{ if(e.key==="Escape") close(); };
   const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
   const head=el("div","stdhead"); head.append(el("b",null,"Ajouter un exo"), xb);
-  const sel=el("select"); Object.entries(SChars).filter(([id])=>statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,n])=>sel.append(new Option(n,id)));
+  const sel=el("select"); Object.entries(SChars).filter(([id])=>statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).filter((e,i,t)=>t.findIndex(o=>o[1]===e[1])===i).forEach(([id,n])=>sel.append(new Option(n,id)));
   const amt=el("input"); amt.type="number"; amt.value=1; amt.style.width="90px";
   const row=el("div","r"); row.append(sel,amt);
   const cancel=el("button","wood","Annuler"); cancel.onclick=close;
