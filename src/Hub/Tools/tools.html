@@ -865,8 +865,10 @@ function itemTip(d,it,xf,fl){
     (fl||[]).forEach(l=>{ const x=el("div",statColor(l),l); x.style.fontWeight="700"; tipEl.append(x); });
     if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)"));
     useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; const x=el("div",c?"el-"+c:null,l); x.style.fontWeight="400"; tipEl.append(x); });
-    // pré-requis sous les stats, séparés par un espace
-    condLines(it).forEach((c,i)=>{ const x=el("div",null,(c.ok===false?"✗ ":"")+"Pré-requis : "+c.t); x.style.fontWeight="600"; x.style.color=c.ok===false?"#e5534b":"var(--sub)"; if(i===0) x.style.marginTop="10px"; tipEl.append(x); });
+    // pré-requis sous les stats : un titre, puis une ligne par condition au même format (✓ remplie, ✗ non remplie en rouge)
+    const cl=condLines(it);
+    if(cl.length){ const h=el("div",null,"Pré-requis"); h.style.cssText="font-weight:700;margin-top:10px;color:var(--sub)"; tipEl.append(h);
+      cl.forEach(c=>{ const x=el("div",null,(c.ok===false?"✗ ":"✓ ")+c.t); x.style.cssText="font-weight:400;color:"+(c.ok===false?"#e5534b":"var(--sub)"); tipEl.append(x); }); }
     document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
