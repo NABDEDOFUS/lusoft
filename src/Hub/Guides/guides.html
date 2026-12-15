@@ -66,8 +66,8 @@ button:focus,button:focus-visible,input:focus-visible,select:focus-visible,.g:fo
 .hidden{display:none!important}
 
 /* bandeau : sections + profil */
-.head{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;border-bottom:1px solid var(--border);background:var(--head)}
-.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;padding-bottom:9px;margin-bottom:-6px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.head{display:flex;align-items:center;gap:8px;padding:4px 14px 3px;border-bottom:1px solid var(--border);background:var(--head)}
+.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;padding-bottom:6px;margin-bottom:-4px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tab{border:1px solid transparent;background:none;color:var(--sub);font-family:var(--display);font-size:14px;letter-spacing:.5px;
   text-transform:uppercase;padding:5px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .tab:hover{color:var(--text);background:var(--hover)}
@@ -118,7 +118,7 @@ select:focus,input:focus{border-color:var(--golddark)}
 
 /* lecteur */
 .reader{flex:1;display:flex;flex-direction:column;min-height:0}
-.rhead{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 18px;background:var(--head);border-bottom:1px solid var(--border)}
+.rhead{display:flex;align-items:center;gap:10px;padding:12px 14px 5px 18px;background:var(--head);border-bottom:1px solid var(--border)}
 .rtitle{flex:1;min-width:0;font-family:var(--display);font-size:14px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* barre de progression façon Ganymède : épaisse, verte, « 130/156 » au centre */
 #progTrack{height:22px;border-radius:6px;position:relative;margin-top:0;cursor:pointer;background:var(--bdark)!important;box-shadow:var(--shs)!important;touch-action:none}
@@ -201,8 +201,8 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
 .tab svg.i{width:15px;height:15px;vertical-align:-.2em}
 .cb.dir{cursor:default;background:none!important;border:0!important;box-shadow:none!important;padding:2px 0 2px 18px;margin:1px 0}
 .cb.dir:hover{background:none!important}
-.tab.home{flex:none;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}.tab.home svg.i{width:22px;height:22px}
-.gt{position:relative;flex:none;width:34px;height:34px;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center;font:700 12px var(--display,sans-serif);color:#fff;cursor:pointer;opacity:.75;user-select:none}
+.tab.home{flex:none;width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}.tab.home svg.i{width:19px;height:19px}
+.gt{position:relative;flex:none;width:28px;height:28px;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center;font:700 12px var(--display,sans-serif);color:#fff;cursor:pointer;opacity:.75;user-select:none}
 .gt:hover{opacity:1}.gt.on{opacity:1;border-color:var(--gold)}
 .gt img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;border-radius:50%;pointer-events:none}
 .gt i{position:absolute;left:4px;right:4px;bottom:-5px;height:3px;border-radius:2px;background:var(--bdark);overflow:hidden}
