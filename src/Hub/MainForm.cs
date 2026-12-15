@@ -873,6 +873,9 @@ public sealed class MainForm : Form
         Add(wins, 34);
         Add(Text("Guides, Route, Metamob et Boss s'ouvrent chacun dans leur fenêtre ; un clic sur l'onglet la ferme.", 8f, Theme.SubText), 24);
         Add(Text("La barre s'affiche avec l'épingle, en haut.", 8f, Theme.SubText), 24);
+        var quit = new WoodButton { Text = "Quitter LuSoft", Font = Theme.BodyFont(9.5f, FontStyle.Bold) };
+        quit.Click += (_, _) => Close(); // comme la croix : ferme tout (barre, fenêtres d'onglet, agent local)
+        Add(quit, 40);
         var card = new CardPanel { Dock = DockStyle.Top, Height = Theme.Px(height + 32), Padding = Theme.Pad(16, 14, 16, 14), Margin = Theme.Pad(0, 0, 0, 12) };
         card.Controls.Add(grid);
         return card;

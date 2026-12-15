@@ -388,6 +388,7 @@ public sealed class HubApp
                 case "mouseLearn": _mouseLearn = m.GetProperty("action").GetString(); PushOptions(); break;
                 case "mouseClear": WebHost.SetPref("mouse." + m.GetProperty("action").GetString(), 0); _mouseLearn = null; PushOptions(); break;
                 case "refresh": PushOptions(); break;
+                case "quit": SaveWindow(); foreach (var d in _detached.Values.ToList()) d.Close(); Shutdown(); _app.Quit(); break;
                 case "kdeKeys": try { System.Diagnostics.Process.Start("systemsettings", "kcm_keys"); } catch { } break;
             }
         });

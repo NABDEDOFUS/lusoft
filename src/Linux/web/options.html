@@ -65,7 +65,8 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
     <div class="row"><select id="syncQuest" style="flex:1"></select><button class="btn" id="syncNow">Synchroniser</button></div>
     <div class="sub" id="syncStatus"></div></div>
   <div class="card"><h2>Mises à jour</h2>
-    <div class="row"><div class="grow"><div id="ver">LuSoft</div><div class="sub" style="margin:0" id="upd"></div></div><button class="btn" id="chk">Vérifier les mises à jour</button></div></div>
+    <div class="row"><div class="grow"><div id="ver">LuSoft</div><div class="sub" style="margin:0" id="upd"></div></div><button class="btn" id="chk">Vérifier les mises à jour</button></div>
+    <div class="row"><div class="grow"><div>Quitter LuSoft</div><div class="sub" style="margin:0">Ferme tout : hub, barre flottante et fenêtres d'onglet.</div></div><button class="btn" id="quit">Quitter l'application</button></div></div>
   <div class="card"><h2>Journal</h2><pre id="log"></pre></div>
 </div>
 <script>
@@ -106,6 +107,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.sc)send({t:"scale",[b.dataset.sc]:+b.dataset.v});
   if(b.id==="foot")send({t:"guideFooter",on:S.foot===false});
   if(b.id==="chk")send({t:"refreshUpdate"});
+  if(b.id==="quit")send({t:"quit"});
   if(b.id==="bar")send({t:"bar",on:!S.bar});
   if(b.id==="barTop")send({t:"barTop",on:S.barTop===false});
   if(b.id==="barChars")send({t:"barChars",on:S.barChars===false});
