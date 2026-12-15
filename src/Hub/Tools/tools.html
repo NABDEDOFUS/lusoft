@@ -124,7 +124,7 @@ h2{font-family:var(--display);font-weight:normal;font-size:14px;letter-spacing:.
 .sp-grades{display:flex;gap:6px}
 .sp-g{min-width:22px;height:22px;font-size:12px;border:0;border-radius:6px;background:var(--input);color:var(--sub);cursor:pointer;font-weight:600}
 .sp-g.on{background:var(--green);color:#fff}
-.sp-info{display:flex;flex-direction:column;gap:3px;font-size:14px;justify-content:center;margin-left:12px}.sp-mid{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.sp-info{display:flex;flex-direction:column;gap:2px;font-size:13.5px;justify-content:center;margin-left:8px;min-width:0}.sp-mid{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
 .sp-mid>img{width:38px;height:38px;border-radius:10px;flex:none}
 .sp-chip{border:0;border-radius:999px;background:var(--input);color:var(--text);padding:2px 10px;font-size:12px;cursor:pointer}
 .sp-ex .sdesc{font-size:13.5px;color:var(--sub);margin-top:6px}
@@ -320,7 +320,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .pick input{font-family:var(--display);font-size:14px;padding:4px 6px;min-width:0;flex:1}
 .pick .lv{flex:none;width:60px}
 .chip{font-size:12px;padding:3px 9px}
-.sstats{padding:8px 12px;margin-bottom:10px}
+.sstats{padding:8px;margin-bottom:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:8px;align-items:start}.sstats .sp2{margin-bottom:0}
 .srow{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;font-size:13px}
 .srow b{font-family:var(--display);font-weight:normal;color:var(--green)}
 .spanel{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -592,6 +592,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .pager .pg:hover:not(:disabled){background:var(--hover)}
 .pager .pg.on{background:var(--gold);color:#fff}
 .pager .pg:disabled{opacity:.35;cursor:default}
+@media (max-width:520px){ .view{padding:8px 6px 14px} .sstats{padding:4px;gap:6px} .sp2{padding:6px 8px} .sp-eff{grid-template-columns:1fr 1fr;gap:4px 8px} .sp-eff .stats-lines{font-size:12.5px} .sp-info{font-size:12.5px} }
 </style>
 </head>
 <body>
@@ -765,6 +766,7 @@ function drawSpells(b,st){
   const br=CB.get(st.breed);
   if(!br){ b.append(el("div","more","Choisis une classe ci-dessus pour voir ses sorts.")); return; }
   const list=el("div","card sstats");
+  const critBonus=(statsOf(st).find(([c])=>c===18)||[0,[0,0]])[1][1]; // critique du stuff : s'ajoute à celui du sort
   [...br[3]].sort((x,y)=>(x[3][0]?x[3][0][1]:0)-(y[3][0]?y[3][0][1]:0) || x[1].localeCompare(y[1],"fr")).forEach(sp=>{
     // fiche façon Dofusnook mobile : titre + niveau + grades, icône et « Explication », effets (normal | critique), puis pied d'infos
     const row=el("div","sp2"); const im=el("img"); im.src=sp[2]; im.referrerPolicy="no-referrer"; im.alt="";
@@ -780,7 +782,7 @@ function drawSpells(b,st){
       const inf=el("div","sp-info"), ln=(label,val,icon,extra)=>{ const d=el("div"); d.append(document.createTextNode(label+" "), el("b",null,val)); if(icon) d.append(" ",ic(icon)); if(extra) d.append(" ",el("b",null,extra)); inf.append(d); };
       ln("Coût",String(l[2]),1);
       ln("Portée",l[3]===l[4]?String(l[4]):l[3]+" - "+l[4],19,l[12]?"(modifiable)":"");
-      if(l[5]) ln("Critique",l[5]+"%",18);
+      if(l[5]){ ln("Critique",(l[5]+critBonus)+"%",18); inf.lastChild.title="Sort : "+l[5]+" % + stuff : "+critBonus+" %"; }
       if(l[7]) ln("Limitation par tour par cible:",String(l[7]));
       if(l[6]) ln("Utilisations par tour:",String(l[6]));
       if(l[8]) ln("Relance:",l[8]+" tour"+(l[8]>1?"s":""));
