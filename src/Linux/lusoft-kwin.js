@@ -23,6 +23,14 @@ function activate(id) {
 // Barre flottante et roue : toujours au-dessus, hors barre des tâches et Alt+Tab ; la roue s'ouvre sous la souris.
 // Fenêtre d'onglet (« LuSoft · Guides »…) : posée contre la barre flottante, à la première place libre en s'éloignant d'elle.
 const docked = new Set(), rememberers = new Map();
+// KWin place la fenêtre à son ouverture (au centre) après notre premier réglage : on le réapplique deux fois, 150 ms plus tard.
+function setGeo(w, r) {
+    w.frameGeometry = r;
+    callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => {
+        w.frameGeometry = r;
+        callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => { w.frameGeometry = r; });
+    });
+}
 function dock(w) {
     const c = String(w.caption);
     if (!(c.startsWith("LuSoft \u00b7 ") || c === "LuSoft") || docked.has(wid(w))) return; // fenêtres d'onglet et hub
@@ -30,6 +38,7 @@ function dock(w) {
     const bar = all.find(x => String(x.caption) === "LuSoft Barre");
     const g = w.frameGeometry;
     if (g.width < 100) return; // taille pas encore connue : on réessaie au prochain changement de géométrie
+    if (!bar && c === "LuSoft") return; // le hub attend la barre pour se coller à elle
     docked.add(wid(w));
     const area0 = workspace.clientArea(KWin.MaximizeArea, bar || w);
     const remember = () => { try { const f = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "winpos:" + c + "|" + [f.x, f.y, f.width, f.height].map(Math.round).join(",")); } catch (e) {} };
@@ -39,7 +48,7 @@ function dock(w) {
         const p = String(r || "").split(",").map(Number);
         if (p.length === 4 && p.every(Number.isFinite)) {   // dernière place connue (position et taille), ramenée dans l'écran
             const nw = Math.min(p[2], area0.width), nh = Math.min(p[3], area0.height);
-            w.frameGeometry = { x: Math.round(Math.max(area0.x, Math.min(p[0], area0.x + area0.width - nw))), y: Math.round(Math.max(area0.y, Math.min(p[1], area0.y + area0.height - nh))), width: Math.round(nw), height: Math.round(nh) };
+            setGeo(w, { x: Math.round(Math.max(area0.x, Math.min(p[0], area0.x + area0.width - nw))), y: Math.round(Math.max(area0.y, Math.min(p[1], area0.y + area0.height - nh))), width: Math.round(nw), height: Math.round(nh) });
         } else if (bar) place();
     });
     function place() {
@@ -55,7 +64,7 @@ function dock(w) {
         x = dir > 0 ? hit.x + hit.width + gap : hit.x - g.width - gap;
     }
     x = Math.max(area.x, Math.min(x, area.x + area.width - g.width));
-    w.frameGeometry = { x: Math.round(x), y: Math.round(y), width: g.width, height: g.height };
+    setGeo(w, { x: Math.round(x), y: Math.round(y), width: g.width, height: g.height });
     }
 }
 
@@ -73,7 +82,8 @@ function decorate(w) {
             // position mémorisée par le hub, puis mémorisation à chaque déplacement fini
             callDBus(SVC, OBJ, IFACE, "Shortcut", "barget", r => {
                 const p = String(r || "").split(",");
-                if (p.length === 2) { const g = w.frameGeometry; w.frameGeometry = { x: +p[0], y: +p[1], width: g.width, height: g.height }; }
+                if (p.length === 2) { const g = w.frameGeometry; setGeo(w, { x: +p[0], y: +p[1], width: Math.round(g.width), height: Math.round(g.height) }); }
+                workspace.windowList().filter(isHub).forEach(dock); // le hub attendait la barre
             });
             if (w.tileChanged) w.tileChanged.connect(() => { if (w.tile) w.tile = null; }); // pas de pavage (Maj pendant le glissement)
             w.interactiveMoveResizeFinished.connect(() => { const g = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "barpos:" + Math.round(g.x) + "," + Math.round(g.y)); });
@@ -101,7 +111,7 @@ workspace.windowActivated.connect(w => {
     lastDofus = d;
 });
 workspace.windowAdded.connect(w => { watch(w); decorate(w); if (isDofus(w)) push(); });
-workspace.windowRemoved.connect(w => { const rm = rememberers.get(wid(w)); if (rm) { rm(); rememberers.delete(wid(w)); } if (isDofus(w)) { watched.delete(wid(w)); push(); } });
+workspace.windowRemoved.connect(w => { if (isDofus(w)) { watched.delete(wid(w)); push(); } });
 workspace.windowList().forEach(w => { watch(w); decorate(w); });
 
 // Seul le raccourci interne reste ici : les vrais raccourcis (Meta+F1..F5) sont enregistrés par le hub

@@ -37,8 +37,10 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
     public List<WinInfo> Windows { get { lock (_lock) return new(_windows); } }
     public string Active { get { lock (_lock) return _active; } }
 
+    Action<string>? _log;
     public async Task StartAsync(Action<string> log)
     {
+        _log = log;
         string addr = Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS") is { Length: > 0 } a ? a : $"unix:path=/run/user/{Environment.GetEnvironmentVariable("UID") ?? getuid().ToString()}/bus";
         _conn = new DBusConnection(addr);
         await _conn.ConnectAsync();
@@ -130,7 +132,7 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
 
     // ---------- service D-Bus appelé par le script ----------
 
-    public ValueTask HandleMethodAsync(MethodContext ctx)
+    public async ValueTask HandleMethodAsync(MethodContext ctx)
     {
         var req = ctx.Request;
         try
@@ -145,7 +147,9 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
                 {
                     string name = req.GetBodyReader().ReadString();
                     string id;
-                    if (name == "activate") { lock (_lock) { id = _pending; _pending = ""; } }
+                    if (name == "wait") { await Task.Delay(150); id = ""; } // minuterie pour le script (KWin n'en a pas)
+                    else if (name == "activate") { lock (_lock) { id = _pending; _pending = ""; } }
+                    else if (name.StartsWith("dbg:")) { _log?.Invoke("kwin " + name[4..]); id = ""; }
                     else if (name.StartsWith("winget:")) id = WinGet?.Invoke(name[7..]) ?? "";
                     else if (name.StartsWith("winpos:") && name.IndexOf('|') is int bar && bar > 7) { WinSaved?.Invoke(name[7..bar], name[(bar + 1)..]); id = ""; }
                     else if (name == "barget") id = BarPos?.Invoke() ?? "";
@@ -160,7 +164,6 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
             }
         }
         catch (Exception ex) { ctx.ReplyError("org.lusoft.Error", ex.Message); }
-        return ValueTask.CompletedTask;
     }
 
     static void Reply(MethodContext ctx, string? text)
