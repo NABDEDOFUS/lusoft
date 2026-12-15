@@ -504,6 +504,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stcard:hover{background:var(--hover)}
 .stdlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
 .stdlg .card{width:100%;max-width:580px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.gravgrid{display:flex;flex-direction:column;gap:6px}.gravrow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.gravtile{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--line);background:var(--input);border-radius:8px;color:var(--text);font-size:16px;cursor:pointer}.gravtile.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .stdhead{display:flex;justify-content:space-between;align-items:center}
 .stdhead b{font-family:var(--display);font-weight:normal;font-size:18px;color:var(--gold);text-transform:uppercase}
 .stheads{display:flex;flex-wrap:wrap;gap:4px}
@@ -825,10 +826,24 @@ const TIPC=[[/Vitalité/,"vit"],[/Sagesse/,"sag"],[/Force|Terre/,"terre"],[/Inte
 let tipEl=null;
 function itemTip(d,it,xf){
   const move=e=>{ if(!tipEl) return; const w=tipEl.offsetWidth, h=tipEl.offsetHeight; let x=e.clientX+16, y=e.clientY+16; if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=y+"px"; };
-  d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1])); if(xf!==undefined&&d.oncontextmenu) tipEl.append(el("div","sub","Clic droit : changer l'élément des dommages neutres"));
+  d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1])); if(d.oncontextmenu){ if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)")); tipEl.append(el("div","sub","Clic droit : gravure de l'arme")); }
     useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; tipEl.append(el("div",c?"el-"+c:null,l)); });
     document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
+}
+// gravure de l'arme : 100 % = dommages neutres convertis, 10 % = vol de vie dans l'élément (un seul choix par colonne, recliquer pour retirer)
+function gravDialog(st){
+  const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); save(); draw(); };
+  const esc=e=>{ if(e.key==="Escape") close(); };
+  const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
+  const head=el("div","stdhead"); head.append(el("b",null,"Gravure Vol de Vie"), xb);
+  const grid=el("div","gravgrid");
+  const build=()=>{ grid.textContent=""; [[15,"Feu"],[13,"Eau"],[14,"Air"],[10,"Terre"]].forEach(([id,n])=>{
+    const ic=statIcon(id), row=el("div","gravrow"); row.append(el("span","gravic")); if(ic) row.firstChild.append(statImg(ic[1],ic[2]));
+    [["armeEl","100 %"],["armeVol","10 %"]].forEach(([k,t])=>{ const b=el("button","gravtile"+(st[k]===n?" on":""),t); b.title=n; if(ic) b.prepend(statImg(ic[1],ic[2])); b.onclick=()=>{ if(st[k]===n) delete st[k]; else st[k]=n; build(); }; row.append(b); });
+    grid.append(row); }); };
+  build(); box.append(head,grid); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
+  document.addEventListener("keydown",esc); document.body.append(back);
 }
 // ajout d'un exo de caractéristique (Force, Critique, Dommages…) : s'ajoute aux totaux
 function exoDialog(st){
@@ -871,7 +886,8 @@ function slotEl(st,key,label){
   else d.append(ghostImg(key)||el("span",null,label));
   d.setAttribute("aria-label",it?it[1]:label);
   d.onclick=()=>{ pickSlot=pickSlot===key?null:key; pickFresh=pickSlot!=null; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
-  if(it&&key==="arme") d.oncontextmenu=e=>{ e.preventDefault(); const L=["Neutre","Terre","Feu","Eau","Air"]; st.armeEl=L[(L.indexOf(st.armeEl||"Neutre")+1)%5]; hideTip(); save(); draw(); }; // clic droit : exo de transformation (élément des dommages neutres)
+  if(it&&key==="arme"&&st.armeVol) d.dataset.vol=st.armeVol;
+  if(it&&key==="arme") d.oncontextmenu=e=>{ e.preventDefault(); hideTip(); gravDialog(st); };
   if(it){ const x=el("button","sx","×"); x.title="Retirer"; x.onclick=e=>{ e.stopPropagation(); delete st.eq[key]; save(); draw(); }; d.append(x); }
   return d;
 }
@@ -1610,7 +1626,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "init":{
       const s=m.state||{};
       if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
-      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9), exoC:cleanExoC(x.exoC), armeEl:["Terre","Feu","Eau","Air"].includes(x.armeEl)?x.armeEl:undefined}));
+      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9), exoC:cleanExoC(x.exoC), armeEl:["Terre","Feu","Eau","Air"].includes(x.armeEl)?x.armeEl:undefined, armeVol:["Terre","Feu","Eau","Air"].includes(x.armeVol)?x.armeVol:undefined}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
       if(Number.isInteger(s.job)) S.job=s.job;
