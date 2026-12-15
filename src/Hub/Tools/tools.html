@@ -332,6 +332,8 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .sname{font-style:normal;color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stlayout .sprow span:not(.spn){display:flex;align-items:center;gap:6px}
 .stlayout .spcard{container-type:inline-size}
+@keyframes pickIn{from{opacity:0;transform:translateY(-12px) scale(.98)}to{opacity:1;transform:none}}@keyframes pickOut{to{opacity:0;transform:translateY(-12px) scale(.98)}}
+.pick.in{animation:pickIn .2s ease-out}.pick.out{animation:pickOut .17s ease-in forwards;pointer-events:none}
 .psel{cursor:pointer;opacity:.5;outline:2px solid transparent;outline-offset:-2px}.psel.on{opacity:1;outline-color:var(--gold);background:var(--hover)}
 .psbox{max-height:92vh;overflow:auto;min-width:min(520px,94vw)}
 .pt2{text-align:center;color:var(--sub);margin:8px 0 4px;font-size:14px}
@@ -809,7 +811,7 @@ function itemTip(d,it){
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
 // un clic en dehors de la recherche d'objets (et des cases) la referme
-document.addEventListener("click",e=>{ if(pickSlot==null||!e.target.closest) return; if(e.target.closest(".pick,.slot,.stdlg,.itip,.sugg")) return; pickSlot=null; draw(); });
+document.addEventListener("click",e=>{ if(pickSlot==null||!e.target.closest) return; if(e.target.closest(".pick,.slot,.stdlg,.itip,.sugg")) return; const pk=document.querySelector(".pick"); if(pk){ pk.classList.remove("in"); pk.classList.add("out"); setTimeout(()=>{ pickSlot=null; draw(); },170); } else { pickSlot=null; draw(); } });
 function hideTip(){ if(tipEl){ tipEl.remove(); tipEl=null; } }
 function slotEl(st,key,label){
   const id=st.eq[key], it=id!=null?SItems.get(id):null;
@@ -819,11 +821,11 @@ function slotEl(st,key,label){
   if(it){ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; d.append(im); } // le nom de l'objet est dans l'infobulle
   else d.append(ghostImg(key)||el("span",null,label));
   d.setAttribute("aria-label",it?it[1]:label);
-  d.onclick=()=>{ pickSlot=pickSlot===key?null:key; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
+  d.onclick=()=>{ pickSlot=pickSlot===key?null:key; pickFresh=pickSlot!=null; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
   if(it){ const x=el("button","sx","×"); x.title="Retirer"; x.onclick=e=>{ e.stopPropagation(); delete st.eq[key]; save(); draw(); }; d.append(x); }
   return d;
 }
-let stOpen=false; // false : le menu des stuffs
+let pickFresh=false, stOpen=false; // false : le menu des stuffs
 const headImg=(breed,f)=>{ const h=CLASS_HEADS[breed]; if(!h) return null; const im=el("img"); im.src=h[f?1:0]; im.alt=""; return im; };
 // ---------- partage et import d'un stuff ----------
 const normName=s=>plain(s).replace(/[’´`]/g,"'").replace(/[^\S\n]+/g," ").trim();
@@ -1075,7 +1077,7 @@ function drawStuff(b){
   // recherche d'objet pour l'emplacement ouvert : nom, niveau min/max, stats
   if(pickSlot){
     const def=SLOTS.find(s=>s[0]===pickSlot);
-    const box=el("div","card pick");
+    const box=el("div","card pick"+(pickFresh?" in":"")); pickFresh=false; // animation seulement à l'ouverture
     const q=el("input"); q.placeholder="Nom de l'objet…"; q.value=stuffQ;
     const mn=el("input"); mn.type="number"; mn.min=1; mn.max=200; mn.value=pMin; mn.className="lv"; mn.title="Niveau minimum";
     const mx=el("input"); mx.type="number"; mx.min=1; mx.max=200; mx.value=pMax; mx.className="lv"; mx.title="Niveau maximum";
