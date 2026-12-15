@@ -955,7 +955,7 @@ function fitLay(){
     let w=fig.clientWidth; l.style.setProperty("--fmax",w+"px"); for(let i=0;i<14&&w>200&&fig.getBoundingClientRect().height>avail;i++){ w*=.94; l.style.setProperty("--fmax",w+"px"); }
   } else if(l._cards&&!left.children.length){ l._cards.forEach((c,ix)=>(ix<3?left:right).append(c)); }
   const h=l.getBoundingClientRect().height; if(h<=0) return;
-  const lo=innerWidth>520?.6:1; let z=Math.max(lo,Math.min(1.7,avail/h)); l.style.zoom=z;
+  const lo=innerWidth>520?.8:1; let z=Math.max(lo,Math.min(1.4,avail/h)); l.style.zoom=z;
   for(let i=0;i<8&&z>lo&&l.getBoundingClientRect().height>avail+1;i++){ z=Math.max(lo,z-.05); l.style.zoom=z; }
   for(let i=0;i<10&&z>1&&l.scrollWidth>l.parentElement.clientWidth+1;i++){ z=Math.max(1,z-.05); l.style.zoom=z; }
 }
@@ -1192,7 +1192,7 @@ function drawStuff(b){
   const capT=[10,11,12,13,14,15].reduce((t,cid)=>t+costOf(cid,base[String(cid)]||0),0), reste=5*(st.lv-1)-capT;
   const pu=el("div","sprow"); pu.append(el("b",null,String(val("Puissance"))), lab(25,"Puissance")); b2.append(pu);
   const cr=el("div","sprow"), cv=el("span","spn",String(reste)); cv.title="Points de capital restants ("+capT+" utilisés sur "+5*(st.lv-1)+")"; if(reste<0) cv.style.color="var(--red)";
-  cr.append(el("b",null,""), el("span",null,"Points restants"), cv, el("span","spn","")); b2.append(cr); // dans la colonne Base
+  const nb=el("b"); nb.style.minWidth="0"; /* le libellé prend la place du nombre */ cr.append(nb, el("span",null,"Points restants"), cv, el("span","spn","")); b2.append(cr); // dans la colonne Base
   const b3=el("div","spcard spgrid"), d1=el("div","spcol"), d2=el("div","spcol");
   const agi=tiers("Agilité"), sag=tiers("Sagesse");
   d1.append(sp(agi+val("Fuite"),"Fuite",78), sp(sag+val("Esquive PA"),"Esq. PA",27), sp(sag+val("Esquive PM"),"Esq. PM",28), sp(1000+5*st.lv+5*car("Force")+val("Pods"),"Pods",40));
