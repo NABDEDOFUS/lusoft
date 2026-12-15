@@ -333,7 +333,7 @@ window.chrome.webview.addEventListener("message", ev => {
     case "init": prepare(m.route.steps); // fallthrough
     case "done":
       done = new Set(m.done || []); quests = new Set(m.quests || []);
-      open = new Set(); const nx = nextStep(); if(nx) open.add(nx.id);
+      open = new Set();
       draw(); break;
   }
 });
