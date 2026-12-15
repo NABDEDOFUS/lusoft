@@ -118,6 +118,7 @@ public static class WebHost
     (function(){
       const l=[];
       window.chrome=window.chrome||{};
+      window.__lusoftLinux=true;
       window.chrome.webview={
         postMessage:m=>window.webkit.messageHandlers.lusoft.postMessage(JSON.stringify(m)),
         addEventListener:(t,f)=>{if(t==='message')l.push(f)},

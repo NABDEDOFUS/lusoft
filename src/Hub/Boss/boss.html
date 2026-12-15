@@ -473,6 +473,7 @@ function drawDetail(){
   const head=el("div","bhead"), ava=el("div","ava"), name=el("div"); ava.append(img(b.img));
   name.append(el("h1",null,b.name), el("div","sub","Niveau "+n(g.lvl))); name.title=b.name;
   head.append(ava,name); info.append(head);
+  if(window.__lusoftLinux){ const bk=el("button","wood","‹ Retour"); bk.style.marginLeft="auto"; bk.onclick=back; head.append(bk); } // Linux : bouton aussi dans la page (la barre latérale peut ne pas afficher le retour)
   const cs=el("div","stats");
   [["hp",n(g.hp),"PV","Points de vie"],["pa",g.pa,"PA","Points d'action"],["pm",g.pm,"PM","Points de mouvement"],["tac",g.tac,"Tacle","Tacle"],["fui",g.fui,"Fuite","Fuite"]].forEach(([k,v,l,t])=>{
     const c=el("div"); c.title=t; const bv=el("b"); bv.append(picto(CHAR_PICTO[k],ICONS[k]), document.createTextNode(String(v)));
