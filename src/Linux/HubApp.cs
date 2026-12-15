@@ -28,6 +28,7 @@ public sealed class HubApp
     string _active = "";
     string? _lastNamed;
     string _updateText = "", _updateOk = "";
+    (int W, int H)? _sizeBeforeBig;      // taille normale pendant l'agrandissement du Stuff
 
     public HubApp()
     {
@@ -43,6 +44,7 @@ public sealed class HubApp
         _metamob.SyncState += o => _options.Send(o);
         _mouse.Pressed += code => WebHost.Run(() => OnMouse(code));
         _tools = new ToolsPanel(_log);
+        _tools.BigChanged += SetToolsBig;
         _boss = new BossPanel(_cfg, _log);
         _nav = new PagePanel(_log, "nav.html", "Navigation", OnNav);
         _accounts = new PagePanel(_log, "accounts.html", "Comptes", OnAccounts);
@@ -55,7 +57,6 @@ public sealed class HubApp
 
         _route.OpenGuide += id => { Select("guides"); _guides.OpenFromElsewhere(id); };
         _guides.OpenAccounts += () => Select("accounts");
-        // Windows agrandit la fenêtre pour le Stuff ; sous Linux elle garde sa taille (le plein écran surprenait)
         _log.Line += line => { Console.WriteLine(line); _options.Send(new JsonObject { ["t"] = "log", ["line"] = line }); };
         _core.Changed += () => WebHost.Run(PushAccounts);
         foreach (var (id, p) in _tabs)
@@ -132,11 +133,30 @@ public sealed class HubApp
         catch (Exception ex) { _log.Write("KWin : " + ex.Message); }
     }
 
+    /// Stuff ouvert : fenêtre agrandie pour le voir sans défiler (taille de la page Windows) ; reprise en quittant Outils.
+    void SetToolsBig(bool on)
+    {
+        if (on && _sizeBeforeBig == null)
+        {
+            int w = _win.GetWidth(), h = _win.GetHeight();
+            _sizeBeforeBig = (w, h);
+            // ce qui entoure la page (barre latérale, marges) garde sa taille
+            _win.SetDefaultSize(Math.Max(w, w - _stack.GetWidth() + 840), Math.Max(h, h - _stack.GetHeight() + 805));
+        }
+        else if (!on && _sizeBeforeBig is var (nw, nh))
+        {
+            _win.SetDefaultSize(nw, nh);
+            _sizeBeforeBig = null;
+        }
+    }
+
     void SaveWindow()
     {
         bool max = _win.IsMaximized();
         WebHost.SetPref("winMax", max);
-        if (!max) { WebHost.SetPref("winW", _win.GetWidth()); WebHost.SetPref("winH", _win.GetHeight()); } // maximisée : on garde la dernière taille normale
+        // taille normale : pendant le Stuff, celle d'avant l'agrandissement
+        var (sw, sh) = _sizeBeforeBig ?? (_win.GetWidth(), _win.GetHeight());
+        if (!max) { WebHost.SetPref("winW", sw); WebHost.SetPref("winH", sh); } // maximisée : on garde la dernière taille normale
     }
 
     void Shutdown()
@@ -190,7 +210,7 @@ public sealed class HubApp
         switch (id)
         {
             case "guides": _guides.Activated(); break;
-            case "route": _route.Activated(); break;
+            case "route": _guides.FlushProfile(); _route.Activated(); break; // progression des guides écrite avant de la lire
             case "metamob": _metamob.Activated(); break;
             case "tools": _tools.Activated(); break;
             case "boss": _boss.Activated(); break;

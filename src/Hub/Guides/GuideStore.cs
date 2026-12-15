@@ -223,6 +223,25 @@ public sealed class GuideStore
         return arr;
     }
 
+    /// Progression des guides d'un profil (id → étape courante, nombre d'étapes), lue sur le disque : appeler FlushProfile avant.
+    public static Dictionary<int, (int cur, int steps)> ProgressOf(string profile) =>
+        (_shared ??= new GuideStore()).Mine(profile)
+            .ToDictionary(g => Int(g?["id"]), g => (cur: Int(g?["current"]), steps: Int(g?["steps"])));
+
+    /// Quêtes d'un guide (titre → numéro de l'étape où elle se termine, status="end").
+    public static Dictionary<string, int> QuestEnds(int id)
+    {
+        var ends = new Dictionary<string, int>();
+        if ((_shared ??= new GuideStore()).Load(id)?["steps"] is not JsonArray steps) return ends;
+        for (int i = 0; i < steps.Count; i++)
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(steps[i]?["text"]), "<div[^>]*quest-block[^>]*>"))
+            {
+                var title = System.Text.RegularExpressions.Regex.Match(m.Value, "\\btitle=\"([^\"]*)\"");
+                if (title.Success && m.Value.Contains("status=\"end\"")) ends.TryAdd(title.Groups[1].Value, i + 1);
+            }
+        return ends;
+    }
+
     Summary? GetSummary(int id)
     {
         DateTime written;

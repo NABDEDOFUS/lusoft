@@ -57,6 +57,7 @@ public sealed class RoutePanel : WebTabPanel
             case "ready":
                 _profile = GuideStore.ActiveProfile(_cfg);
                 _prog = Load(_profile);
+                SyncFromGuides();
                 PostRaw("{\"t\":\"init\",\"route\":" + ReadResource("route.json") + State()["{\"t\":\"done\"".Length..]);
                 break;
             case "step":
@@ -99,8 +100,45 @@ public sealed class RoutePanel : WebTabPanel
         if (_profile.Length == 0 || _profile == GuideStore.ActiveProfile(_cfg)) return;
         _profile = GuideStore.ActiveProfile(_cfg);
         _prog = Load(_profile);
+        SyncFromGuides();
         PostRaw(State());
     }
+
+    /// Coche depuis la progression des guides (jamais décoché ici) : une étape dont tous les guides GP sont
+    /// terminés, et une quête dont le guide a dépassé l'étape de sa fin. Renvoie true si quelque chose a changé.
+    bool SyncFromGuides()
+    {
+        var steps = JsonNode.Parse(ReadResource("route.json"))?["steps"]?.AsArray() ?? new JsonArray();
+        var prog = GuideStore.ProgressOf(_profile);
+        bool Finished(int gid) => prog.TryGetValue(gid, out var p) && p.steps > 0 && p.cur >= p.steps;
+
+        // quêtes passées : titre → vrai si un guide du profil a dépassé l'étape où elle se termine
+        var passed = new HashSet<string>();
+        foreach (var st in steps)
+            foreach (var g in st?["gp"]?.AsArray() ?? new JsonArray())
+            {
+                int gid = GuideStore.Int(g?["id"]);
+                if (!prog.TryGetValue(gid, out var p) || p.cur <= 0) continue;
+                foreach (var (title, end) in GuideStore.QuestEnds(gid)) if (p.cur > end) passed.Add(QuestKey(title));
+            }
+
+        bool changed = false;
+        foreach (var st in steps)
+        {
+            int id = GuideStore.Int(st?["id"]);
+            var gps = st?["gp"]?.AsArray();
+            if (gps is { Count: > 0 } && !_prog.Steps.Contains(id) && gps.All(g => Finished(GuideStore.Int(g?["id"]))))
+            { _prog.Steps.Add(id); changed = true; }
+            var quetes = st?["quetes"]?.AsArray() ?? new JsonArray();
+            for (int j = 0; j < quetes.Count; j++)
+                if (passed.Contains(QuestKey(GuideStore.Str(quetes[j]?["t"]))) && _prog.Quests.Add(id + ":" + j)) changed = true;
+        }
+        if (changed) Save();
+        return changed;
+    }
+
+    /// Titre de quête comparable : la route met un point final (« Ça sent le gaz. ») que le guide n'a pas, et les apostrophes diffèrent.
+    static string QuestKey(string title) => title.Trim().TrimEnd('.', ' ').Replace('’', '\'').ToLowerInvariant();
 
     public void ProfileRenamed(string from, string to)
     {
@@ -115,5 +153,9 @@ public sealed class RoutePanel : WebTabPanel
         ProfileChanged();
     }
 
-    public void Activated() => ProfileChanged();
+    public void Activated()
+    {
+        ProfileChanged();
+        if (_profile.Length > 0 && SyncFromGuides()) PostRaw(State());
+    }
 }

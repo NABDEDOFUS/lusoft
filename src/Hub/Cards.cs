@@ -305,7 +305,9 @@ public sealed class CharList : Control
 
         if (_rows.Count == 0)
         {
-            TextRenderer.DrawText(g, Empty, hf, RowRect(0), Theme.SubText, one | TextFormatFlags.HorizontalCenter);
+            // texte entier : retour à la ligne (pas d'ellipse), dans la place restante de la carte
+            var er = new Rectangle(x, Inset + Head + S(4), w, Height - Inset - Head - S(8));
+            TextRenderer.DrawText(g, Empty, hf, er, Theme.SubText, TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.HorizontalCenter);
             return;
         }
         for (int i = 0; i < _rows.Count; i++)

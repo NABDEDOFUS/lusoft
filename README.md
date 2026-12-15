@@ -45,7 +45,7 @@ Si une autre fenêtre passe devant (hub, navigateur, Discord...), le dernier jeu
 
 ## Affichage
 
-Section **Barre flottante** de l'onglet **Options** : taille de la police des pages, taille du texte des guides, relief et ombres, barre toujours au premier plan. La croix quitte LuSoft ; pour le garder ouvert, réduis la fenêtre (il reste dans la barre des tâches).
+Section **Interface** de l'onglet **Options** : taille de la police des pages, taille du texte des guides, relief et ombres, barre toujours au premier plan. La croix quitte LuSoft ; pour le garder ouvert, réduis la fenêtre (il reste dans la barre des tâches).
 
 ## Thèmes et barre flottante
 
@@ -112,6 +112,8 @@ L'onglet **Route** (icône chemin et drapeau, sous Guides) contient une route de
 Chaque étape indique sa catégorie, ses consignes, ses quêtes (à cocher une à une, un clic sur le nom ouvre la quête sur Dofus pour les Noobs), ses succès et ses donjons.
 Le bouton doré d'une étape ouvre le **guide GP concerné** dans l'onglet Guides, à l'endroit où en est le profil.
 En haut : la progression, la prochaine étape (« Aller à l'étape »), la recherche et les filtres par catégorie ou par état. Chaque profil garde ses propres étapes cochées.
+Le suivi se fait aussi par les guides : une étape se coche toute seule quand tous ses guides GP sont terminés, et une quête se coche quand son guide a dépassé l'étape où elle se termine (ex. « Il faut battre le lait quand il est chaud » validée à l'étape 24 de GP28). Ces coches ne se décochent pas automatiquement ; elles se recalculent à l'ouverture de l'onglet Route et à chaque changement de profil. Les titres de quête sont comparés sans point final ni différence d'apostrophe (la route écrit « Ça sent le gaz. », le guide « Ça sent le gaz »).
+La taille du texte des guides (Options) s'applique aussi à la Route.
 
 ## Onglet Metamob
 
@@ -166,6 +168,40 @@ Une version native pour **Linux (KDE Plasma 6 / Wayland)** existe dans `src/Linu
 - **Fenêtres Dofus** : repérées par KWin, comptes rangés dans l'ordre d'ouverture des fenêtres (flèches ◀ ▶ pour le changer).
 - **Interface** : onglets de guides ouverts façon Ganymède, notes d'étape, mise en page compacte en petite fenêtre et agrandissement automatique sur grand écran, tailles de police réglables, thème qui peut suivre KDE, onglets détachables dans leur fenêtre.
 - Données dans `~/.local/share/lusoft/`. Détails techniques et compilation : [`src/Linux/README.md`](src/Linux/README.md).
+
+## Pour développer
+
+### Structure
+
+| Dossier | Contenu |
+|---|---|
+| `src/Hub` | Le hub Windows (WinForms + WebView2). `MainForm.cs` : fenêtre et onglets. Chaque onglet a sa page `*.html` et son code C# (`*Panel.cs`, `*Store.cs`) dans son dossier (Guides, Route, Boss, Metamob, Tools). |
+| `src/Agent` | L'agent du PC distant (icône de barre système). |
+| `src/Shared` | Code partagé par le hub et l'agent : protocole, sécurité (`Secure`), mise à jour, audio, fenêtres Dofus. |
+| `src/Linux` | La version Linux (GTK4 + WebKitGTK). Elle compile `GuidesPanel.cs` et `GuideStore.cs` de `src/Hub` et embarque les pages des autres onglets. Voir [`src/Linux/README.md`](src/Linux/README.md). |
+| `TurnProbe` | Projet à part (voir son dossier). |
+
+### Compiler le hub (Windows)
+
+```powershell
+dotnet build src/Hub/Hub.csproj -c Release
+```
+
+L'exe sort dans `src\Hub\bin\Release\net8.0-windows\LuSoft-Hub.exe`. Les pages `*.html` et les `*.json` sont embarquées dans l'exe : après une modification de page, il faut recompiler. Arrête d'abord le hub qui tourne, sinon Windows verrouille l'exe et la compilation échoue.
+
+### Pages embarquées
+
+Les pages (`guides.html`, `route.html`, `boss.html`, `metamob.html`, `tools.html`) sont des fichiers HTML/JS chargés dans WebView2 et communiquent avec le C# par messages JSON (`ev.data.t` côté page, `OnMessage` côté panel).
+
+Attention : `src/Linux/web/guides-tabs.js` appelle des fonctions de `guides.html` (`openGuide`, `showList`, `goStep`, `webRow`, `mineRow`, `doneRow`, `state`, `send`). Si tu les renommes, la version Linux perd ses onglets de guides sans erreur de compilation.
+
+### Progression de la route
+
+`RoutePanel.SyncFromGuides` (`src/Hub/Route/RoutePanel.cs`) coche les étapes et quêtes de la route à partir de la progression des guides du profil actif. Le fichier de progression de la route est `route\<profil>.json` ; la progression des guides est dans `guides\profils\<profil>.json`.
+
+### Données sur le PC
+
+Tout est dans `%APPDATA%\DofusTurnFocus\` : `hub.json` (réglages, profil actif), `hub.log` (journal), `guides\` (cache, guides officiels, profils), `route\`, `boss\`, `metamob\`, `outils\`, `images\`, `webview\` (données du navigateur intégré).
 
 ## Crédits
 

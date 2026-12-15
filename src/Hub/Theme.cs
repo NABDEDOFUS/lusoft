@@ -51,8 +51,10 @@ public static class Theme
     public static int PageZoom { get; private set; } = 100;
     public static int GuideZoom { get; private set; } = 100;
     public static int Relief { get; private set; } = 2;
-    public static void SetLook(int pageZoom, int guideZoom, int relief)
+    public static bool GuideFooter { get; private set; } = true;
+    public static void SetLook(int pageZoom, int guideZoom, int relief, bool guideFooter)
     {
+        GuideFooter = guideFooter;
         PageZoom = Math.Clamp(pageZoom, 85, 150);
         GuideZoom = Math.Clamp(guideZoom, 85, 150);
         Relief = Math.Clamp(relief, 0, 2);

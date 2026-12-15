@@ -89,7 +89,7 @@ select:focus,input:focus{border-color:var(--golddark)}
   box-shadow:0 2px 8px var(--shadow)}
 .g:hover{background:var(--hover)}
 .g .main{flex:1;min-width:0;cursor:pointer}
-.g .name{font-family:var(--display);font-size:16px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .name{font-family:var(--display);font-size:16px;color:var(--text);overflow-wrap:anywhere}
 .g .meta{color:var(--sub);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;margin-top:1px}
 .g .meta b{color:var(--info);font-weight:600}
 .cert{color:var(--lime)}
@@ -97,6 +97,11 @@ select:focus,input:focus{border-color:var(--golddark)}
 .bar{height:5px;background:var(--bdark);border-radius:3px;margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--prog)}
 .acts{display:flex;gap:6px}
+/* guide en cours : la progression prend toute la largeur de la carte, sous le titre et les boutons */
+.g.mine{flex-wrap:wrap;row-gap:2px}
+.g.mine>.name{flex-basis:100%;cursor:pointer;line-height:1.2}
+.g.mine>.stepline{flex-basis:100%;white-space:nowrap;color:var(--sub);font-size:12px;margin-top:4px}
+.g.mine>.bar{flex-basis:100%;margin:4px 0 0}
 .g.done{padding:6px 12px;cursor:pointer;border-color:var(--donebd);background:var(--donebg)}
 .g.done:hover{background:var(--donebgh)}
 /* section repliable des guides terminés (Mes guides) */
@@ -113,19 +118,21 @@ select:focus,input:focus{border-color:var(--golddark)}
 
 /* lecteur */
 .reader{flex:1;display:flex;flex-direction:column;min-height:0}
-.rhead{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 18px;background:var(--head);border-bottom:1px solid var(--border)}
-.rtitle{flex:1;min-width:0;font-family:var(--display);font-size:17px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nav{display:flex;align-items:center;gap:6px;color:var(--sub);font-family:var(--display);font-size:15px}
-.nav input{width:52px;text-align:center;font-family:var(--display);font-size:15px;padding:3px 4px}
-.place{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--head);min-height:40px}
-.pos{font-family:var(--display);font-size:16px;color:var(--pos);cursor:pointer;border:1px solid var(--posbd);background:var(--posbg);border-radius:999px;padding:2px 12px}
+.rhead{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 18px;background:var(--head);border-bottom:1px solid var(--border)}
+.rtitle{flex:1;min-width:0;font-family:var(--display);font-size:14px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* barre de progression façon Ganymède : épaisse, verte, « 130/156 » au centre */
+#progTrack{height:22px;border-radius:6px;position:relative;margin-top:0;cursor:pointer;background:var(--bdark)!important;box-shadow:var(--shs)!important;touch-action:none}
+#progTrack i{background:var(--green)!important;border-radius:6px;transition:width .15s}
+#progTrack span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 12px sans-serif;color:var(--text);pointer-events:none}
+.place{display:flex;align-items:center;gap:10px;padding:5px 14px;border-bottom:1px solid var(--border);background:var(--head);min-height:32px}
+.pos{font-family:var(--display);font-size:13px;color:var(--pos);cursor:pointer;border:1px solid var(--posbd);background:var(--posbg);border-radius:999px;padding:1px 9px}
 .pos:hover{background:var(--posbgh)}
 .map{color:var(--sub);font-size:12.5px}
 .prog{flex:1}
 .prog .bar{margin:0}
-.step{flex:1;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;padding:14px 18px 24px;user-select:text;font-size:var(--fs);zoom:var(--gz,1)}
+.step{flex:1;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;padding:8px 14px 12px;line-height:1.35;user-select:text;font-size:var(--fs);zoom:var(--gz,1)}
 .step img.pic{display:block;max-width:100%;border-radius:6px;margin:8px auto;border:1px solid var(--bdark)}
-.step p{margin:0 0 4px}
+.step p{margin:0 0 2px}
 .step ul,.step ol{margin:4px 0;padding-left:22px}
 .cb{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:7px 10px;margin:6px 0;cursor:pointer;box-shadow:0 1px 4px var(--shadow)}
 .cb:hover{background:var(--hover)}
@@ -188,12 +195,17 @@ input:focus,select:focus,textarea:focus{box-shadow:var(--shin),0 0 0 2px var(--p
 .tipbox{box-shadow:var(--sh)!important;border-color:transparent!important}
 svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.wood.icon svg.i{width:17px;height:17px;flex:none;vertical-align:middle}.ico{display:inline-flex;align-items:center}
 .tab svg.i{width:15px;height:15px;vertical-align:-.2em}
-/* quêtes de l'étape : ligne de pastilles sous la position, et un bloc par quête dans le texte */
-.qline{display:flex;flex-wrap:wrap;gap:6px;padding:7px 14px;border-bottom:1px solid var(--border);background:var(--head)}
-.qline.hidden{display:none}
-.qline.past .qchip{opacity:.62;box-shadow:none;background:transparent;border:1px dashed color-mix(in srgb,var(--quest) 45%,transparent)}
-.qchip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 8px;background:var(--card);box-shadow:var(--shs);font-size:12.5px;font-weight:600;color:var(--quest);max-width:100%;min-width:0}
-.qchip svg.i,.qh svg.i{width:14px;height:14px;flex:none;vertical-align:0}
+.cb.dir{cursor:default;background:none!important;border:0!important;box-shadow:none!important;padding:1px 0 1px 18px;margin:2px 0}
+.cb.dir:hover{background:none!important}
+.gt{position:relative;flex:none;width:34px;height:34px;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center;font:700 12px var(--display,sans-serif);color:#fff;cursor:pointer;opacity:.75;user-select:none}
+.gt:hover{opacity:1}.gt.on{opacity:1;border-color:var(--gold)}
+.gt img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;border-radius:50%;pointer-events:none}
+.gt i{position:absolute;left:4px;right:4px;bottom:-5px;height:3px;border-radius:2px;background:var(--bdark);overflow:hidden}
+.gt i b{display:block;height:100%;background:var(--green)}
+.gt u{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:var(--card);color:var(--text);border:1px solid var(--border);font:12px/14px sans-serif;text-align:center;text-decoration:none;display:none}
+.gt:hover u{display:block}
+.gsep{flex:none;width:1px;height:22px;background:var(--border);align-self:center}
+.qh svg.i{width:14px;height:14px;flex:none;vertical-align:0}
 .qn{cursor:pointer;color:var(--quest);font-weight:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .qn:hover{text-decoration:underline;text-underline-offset:2px}
 .qtag{font-size:10.5px;font-weight:700;letter-spacing:.02em;border-radius:999px;padding:1px 7px;flex:none}
@@ -201,9 +213,9 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
 .qtag.in_progress{background:var(--posbg);color:var(--pos)}
 .qtag.end{background:color-mix(in srgb,var(--dungeon) 22%,transparent);color:var(--dungeon)}
 .qtag.setup{background:color-mix(in srgb,var(--sub) 18%,transparent);color:var(--sub)}
-.qb{margin:0 0 10px;padding:8px 12px 8px 14px;border-radius:14px;background:color-mix(in srgb,var(--quest) 6%,var(--card));box-shadow:var(--shs);position:relative}
+.qb{margin:0 0 6px;padding:5px 10px 5px 14px;border-radius:14px;background:color-mix(in srgb,var(--quest) 6%,var(--card));box-shadow:var(--shs);position:relative}
 .qb::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--quest)}
-.qh{display:flex;align-items:center;gap:7px;margin:0 0 5px;font-size:12.5px;font-weight:700;color:var(--quest);min-width:0}
+.qh{display:flex;align-items:center;gap:7px;margin:0 0 2px;font-size:12.5px;font-weight:700;color:var(--quest);min-width:0}
 .tab.right{margin-left:auto;flex:none} /* profil collé à droite du bandeau */
 </style>
 </head>
@@ -218,19 +230,14 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
   <div class="reader hidden" id="reader">
     <div class="rhead">
       <div class="rtitle" id="rtitle"></div>
-      <div class="nav">
-        <button class="wood icon" id="prev" title="Étape précédente (←)"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <input id="stepIn" title="Aller à l'étape">
-        <span id="stepMax"></span>
-        <button class="wood icon" id="next" title="Étape suivante (→)"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-      </div>
+      <span class="pos hidden" id="pos" title="Clic : copier le trajet vers cette position"></span>
     </div>
     <div class="place">
-      <span class="pos hidden" id="pos" title="Clic : copier le trajet vers cette position"></span>
       <span class="map" id="map"></span>
-      <div class="prog"><div class="bar"><i id="progBar"></i></div></div>
+      <button class="wood icon" id="prev" title="Étape précédente (←)"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="prog"><div class="bar" id="progTrack" title="Aller à l'étape"><i id="progBar"></i><span id="progTxt"></span></div></div>
+      <button class="wood icon" id="next" title="Étape suivante (→)"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
-    <div class="qline hidden" id="qline"></div>
     <div class="step" id="step"></div>
     <div class="rfoot">
       <button class="wood" id="prev2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>&nbsp;Précédente</button>
@@ -249,7 +256,7 @@ const SECTIONS = [["mine","Mes guides"],["gp","Officiels (GP)"],["certified","Ce
 const PAGE = 40;
 
 let state = {section:"mine", lists:{}, mine:[], shown:PAGE, filter:"", caps:[], captured:new Set(),
-             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profile:"", doneOpen:false};
+             prefs:{travel:true,fontSize:14}, guide:null, step:1, checks:{}, profile:"", doneOpen:false, open:[]};
 
 // ---------- utilitaires ----------
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -259,11 +266,26 @@ function copy(text, label){ send({t:"copy", text}); toast(label || ("Copié : " 
 function fmt(n){ return n>=1000 ? (n/1000).toFixed(n>=10000?0:1).replace(".",",")+" k" : String(n); }
 
 // ---------- bandeau ----------
+const tabColor=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},45%,40%)`};
+const ini=n=>{const t=n.replace(/\[[^\]]*\]/g,"").trim()||n;const w=t.split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:t.slice(0,2)).toUpperCase()};
 function drawTabs(){
   const box=$("tabs"); box.textContent="";
   for(const [k,label] of SECTIONS){
     const b=el("button","tab"+(state.section===k?" on":""),label);
     b.onclick=()=>openSection(k); box.append(b);
+  }
+  // guides ouverts : pastille ronde par guide (icône ou initiales), progression dessous, × au survol ; celui qu'on lit est marqué
+  if(state.open.length) box.append(el("span","gsep"));
+  for(const g of state.open){
+    const d=el("div","gt"+(state.guide&&state.guide.id===g.id?" on":""));
+    d.title=g.name; d.style.background=tabColor(g.name); d.textContent=ini(g.name);
+    if(g.img){ const im=el("img"); im.src=g.img; im.draggable=false; im.onerror=()=>im.remove(); d.append(im); d.style.background="var(--card)"; }
+    const pr=el("i"), pb=el("b"); pb.style.width=(g.max?100*g.step/g.max:0)+"%"; pr.append(pb); d.append(pr);
+    const x=el("u"); x.textContent="×"; x.title="Fermer";
+    x.onclick=e=>{ e.stopPropagation(); state.open=state.open.filter(o=>o.id!==g.id); if(state.guide&&state.guide.id===g.id) showList(); else drawTabs(); };
+    d.append(x);
+    d.onclick=()=>{ if(!(state.guide&&state.guide.id===g.id)) send({t:"open", id:g.id, step:g.step}); };
+    box.append(d);
   }
   // profil actif (chaque profil a sa propre progression) : il se gère dans l'onglet Comptes
   if(state.profile){
@@ -286,7 +308,7 @@ function openSection(k){
 function showList(){
   $("reader").classList.add("hidden"); $("head").classList.remove("hidden"); $("list").classList.remove("hidden");
   state.guide=null; send({t:"view", reading:false});
-  drawList();
+  drawTabs(); drawList();
 }
 
 function drawList(){
@@ -332,10 +354,10 @@ function drawList(){
   if(document.activeElement===document.body) {}
 }
 
-function metaLine(g, extra){
+function metaLine(g, extra, noId){
   const m=el("div","meta");
   const a=el("span"); a.append("par "); a.append(el("b",null,g.author||"?")); if(g.certified){ a.append(" "); { const c=el("span","cert"); c.append(ico("ok")); a.append(c); } } m.append(a);
-  m.append(el("span",null,"n° "+g.id));
+  if(!noId) m.append(el("span",null,"n° "+g.id));
   for(const x of extra||[]){ const s=el("span"); if(Array.isArray(x)) s.append(...x); else s.append(x); m.append(s); }
   return m;
 }
@@ -356,19 +378,21 @@ function webRow(g){
 
 function mineRow(g){
   if(g.steps>0 && g.current>=g.steps) return doneRow(g);
-  const r=el("div","g");
+  const r=el("div","g mine");
+  const name=el("div","name",g.name); name.onclick=()=>send({t:"open", id:g.id});
+  r.append(name);
   const main=el("div","main");
-  main.append(el("div","name",g.name));
   const pct = g.steps ? Math.round(100*g.current/g.steps) : 0;
-  main.append(metaLine(g,[ g.current ? ("étape "+g.current+" / "+g.steps+" · "+pct+" %") : (g.steps+" étapes · pas commencé") ]));
-  const bar=el("div","bar"); const i=el("i"); i.style.width=pct+"%"; bar.append(i); main.append(bar);
+  main.append(metaLine(g,null,true));
+  const stepline=el("div","stepline", g.current ? ("étape "+g.current+" / "+g.steps+" · "+pct+" %") : (g.steps+" étapes · pas commencé"));
+  const bar=el("div","bar"); const i=el("i"); i.style.width=pct+"%"; bar.append(i);
   main.onclick=()=>send({t:"open", id:g.id});
   r.append(main);
   const acts=el("div","acts");
   const up=el("button","wood icon"); up.append(ico("sync")); up.title="Mettre à jour ce guide"; up.onclick=()=>{ up.disabled=true; send({t:"update", id:g.id}); };
   const del=el("button","wood icon"); del.append(ico("x")); del.title="Retirer ce guide de la liste de ce profil"; del.onclick=()=>confirmBox("Retirer « "+g.name+" » ?","Le guide sort de la liste de ce profil (sa progression est gardée si tu le rouvres).","Retirer",()=>send({t:"delete", id:g.id}));
   const open=el("button","wood gold", g.current?"Reprendre":"Commencer"); open.onclick=()=>send({t:"open", id:g.id});
-  acts.append(up,del,open); r.append(acts);
+  acts.append(up,del,open); r.append(acts,stepline,bar);
   return r;
 }
 
@@ -385,7 +409,11 @@ function doneRow(g){
 // ---------- lecteur ----------
 function openGuide(guide, step, checks, note){
   state.guide=guide; state.checks=checks||{};
-  $("head").classList.add("hidden"); $("list").classList.add("hidden"); $("reader").classList.remove("hidden");
+  let tab=state.open.find(g=>g.id===guide.id);
+  if(!tab){ tab={id:guide.id, name:guide.name}; state.open.push(tab); }
+  Object.assign(tab, {img:guide.node_image||"", max:guide.steps?guide.steps.length:0, step:step||1});
+  $("head").classList.remove("hidden"); $("list").classList.add("hidden"); $("reader").classList.remove("hidden");
+  drawTabs();
   $("rtitle").textContent=guide.name; $("rtitle").title=guide.name+" — par "+((guide.user&&guide.user.name)||"?");
   send({t:"view", reading:true});
   goStep(step, true);
@@ -399,7 +427,7 @@ function goStep(n, initial){
   n=Math.max(1,Math.min(max, n|0||1));
   state.step=n;
   const s=state.guide.steps[n-1]||{};
-  $("stepIn").value=n; $("stepMax").textContent="/ "+max;
+  $("progTxt").textContent=n+"/"+max;
   $("prev").disabled=$("prev2").disabled = n<=1; $("next").disabled=$("next2").disabled = n>=max;
   $("progBar").style.width=(100*n/max)+"%";
   const hasPos = s.map && s.map!=="Nomap";
@@ -409,6 +437,7 @@ function goStep(n, initial){
   renderStep(s.text||"");
   $("step").scrollTop=0;
   send({t:"step", id:state.guide.id, step:n});
+  const tab=state.open.find(g=>g.id===state.guide.id); if(tab){ tab.step=n; tab.max=max; drawTabs(); }
 }
 
 // raccourcis clavier du hub (fonctionnent même quand l'onglet est caché)
@@ -492,8 +521,13 @@ function stepZaap(x,y){
 
 $("prev").onclick=$("prev2").onclick=()=>goStep(state.step-1);
 $("next").onclick=$("next2").onclick=()=>goStep(state.step+1);
-$("stepIn").onkeydown=e=>{ if(e.key==="Enter"){ goStep(parseInt($("stepIn").value,10)); $("stepIn").blur(); } };
-$("stepIn").onfocus=()=>$("stepIn").select();
+// barre de progression : clic ou glisser = aller à l'étape visée
+{ const track=$("progTrack"); let down=false;
+  const at=e=>{ const r=track.getBoundingClientRect(); return Math.max(1,Math.min(stepCount(),Math.ceil((e.clientX-r.left)/r.width*stepCount()))); };
+  track.onpointerdown=e=>{ if(!state.guide)return; down=true; track.setPointerCapture(e.pointerId); goStep(at(e)); };
+  track.onpointermove=e=>{ if(!state.guide)return; track.title="Aller à l'étape "+at(e); if(down && at(e)!==state.step) goStep(at(e)); };
+  track.onpointerup=track.onpointercancel=()=>down=false;
+}
 
 document.addEventListener("keydown",e=>{
   if(!state.guide || e.target.tagName==="INPUT" || e.target.tagName==="SELECT") return;
@@ -653,12 +687,6 @@ function questHead(cls, q){
   if(QUEST_STATUS[q.status]) h.append(el("span","qtag "+q.status, QUEST_STATUS[q.status]));
   return h;
 }
-// noms des quêtes balisées <quest>…</quest> dans un texte (sans doublon)
-function questTags(text){
-  const out=new Set(), re=/<quest\b[^>]*>([\s\S]*?)<\/quest>/gi; let m;
-  while((m=re.exec(text))){ const n=new DOMParser().parseFromString(m[1],"text/html").body.textContent.trim().slice(0,120); if(n) out.add(n); }
-  return out;
-}
 function splitQuests(text){
   const re=/<div\s+data-type="quest-block"[^>]*>/gi, parts=[]; let last=0, m;
   while((m=re.exec(text))){
@@ -683,24 +711,10 @@ function renderStep(text){
   const key=state.guide.id+":"+state.step;
   const ticked=new Set(state.checks[key]||[]);
   const ctx={idx:0, key, ticked};
-  const parts=splitQuests(text), seen=new Map();
-  for(const p of parts){
+  for(const p of splitQuests(text)){
     if(!p.quest){ renderPart(box, p.text, ctx); continue; }
     const b=el("div","qb"); b.append(questHead("qh", p.quest)); renderPart(b, p.text, ctx); box.append(b);
-    if(!seen.has(p.quest.name)) seen.set(p.quest.name, p.quest);
   }
-  // étape sans bloc de quête : quêtes citées dans son texte, sinon celles de la dernière étape qui en avait (en plus discret)
-  let past=false;
-  if(!seen.size) for(const n of questTags(text)) seen.set(n, {name:n, status:""});
-  if(!seen.size) for(let i=state.step-2; i>=0 && i>=state.step-41 && !seen.size; i--){
-    const t=(state.guide.steps[i]||{}).text||"";
-    for(const p of splitQuests(t)) if(p.quest && p.quest.status!=="end" && !seen.has(p.quest.name)) seen.set(p.quest.name, {name:p.quest.name, status:""});
-    if(!seen.size) for(const n of questTags(t)) seen.set(n, {name:n, status:""});
-    past=seen.size>0;
-  }
-  const ql=$("qline"); ql.textContent=""; ql.classList.toggle("hidden", !seen.size); ql.classList.toggle("past", past);
-  ql.title=past?"Quête des étapes précédentes (cette étape n'en cite pas)":"";
-  for(const q of seen.values()) ql.append(questHead("qchip", q));
   renderCaptures(text, box);
   if(!box.textContent.trim() && !box.querySelector("img")) box.append(el("div","empty","Étape vide."));
 }
@@ -733,6 +747,9 @@ function renderCaptures(text, box){
 }
 
 // Texte d'une étape (ou d'un bloc de quête) : cases à cocher et images ; ctx.idx numérote les cases sur toute l'étape
+// case de direction (« 2 maps en haut », « Porte », « Montez à la Surface », [x,y]) : affichée sans case à cocher
+const DIR_RX=/\b(maps?|portes?|montez|descendez|allez|entrez|sortez|zaap|surface|gauche|droite|haut|bas|nord|sud)\b|\[-?\d+\s*,\s*-?\d+\]/i;
+function isDirection(html){ return DIR_RX.test(html.replace(/<[^>]+>/g," ")); }
 function renderPart(box, text, ctx){
   const re=/<checkbox>([\s\S]*?)<\/checkbox>|<image\s+url\s*=\s*"([^"]+)"(?:\s+ratio\s*=\s*"([\d.,]+)")?\s*\/?>/gi;
   let last=0, m;
@@ -740,16 +757,19 @@ function renderPart(box, text, ctx){
   while((m=re.exec(text))){
     if(m.index>last) box.append(fragment(text.slice(last,m.index)));
     if(m[1]!==undefined){
-      const i=++ctx.idx;
-      const row=el("div","cb"+(ticked.has(i)?" on":""));
+      const i=++ctx.idx, dir=isDirection(m[1]);
+      const row=el("div","cb"+(ticked.has(i)?" on":"")+(dir?" dir":""));
       const b=el("span","box"); if(ticked.has(i)) b.innerHTML=svgHtml("ok"); const t=el("div","txt"); t.append(fragment(m[1]));
-      row.append(b,t);
-      row.onclick=e=>{
-        if(e.target.closest(".ent,.gl,.lk,.cpos")) return;
-        const on=!row.classList.contains("on"); row.classList.toggle("on",on); b.innerHTML=on?svgHtml("ok"):"";
-        const list=new Set(state.checks[key]||[]); on?list.add(i):list.delete(i); state.checks[key]=[...list];
-        send({t:"check", id:state.guide.id, step:state.step, idx:i, on});
-      };
+      if(dir) row.append(t);
+      else {
+        row.append(b,t);
+        row.onclick=e=>{
+          if(e.target.closest(".ent,.gl,.lk,.cpos")) return;
+          const on=!row.classList.contains("on"); row.classList.toggle("on",on); b.innerHTML=on?svgHtml("ok"):"";
+          const list=new Set(state.checks[key]||[]); on?list.add(i):list.delete(i); state.checks[key]=[...list];
+          send({t:"check", id:state.guide.id, step:state.step, idx:i, on});
+        };
+      }
       box.append(row);
     } else {
       const u=safeHttps(m[2]); if(u){ const im=el("img","pic"); im.src=u; im.alt=""; im.referrerPolicy="no-referrer"; box.append(im); }
