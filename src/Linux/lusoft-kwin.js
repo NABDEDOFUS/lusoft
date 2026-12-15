@@ -90,7 +90,10 @@ function reanchor(w) {
     const w2 = Math.round(Math.min(f.width, area.width)), h2 = Math.round(Math.min(f.height, area.height));
     const right = b.x + b.width / 2 < area.x + area.width / 2;
     const x = right ? b.x + b.width + gap : b.x - gap - w2;
-    setGeo(w, { x: Math.round(Math.max(area.x, Math.min(x, area.x + area.width - w2))), y: Math.round(Math.max(area.y, Math.min(t.y, area.y + area.height - h2))), width: w2, height: h2 });
+    // un seul réglage, sans la réapplication de setGeo : elle se battrait avec les redimensionnements de la fenêtre (clignotement)
+    const r = { x: Math.round(Math.max(area.x, Math.min(x, area.x + area.width - w2))), y: Math.round(Math.max(area.y, Math.min(t.y, area.y + area.height - h2))), width: w2, height: h2 };
+    placed.set(wid(w), r);
+    w.frameGeometry = r;
 }
 
 function decorate(w, fresh) {
