@@ -80,6 +80,7 @@ function dock(w) {
 
 function decorate(w, fresh) {
     if (!isHub(w)) return;
+    try { w.skipsCloseAnimation = true; } catch (e) {} // fermeture instantanée (hub, fenêtres d'onglet, barre, roue)
     if (fresh) {
         w.opacity = 0;
         // filet de sécurité : jamais invisible plus d'une seconde, même si le placement échoue
