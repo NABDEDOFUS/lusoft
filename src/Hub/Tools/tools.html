@@ -941,8 +941,8 @@ function fitLay(){
   if(pickSlot!=null) return;
   l.style.zoom=1; l.classList.remove("dyn"); l.querySelectorAll(":scope>.dcol").forEach(c=>c.remove());
   if(!l._cards){ l._cards=[...left.children,...right.children];
-    // plein écran : les résistances passent en dernier, les stats restent sous PA / PM / PO
-    const j=l._cards.findIndex(c=>c.dataset.k==="res"); if(j>=0) l._cards.push(...l._cards.splice(j,1)); }
+    // plein écran : ordre fixe PA/PM > stats > dommages > fuite/tacle > résistances (le reste à la suite)
+    const ORD=["pa","stat","dom","def","res"], rk=c=>{ const i=ORD.indexOf(c.dataset.k); return i<0?9:i; }; l._cards.sort((x,y)=>rk(x)-rk(y)); }
   // cartes : réparties dynamiquement en 1 à 3 colonnes selon la place (fenêtre assez large seulement)
   const top=l.getBoundingClientRect().top, avail=innerHeight-top-14;
   if(innerWidth>=900){
@@ -951,7 +951,8 @@ function fitLay(){
       if(n>=2) l.insertBefore(fig,cols[1]); else l.append(fig); // 2 colonnes ou plus : l'équipement reste entre les cartes
       l.style.setProperty("--dcols",(n>=2?"minmax(0,1fr) minmax(0,1.15fr) "+"minmax(0,1fr) ".repeat(n-1):"minmax(0,1fr) minmax(0,1fr)"));
       cards.forEach(c=>cols[0].append(c)); const hs=cards.map(c=>c.getBoundingClientRect().height+6), tot=cols.map(()=>0);
-      cards.forEach((c,ix)=>{ let m=0; tot.forEach((t,k)=>{ if(t<tot[m]) m=k; }); cols[m].append(c); tot[m]+=hs[ix]; });
+      const goal=hs.reduce((a,h)=>a+h,0)/cols.length; let m=0; // remplissage dans l'ordre, colonne suivante une fois la part atteinte
+      cards.forEach((c,ix)=>{ if(m<cols.length-1&&tot[m]>0&&tot[m]+hs[ix]/2>goal) m++; cols[m].append(c); tot[m]+=hs[ix]; });
       return Math.max(...tot); };
     build(Math.max(1,Math.min(3,Math.floor(innerWidth/340)-1))); // autant de colonnes de cartes que la largeur le permet (≈340 px chacune) ; le zoom ci-dessous remplit la hauteur
     let w=fig.clientWidth; l.style.setProperty("--fmax",w+"px"); for(let i=0;i<14&&w>200&&fig.getBoundingClientRect().height>avail;i++){ w*=.94; l.style.setProperty("--fmax",w+"px"); }
@@ -1163,7 +1164,7 @@ function drawStuff(b){
   const lab=(id,text)=>{ const x=id!=null&&statIcon(id); if(!x) return el("span",null,text); const w=el("span"); w.append(statImg(x[1],x[2]), el("em","sname",x[3]==="Dommages"?x[3]:x[3].replace(/Dommages/g,"Dmg").replace(/Résistances?/g,"Rés."))); w.title=x[3]; w.setAttribute("aria-label",x[3]); return w; };
   const sp=(v,label,id)=>{ const d=el("div","sprow"); d.append(el("b",null,String(v)), lab(id,label)); if(id!=null) d.title=d.lastChild.title; return d; };
   // (le nom du stuff est déjà dans la barre du haut)
-  const b1=el("div","spcard spgrid"), c1=el("div","spcol"), c2=el("div","spcol");
+  const b1=el("div","spcard spgrid"); b1.dataset.k="pa"; const c1=el("div","spcol"), c2=el("div","spcol");
   // bases du personnage et formules de niveau (équipement + base + parcho)
   const car=n=>{ const k=String(idOf(n)); return val(n)+((st.base||{})[k]||0)+((st.parcho||{})[k]||0); };
   const tiers=n=>Math.floor(Math.max(0,car(n))/10);
@@ -1214,7 +1215,7 @@ function drawStuff(b){
   const b5=card("Résistances : fixes et %",
     [...els([58,54,55,56,57],x=>x), one(87), one(85)],
     [...els([37,33,34,35,36],cap), one(124,"%"), one(121,"%"), one(141,"%"), one(142,"%")]);
-  b5.dataset.k="res"; left.append(b1,b2,b3);  const mid=el("div","figure");
+  b5.dataset.k="res"; b3.dataset.k="def"; b4.dataset.k="dom"; left.append(b1,b2,b3);  const mid=el("div","figure");
   const cols=el("div","fcols");
   const lc=el("div","fcol"), rc=el("div","fcol");
   // même répartition que le créateur de référence : coiffe, cape, arme, bouclier, familier, monture | amulette, anneaux, ceinture, bottes
