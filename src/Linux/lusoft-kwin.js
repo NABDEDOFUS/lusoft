@@ -33,8 +33,8 @@ function setGeo(w, r) {
     w.frameGeometry = r;
     callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => {
         w.frameGeometry = r;
-        show(w);
-        callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => { w.frameGeometry = r; });
+        // visible seulement après l'animation d'ouverture de KWin (fondu ~150-250 ms), pour ne pas la voir
+        callDBus(SVC, OBJ, IFACE, "Shortcut", "wait", () => { w.frameGeometry = r; show(w); });
     });
 }
 const asked = new Set();
