@@ -198,7 +198,7 @@ public sealed class MetamobStore
         if (s == null || JsonNode.Parse(s)?["items"] is not JsonArray items) return list;
         foreach (var it in items.OfType<JsonObject>())
             if (it["cap"]?.GetValue<bool>() == true && it["dofus"]?.GetValue<string>() is string d)
-                list.Add(new JsonObject { ["n"] = it["name"]?.GetValue<string>(), ["id"] = it["id"]?.GetValue<string>(), ["d"] = d });
+                list.Add(new JsonObject { ["n"] = it["name"]?.GetValue<string>(), ["id"] = it["id"]?.GetValue<string>(), ["d"] = d, ["z"] = it["zone"]?.GetValue<string>() });
         return list;
     }
 

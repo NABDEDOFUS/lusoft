@@ -757,6 +757,8 @@ function capFind(name){ const k=capWords(name); return state.caps.find(c=>c.a.so
 function renderCaptures(text, box){
   const found=new Map();
   for(const m of text.matchAll(/<monster[^>]*>([^<]+)<\/monster>/gi)){ const c=capFind(m[1]); if(c && !found.has(c.id)) found.set(c.id, c); }
+  // donjon cité (<dungeon>) : la capture du boss de ce donjon est proposée aussi
+  for(const m of text.matchAll(/<dungeon[^>]*>([^<]+)<\/dungeon>/gi)){ const k=capKey(m[1]); const c=state.caps.find(x=>x.z&&capKey(x.z)===k); if(c && !found.has(c.id)) found.set(c.id, c); }
   if(!found.size) return;
   const wrap=el("div","caps");
   for(const c of found.values()){
