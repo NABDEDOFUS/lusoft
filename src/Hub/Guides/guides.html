@@ -779,6 +779,7 @@ function renderPart(box, text, ctx){
           send({t:"check", id:state.guide.id, step:state.step, idx:i, on});
         };
       }
+      if(dir && box.lastChild && !(box.lastChild.classList && box.lastChild.classList.contains("cb"))) row.style.marginTop="16px"; // air entre « Ensuite allez en… » et la liste de directions
       box.append(row);
     } else {
       const u=safeHttps(m[2]); if(u){ const im=el("img","pic"); im.src=u; im.alt=""; im.referrerPolicy="no-referrer"; box.append(im); }
