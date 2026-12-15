@@ -239,7 +239,13 @@ public sealed class HubApp
     {
         if (!_tabs.ContainsKey(id)) return;
         // Comptes, Outils et Options restent dans le hub (comme sous Windows)
-        if (!_cfg.FloatBarWindows || id is "accounts" or "tools" or "options") { Select(id); _win.Present(); return; }
+        if (!_cfg.FloatBarWindows || id is "accounts" or "tools" or "options")
+        {
+            // re-clic sur l'onglet déjà affiché : le hub se réduit (comme sous Windows)
+            bool shown = _win.IsVisible() && !(_win.GetSurface() is Gdk.Toplevel t && t.GetState().HasFlag(Gdk.ToplevelState.Minimized));
+            if (shown && _active == id && !_detached.ContainsKey(id)) { _win.Minimize(); return; }
+            Select(id); _win.Present(); return;
+        }
         if (_detached.TryGetValue(id, out var open)) open.Close(); else Detach(id);
     }
 
@@ -387,6 +393,11 @@ public sealed class HubApp
     void ToggleBar(bool on)
     {
         _cfg.FloatBar = on; _cfg.Save();
+        if (_win != null && !_win.IsMaximized())
+        {   // barre activée : hub en colonne étroite ; désactivée : taille normale mémorisée
+            int ww = int.TryParse(WebHost.PrefString("winW"), out var w0) ? w0 : 1180, wh = int.TryParse(WebHost.PrefString("winH"), out var h0) ? h0 : 780;
+            if (on) _win.SetDefaultSize(440, 640); else _win.SetDefaultSize(Math.Clamp(ww, 360, 4000), Math.Clamp(wh, 300, 3000));
+        }
         _navHost?.SetVisible(!on); // la barre flottante sert de menu : pas de doublon des onglets dans le hub
         if (on)
         {
@@ -493,7 +504,7 @@ public sealed class HubApp
         string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
         _bar.SendRaw(floatJson);
         _radial.SendRaw(floatJson);
-        if (_barWin != null) { int bh = Math.Max(1, accounts.Count) * 44 + 341; _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
+        if (_barWin != null) { int bh = accounts.Count * 44 + 345; _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
     }
 
     void OnProfileSwitched(string? deleted)
