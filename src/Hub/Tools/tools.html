@@ -940,7 +940,9 @@ function fitLay(){
   const fig=l.querySelector(".figure"), left=l.querySelector(".spanel"), right=l.querySelector(".fright");
   if(pickSlot!=null) return;
   l.style.zoom=1; l.classList.remove("dyn"); l.querySelectorAll(":scope>.dcol").forEach(c=>c.remove());
-  if(!l._cards) l._cards=[...left.children,...right.children];
+  if(!l._cards){ l._cards=[...left.children,...right.children];
+    // plein écran : les stats (base / parchemin) passent sous PA / PM / PO, les résistances prennent leur place
+    const i=l._cards.findIndex(c=>c.dataset.k==="stat"), j=l._cards.findIndex(c=>c.dataset.k==="res"); if(i>=0&&j>=0) [l._cards[i],l._cards[j]]=[l._cards[j],l._cards[i]]; }
   // cartes : réparties dynamiquement en 1 à 3 colonnes selon la place (fenêtre assez large seulement)
   const top=l.getBoundingClientRect().top, avail=innerHeight-top-14;
   if(innerWidth>=900){
@@ -1178,7 +1180,7 @@ function drawStuff(b){
   c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), exoBtn(sp(pa,"PA",1),"PA"), exoBtn(sp(pm,"PM",23),"PM"), exoBtn(sp(val("Portée")+(ex.PO||0)+(au.PO||0),"PO",19),"PO"));
   c2.append(sp(ini,"Initiative",44), sp(val("Critique"),"Critique",18), sp(1+val("Invocation"),"Invoc.",26), sp(val("Soins"),"Soins",49));
   b1.append(c1,c2);
-  const b2=el("div","spcard"), base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
+  const b2=el("div","spcard"); b2.dataset.k="stat"; const base=st.base||(st.base={}), parc=st.parcho||(st.parcho={});
   const hd=el("div","sprow sphead"); hd.append(el("span",null,""), el("span","spn","Base"), el("span","spn","Parcho")); b2.append(hd);
   [["Vitalité",11],["Sagesse",12],["Force",10],["Intelligence",15],["Chance",13],["Agilité",14]].forEach(([n,cid])=>{
     const k=String(idOf(n));
@@ -1212,7 +1214,7 @@ function drawStuff(b){
   const b5=card("Résistances : fixes et %",
     [...els([58,54,55,56,57],x=>x), one(87), one(85)],
     [...els([37,33,34,35,36],cap), one(124,"%"), one(121,"%"), one(141,"%"), one(142,"%")]);
-  left.append(b1,b2,b3);  const mid=el("div","figure");
+  b5.dataset.k="res"; left.append(b1,b2,b3);  const mid=el("div","figure");
   const cols=el("div","fcols");
   const lc=el("div","fcol"), rc=el("div","fcol");
   // même répartition que le créateur de référence : coiffe, cape, arme, bouclier, familier, monture | amulette, anneaux, ceinture, bottes
