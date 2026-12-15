@@ -61,6 +61,7 @@ function decorate(w) {
                 const p = String(r || "").split(",");
                 if (p.length === 2) { const g = w.frameGeometry; w.frameGeometry = { x: +p[0], y: +p[1], width: g.width, height: g.height }; }
             });
+            if (w.tileChanged) w.tileChanged.connect(() => { if (w.tile) w.tile = null; }); // pas de pavage (Maj pendant le glissement)
             w.interactiveMoveResizeFinished.connect(() => { const g = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "barpos:" + Math.round(g.x) + "," + Math.round(g.y)); });
         }
         if (c === "LuSoft Roue") {

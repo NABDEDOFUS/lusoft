@@ -385,7 +385,7 @@ public sealed class HubApp
         _cfg.FloatBar = on; _cfg.Save();
         if (on)
         {
-            _barWin ??= NewFloat("LuSoft Barre", _bar, 76, 300);
+            _barWin ??= NewFloat("LuSoft Barre", _bar, 52, 300);
             var press = Gtk.GestureClick.New();
             press.SetButton(1);
             press.SetPropagationPhase(Gtk.PropagationPhase.Capture);
@@ -488,7 +488,7 @@ public sealed class HubApp
         string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
         _bar.SendRaw(floatJson);
         _radial.SendRaw(floatJson);
-        if (_barWin != null) _barWin.SetDefaultSize(76, Math.Max(1, accounts.Count) * 62 + 240);
+        if (_barWin != null) { int bh = Math.Max(1, accounts.Count) * 44 + 253; _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
     }
 
     void OnProfileSwitched(string? deleted)
