@@ -505,6 +505,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stdlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
 .stdlg .card{width:100%;max-width:580px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
 .gravgrid{display:flex;flex-direction:column;gap:6px}.gravrow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.gravtile{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--line);background:var(--input);border-radius:8px;color:var(--text);font-size:16px;cursor:pointer}.gravtile.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.stdhead.cen{justify-content:center;position:relative}.stdhead.cen .wood{position:absolute;right:0}
 .stdhead{display:flex;justify-content:space-between;align-items:center}
 .stdhead b{font-family:var(--display);font-weight:normal;font-size:18px;color:var(--gold);text-transform:uppercase}
 .stheads{display:flex;flex-wrap:wrap;gap:4px}
@@ -836,7 +837,7 @@ function gravDialog(st){
   const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); save(); draw(); };
   const esc=e=>{ if(e.key==="Escape") close(); };
   const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
-  const head=el("div","stdhead"); head.append(el("b",null,"Gravure Vol de Vie"), xb);
+  const head=el("div","stdhead cen"); head.append(el("b",null,"Gravure Vol de Vie"), xb);
   const grid=el("div","gravgrid");
   const build=()=>{ grid.textContent=""; [[15,"Feu"],[13,"Eau"],[14,"Air"],[10,"Terre"]].forEach(([id,n])=>{
     const ic=statIcon(id), row=el("div","gravrow"); row.append(el("span","gravic")); if(ic) row.firstChild.append(statImg(ic[1],ic[2]));
