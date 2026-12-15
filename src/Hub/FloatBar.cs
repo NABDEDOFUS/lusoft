@@ -73,6 +73,32 @@ public sealed class FloatBar : Form
         if (m.Msg == 0x0232 /* WM_EXITSIZEMOVE */) Moved?.Invoke(Location); // fin du déplacement natif : position mémorisée
     }
 
+    /// Aimantation aux bords de la zone de travail : le corps de la barre (sans son ombre) se colle à moins de Snap px d'un bord.
+    static readonly int Snap = Theme.Px(12);
+
+    protected override void DefWndProc(ref Message m)
+    {
+        if (m.Msg == 0x0216 /* WM_MOVING */)
+        {
+            var r = System.Runtime.InteropServices.Marshal.PtrToStructure<RECT>(m.LParam);
+            var wa = Screen.FromRectangle(Rectangle.FromLTRB(r.L, r.T, r.R, r.B)).WorkingArea;
+            int bl = r.L + Shadow, bt = r.T + Shadow, br = bl + _body.Width, bb = bt + _body.Height;
+            int dx = Math.Abs(bl - wa.Left) <= Snap ? wa.Left - bl : Math.Abs(br - wa.Right) <= Snap ? wa.Right - br : 0;
+            int dy = Math.Abs(bt - wa.Top) <= Snap ? wa.Top - bt : Math.Abs(bb - wa.Bottom) <= Snap ? wa.Bottom - bb : 0;
+            if (dx != 0 || dy != 0)
+            {
+                r.L += dx; r.R += dx; r.T += dy; r.B += dy;
+                System.Runtime.InteropServices.Marshal.StructureToPtr(r, m.LParam, false);
+            }
+            m.Result = (IntPtr)1;
+            return;
+        }
+        base.DefWndProc(ref m);
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct RECT { public int L, T, R, B; }
+
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Present(); }
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) Present(); }
 
