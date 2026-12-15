@@ -521,6 +521,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .stcard b{font-family:var(--display);font-weight:normal;color:var(--text);font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stcard:hover{background:var(--hover)}
 .stdlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.exogrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.exorow{display:flex;gap:8px;align-items:center}.exorow input{width:64px;flex:none}
 .stdlg .card{width:100%;max-width:580px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
 .gravgrid{display:flex;flex-direction:column;gap:6px}.gravrow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.gravtile{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--line);background:var(--input);border-radius:8px;color:var(--text);font-size:16px;cursor:pointer}.gravtile.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .stdhead.cen{justify-content:center;position:relative}.stdhead.cen .wood{position:absolute;right:0}
@@ -911,21 +912,22 @@ function fmDialog(st,key,it){
   box.append(head,grid,xr,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
   document.addEventListener("keydown",esc); document.body.append(back);
 }
-// ajout d'un exo de caractéristique (Force, Critique, Dommages…) : s'ajoute aux totaux
-function exoDialog(st){
+// exos à la DofusBook : les valeurs du stuff sont affichées, toute différence saisie devient un exo (positif ou négatif)
+function exoDialog(st,shown,lab){
   const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); };
   const esc=e=>{ if(e.key==="Escape") close(); };
   const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
-  const head=el("div","stdhead"); head.append(el("b",null,"Ajouter un exo"), xb);
-  const sel=el("select"); Object.entries(SChars).filter(([id])=>statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).filter((e,i,t)=>t.findIndex(o=>o[1]===e[1])===i).forEach(([id,n])=>sel.append(new Option(n,id)));
-  const amt=el("input"); amt.type="number"; amt.value=1; amt.style.width="90px";
-  const row=el("div","r"); row.append(sel,amt);
+  const head=el("div","stdhead"); head.append(el("b",null,"Exos : modifier les valeurs"), xb);
+  const hint=el("div","pt2","Change une valeur : la différence est ajoutée en exo (positif ou négatif).");
+  const grid=el("div","exogrid"), ins=[];
+  Object.entries(SChars).filter(([id])=>statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).filter((e,i,t)=>t.findIndex(o=>o[1]===e[1])===i).forEach(([id,n])=>{
+    const cur=shown(id), inp=el("input"); inp.type="number"; inp.value=cur; inp.className="lv"; const r=el("label","exorow"); r.append(inp,lab(+id,n)); grid.append(r); ins.push([id,cur,inp]); });
   const cancel=el("button","wood","Annuler"); cancel.onclick=close;
-  const ok=()=>{ const v=parseInt(amt.value); if(!v) return; st.exoC=st.exoC||{}; st.exoC[sel.value]=Math.max(-9999,Math.min(9999,(st.exoC[sel.value]||0)+v)); if(!st.exoC[sel.value]) delete st.exoC[sel.value]; close(); save(); draw(); };
-  const good=el("button","wood on","Ajouter"); good.onclick=ok; amt.onkeydown=e=>{ if(e.key==="Enter") ok(); };
+  const ok=()=>{ st.exoC=st.exoC||{}; ins.forEach(([id,cur,inp])=>{ const v=parseInt(inp.value); if(!Number.isFinite(v)||v===cur) return; const t=Math.max(-9999,Math.min(9999,(st.exoC[id]||0)+v-cur)); if(t) st.exoC[id]=t; else delete st.exoC[id]; }); close(); save(); draw(); };
+  const good=el("button","wood on","Valider"); good.onclick=ok;
   const foot=el("div","stfoot"); foot.append(cancel,good);
-  box.append(head,row,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
-  document.addEventListener("keydown",esc); document.body.append(back); amt.focus(); amt.select();
+  box.append(head,hint,grid,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
+  document.addEventListener("keydown",esc); document.body.append(back);
 }
 // la mise en page grossit pour remplir la hauteur libre de la fenêtre, ou rétrécit (jusqu'à 60 %) pour tout y faire tenir ; sans déborder en largeur
 function fitLay(){
@@ -1161,6 +1163,12 @@ function drawStuff(b){
   const pdv=50+5*st.lv+car("Vitalité");
   const ex=st.exo||{}, au=st.autre||{}, pa=Math.min(12,6+(st.lv>=100?1:0)+val("PA")+(ex.PA||0)+(au.PA||0)), pm=Math.min(6,3+val("PM")+(ex.PM||0)+(au.PM||0));
   const ini=val("Initiative")+["Force","Intelligence","Chance","Agilité"].reduce((s,n)=>s+car(n),0);
+  // valeur affichée en jeu pour chaque stat (équipement + base + parchemin + formules), pour la fenêtre des exos
+  const shown=id=>{ const n=SChars[id]; if(["Vitalité","Sagesse","Force","Intelligence","Chance","Agilité"].includes(n)) return car(n);
+    return ({PA:pa,PM:pm,"Portée":val("Portée")+(ex.PO||0)+(au.PO||0),Prospection:100+tiers("Chance")+val("Prospection"),Initiative:ini,Invocation:1+val("Invocation"),
+      Fuite:agi0()+val("Fuite"),Tacle:agi0()+val("Tacle"),"Esquive PA":sag0()+val("Esquive PA"),"Esquive PM":sag0()+val("Esquive PM"),"Retrait PA":sag0()+val("Retrait PA"),"Retrait PM":sag0()+val("Retrait PM"),
+      Pods:1000+5*st.lv+5*car("Force")+val("Pods")})[n] ?? (tot.get(+id)||0); };
+  const agi0=()=>tiers("Agilité"), sag0=()=>tiers("Sagesse");
   const exoBtn=(row,k)=>{ const n=(st.exo||{})[k]||0, b=el("button","exo"+(n?" on":""),"+"+n); b.title="Exo "+k+" : 1 au maximum par stuff"+((st.autre||{})[k]?" (+"+st.autre[k]+" d'autres bonus importés)":""); b.onclick=()=>{ st.exo=st.exo||{}; st.exo[k]=n?0:1; save(); draw(); }; row.append(b); return row; };
   c1.append(sp(pdv,"PdV"), sp(100+tiers("Chance")+val("Prospection"),"PP",48), exoBtn(sp(pa,"PA",1),"PA"), exoBtn(sp(pm,"PM",23),"PM"), exoBtn(sp(val("Portée")+(ex.PO||0)+(au.PO||0),"PO",19),"PO"));
   c2.append(sp(ini,"Initiative",44), sp(val("Critique"),"Critique",18), sp(1+val("Invocation"),"Invoc.",26), sp(val("Soins"),"Soins",49));
@@ -1219,7 +1227,7 @@ function drawStuff(b){
   if(fmE.length){ const c=el("div","spcard"), g=el("div","spgrid"), x=el("div","spcol"), y=el("div","spcol");
     fmE.forEach((e,i)=>{ const d=sp(e.v,"",e.id); if(e.k){ d.title="Clic : retirer cet exo"; d.style.cursor="pointer"; d.onclick=()=>{ delete st.exoC[e.k]; save(); draw(); }; } (i%2?y:x).append(d); });
     g.append(x,y); c.append(el("div","sphead","Forgemagie globale"),g); fright.append(c); } // visible seulement quand un exo est posé
-  const addExo=el("button","wood exoadd","+ Exo de caractéristique"); addExo.onclick=()=>exoDialog(st); fright.append(addExo); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
+  const addExo=el("button","wood exoadd","+ Exo de caractéristique"); addExo.onclick=()=>exoDialog(st,shown,lab); fright.append(addExo); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
   const lvRow=el("div","flv"), lvIn=el("input"); lvIn.type="number"; lvIn.min=1; lvIn.max=200; lvIn.value=st.lv;
   lvIn.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lvIn.value)||200)); save(); draw(); };
   lvRow.append(el("b",null,"Niveau"), lvIn);
