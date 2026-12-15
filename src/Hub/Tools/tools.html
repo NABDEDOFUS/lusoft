@@ -893,12 +893,13 @@ function exoDialog(st){
   box.append(head,row,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
   document.addEventListener("keydown",esc); document.body.append(back); amt.focus(); amt.select();
 }
-// l'équipement grossit pour remplir la hauteur libre de la fenêtre (jamais en dessous de la taille normale, sans déborder en largeur)
+// la mise en page grossit pour remplir la hauteur libre de la fenêtre, ou rétrécit (jusqu'à 60 %) pour tout y faire tenir ; sans déborder en largeur
 function fitLay(){
   const l=document.querySelector(".stlayout"); if(!l) return;
   l.style.zoom=1; const top=l.getBoundingClientRect().top, h=l.getBoundingClientRect().height, avail=innerHeight-top-14;
   if(h<=0||pickSlot!=null) return;
-  let z=Math.max(1,Math.min(1.7,avail/h)); l.style.zoom=z;
+  const lo=innerWidth>520?.6:1; let z=Math.max(lo,Math.min(1.7,avail/h)); l.style.zoom=z;
+  for(let i=0;i<8&&z>lo&&l.getBoundingClientRect().height>avail+1;i++){ z=Math.max(lo,z-.05); l.style.zoom=z; }
   for(let i=0;i<10&&z>1&&l.scrollWidth>l.parentElement.clientWidth+1;i++){ z=Math.max(1,z-.05); l.style.zoom=z; }
 }
 addEventListener("resize",fitLay);
