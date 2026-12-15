@@ -132,9 +132,11 @@ public static class Theme
     static readonly Dictionary<(string, float, FontStyle), Font> Fonts = new();
 
     // Taille globale de l'interface : tout (polices, marges, boutons, dessins) passe par ce facteur.
+    // K : taille des polices (en points, donc déjà suivie par Windows). PxScale : pixels = K × échelle de Windows (125 %, 150 %…).
     public const float K = 0.8f;
-    public static int Px(int v) => v >= -1 && v <= 1 ? v : (int)MathF.Round(v * K); // 1 px reste 1 px (traits fins)
-    public static float Pf(float v) => v * K;
+    public static readonly float PxScale = K * (Graphics.FromHwnd(IntPtr.Zero).DpiX / 96f);
+    public static int Px(int v) => v >= -1 && v <= 1 ? v : (int)MathF.Round(v * PxScale); // 1 px reste 1 px (traits fins)
+    public static float Pf(float v) => v * PxScale;
     public static Size Sz(int w, int h) => new(Px(w), Px(h));
     public static Padding Pad(int a) => new(Px(a));
     public static Padding Pad(int l, int t, int r, int b) => new(Px(l), Px(t), Px(r), Px(b));
@@ -216,7 +218,7 @@ public static class Theme
     /// Bloc : fond arrondi en relief (ombre douce, sans bordure). inset = place laissée autour pour l'ombre.
     public static void PaintCard(Graphics g, Rectangle bounds, Color fill, float radius = 18, int inset = 6, float depth = 1f)
     {
-        radius = Pf(radius); inset = Px(inset); depth *= K;
+        radius = Pf(radius); inset = Px(inset); depth *= PxScale;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var r = new RectangleF(bounds.X + inset, bounds.Y + inset, bounds.Width - inset * 2 - 1, bounds.Height - inset * 2 - 1);
         if (r.Width <= 2 || r.Height <= 2) return;
@@ -423,7 +425,7 @@ public class WoodButton : Control
         Color downFill = Theme.Light ? ControlPaint.Dark(baseFill, 0.06f) : ControlPaint.Dark(baseFill, 0.1f);
         Color fill = Mix(Mix(baseFill, hoverFill, hv), downFill, dn);
         // ombre : quelques paliers seulement (les ombres sont mises en cache par taille/profondeur)
-        float depth = (dn < 0.3f ? 0.42f : dn < 0.7f ? 0.22f : 0f) * Theme.K;
+        float depth = (dn < 0.3f ? 0.42f : dn < 0.7f ? 0.22f : 0f) * Theme.PxScale;
         if (depth > 0)
         {
             float r0rad = Width > Height * 1.4f ? r0.Height / 2 : Math.Min(Theme.Pf(12), r0.Height / 2);
