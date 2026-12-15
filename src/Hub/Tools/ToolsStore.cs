@@ -153,7 +153,7 @@ public sealed class ToolsStore
     // types d'objets équipables : 1 amulette, 9 anneau, 10 ceinture, 11 bottes, 16 coiffe, 17 cape, 18 familier, 23 dofus ;
     // armes : 2 arc, 3 baguette, 4 bâton, 5 dague, 6 épée, 7 marteau, 8 pelle, 19 hache, 22 faux
     static readonly int[] StuffTypes = { 1, 9, 10, 11, 16, 17, 18, 121, 324, 331, 332, 333, 23, 151, 217, 82, 2, 3, 4, 5, 6, 7, 8, 19, 22 };
-    string StuffPath => Path.Combine(_dir, "stuff-v10.json"); // v10 : variantes de sorts ; v9 : montures d'apparat ; v8 : portée modifiable des sorts ; v7 : noms des panoplies ; v6 : trophées ; v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
+    string StuffPath => Path.Combine(_dir, "stuff-v11.json"); // v11 : conditions de caractéristiques des objets ; v10 : variantes de sorts ; v9 : montures d'apparat ; v8 : portée modifiable des sorts ; v7 : noms des panoplies ; v6 : trophées ; v5 : panoplies ; v4 : montures ; v3 : effets en texte et détail des sorts
     string AllPath => Path.Combine(_dir, "objets-v1.json");
     static readonly TimeSpan AllAge = TimeSpan.FromDays(30); // 21 000 objets : on ne les reprend pas chaque semaine
     static readonly int[] Weapons = { 2, 3, 4, 5, 6, 7, 8, 19, 22 };
@@ -177,7 +177,7 @@ public sealed class ToolsStore
     }
 
     const string ItemSelect = "&$select[]=id&$select[]=name&$select[]=iconId&$select[]=level&$select[]=typeId&$select[]=possibleEffects" +
-                              "&$select[]=apCost&$select[]=minRange&$select[]=range&$select[]=criticalHitProbability&$select[]=criticalHitBonus&$select[]=itemSetId";
+                              "&$select[]=apCost&$select[]=minRange&$select[]=range&$select[]=criticalHitProbability&$select[]=criticalHitBonus&$select[]=itemSetId&$select[]=criterions";
 
     /// Tous les objets hors équipements : {types: {id: nom}, items: [[id, nom, icône, niveau, type, [lignes]]]}.
     public async Task<string> AllItemsJsonAsync()
@@ -286,12 +286,20 @@ public sealed class ToolsStore
                         int c = GuideStore.Int(e["characteristic"]);
                         if (chars.ContainsKey(c.ToString())) eff.Add(new JsonArray(c, GuideStore.Int(e["from"]), GuideStore.Int(e["to"])));
                     }
-                    items.Add(new JsonArray(GuideStore.Int(it["id"]), Fr(it["name"]), GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), GuideStore.Int(it["typeId"]), eff, ItemLines(it), GuideStore.Int(it["itemSetId"])));
+                    items.Add(new JsonArray(GuideStore.Int(it["id"]), Fr(it["name"]), GuideStore.Int(it["iconId"]), GuideStore.Int(it["level"]), GuideStore.Int(it["typeId"]), eff, ItemLines(it), GuideStore.Int(it["itemSetId"]), StatConds(it["criterions"])));
                 }
                 if (data.Count < 50) break;
             }
         if (items.Count < 1500) throw new InvalidDataException("équipements incomplets"); // API à moitié répondue : le vieux fichier reste
         return new JsonObject { ["chars"] = chars, ["items"] = items, ["breeds"] = await DownloadBreedsAsync(), ["sets"] = await DownloadSetsAsync(chars) }.ToJsonString();
+    }
+
+    /// Conditions de caractéristiques d'un objet (« CS>90&CI<40 » : Force, Intelligence, Agilité, Chance, Vitalité, Sagesse) ; les autres conditions
+    /// (quête, classe, niveau…) et les « ou » sont ignorés : "" si rien de vérifiable.
+    static string StatConds(JsonNode? n)
+    {
+        if (n is not JsonValue v || !v.TryGetValue<string>(out var s) || s.Length == 0 || s.Contains('|')) return "";
+        return string.Join("&", s.Split('&').Where(p => System.Text.RegularExpressions.Regex.IsMatch(p, @"^C[SIACVW][<>]\d+$")));
     }
 
     /// Classes et leurs sorts : [id, nom, image, [[id du sort, nom, image, [[niveau du sort, niveau requis, PA]...]]...]].

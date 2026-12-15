@@ -362,6 +362,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .ptiles .ptile:not(:has(.pck)){opacity:1;cursor:default;background:none;box-shadow:none}
 .itip{position:fixed;z-index:60;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:var(--sh);font-size:15px;line-height:1.5;pointer-events:none;color:var(--text)}
 .itip b{display:block;font-size:18px;font-weight:700;margin-bottom:4px}
+.slot.unmet{box-shadow:inset 0 0 0 2px #e5534b}
 .armel{position:absolute;left:3px;bottom:3px;border:1px solid var(--border);background:var(--input);border-radius:6px;font-size:11px;line-height:1;padding:2px 4px;cursor:pointer}
 .exoadd{width:100%;opacity:.8;grid-column:1/-1}
 .exo{flex:none;margin-left:auto;border:1px solid var(--border);background:var(--input);color:var(--sub);border-radius:6px;font-size:11px;line-height:1;padding:2px 5px;cursor:pointer}.exo.on{background:var(--gold);border-color:var(--gold);color:var(--onacc)}
@@ -845,11 +846,22 @@ let tipEl=null;
 // stats ajoutées par la FM d'un objet (absentes de ses jets d'origine), cumulées sur le stuff
 function fmExtra(st){ const t=new Map(); Object.entries(st.fm||{}).forEach(([k,f])=>{ const it=SItems.get(st.eq[k]); if(!it) return; Object.entries(f.v||{}).forEach(([c,v])=>{ if(v&&!it[5].some(e=>e[0]==c)) t.set(c,(t.get(c)||0)+v); }); }); return [...t].map(([c,v])=>({v:(v>0?"+":"")+v,id:+c})); }
 function fmLines(f,it){ const o=[]; Object.entries((f&&f.v)||{}).forEach(([c,v])=>{ const n=SChars[c]||""; const e=it[5].find(x=>x[0]==c); if(!e){ if(v) o.push((v>0?"+":"")+v+" "+n+" (exo)"); } else if(v!==(e[2]||e[1])) o.push(v+" "+n+" (FM)"); }); return o; }
+// conditions de caractéristiques d'un objet (it[8] = « CS>90&CI<40 ») comparées aux caractéristiques du stuff ouvert : [{t, ok}]
+const CONDC={CS:"Force",CI:"Intelligence",CA:"Agilité",CC:"Chance",CV:"Vitalité",CW:"Sagesse"};
+function condLines(it){
+  if(!it[8]) return [];
+  let tot=null, st=null; try{ st=S.stuffs[S.cur]; if(st){ tot=new Map(statsOf(st).map(([c,[,z]])=>[c,z])); } }catch{}
+  return it[8].split("&").map(p=>{ const m=/^(C[SIACVW])([<>])(\d+)$/.exec(p); if(!m) return null;
+    const name=CONDC[m[1]], e=Object.entries(SChars).find(([,v])=>v===name), id=e?e[0]:null;
+    let ok=null, now=0; if(st&&id!=null){ now=(tot.get(+id)||0)+((st.base||{})[id]||0)+((st.parcho||{})[id]||0); ok=m[2]===">"?now>+m[3]:now<+m[3]; }
+    return {t:name+" "+m[2]+" "+m[3]+(ok===false?" (actuel "+now+")":""), ok}; }).filter(Boolean);
+}
 function itemTip(d,it,xf,fl){
   const move=e=>{ if(!tipEl) return; const w=tipEl.offsetWidth, h=tipEl.offsetHeight; let x=e.clientX+16, y=e.clientY+16; if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=y+"px"; };
   d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1]));
     if(d.oncontextmenu){ const h=el("div","sub","Clic droit : forgemagie de l'objet"); h.style.fontSize="14px"; tipEl.append(h); }
     (fl||[]).forEach(l=>{ const x=el("div",statColor(l),l); x.style.fontWeight="700"; tipEl.append(x); });
+    condLines(it).forEach(c=>{ const x=el("div",null,(c.ok===false?"✗ ":"")+"Condition : "+c.t); x.style.fontWeight="600"; x.style.color=c.ok===false?"#e5534b":"var(--sub)"; tipEl.append(x); });
     if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)"));
     useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; const x=el("div",c?"el-"+c:null,l); x.style.fontWeight="400"; tipEl.append(x); });
     document.body.append(tipEl); move(e); };
@@ -946,7 +958,7 @@ function slotEl(st,key,label){
   const d=el("div","slot"+(pickSlot===key?" on":"")+(key==="arme"?" wide":""));
   d.title=label;
   const xf=key==="arme"&&st.armeEl&&st.armeEl!=="Neutre"?(l=>l.replace(/(dommages\s+)Neutre/i,"$1"+st.armeEl)):null; // exo de transformation : dommages neutres de l'arme dans un autre élément
-  if(it){ d.removeAttribute("title"); itemTip(d,it,xf,fmLines((st.fm||{})[key],it)); }
+  if(it){ d.removeAttribute("title"); itemTip(d,it,xf,fmLines((st.fm||{})[key],it)); if(condLines(it).some(c=>c.ok===false)) d.classList.add("unmet"); }
   if(it){ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; d.append(im); } // le nom de l'objet est dans l'infobulle
   else d.append(ghostImg(key)||el("span",null,label));
   d.setAttribute("aria-label",it?it[1]:label);
