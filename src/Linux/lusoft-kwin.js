@@ -78,6 +78,21 @@ function dock(w) {
     }
 }
 
+// Le hub agrandi (Outils > Stuff) garde le bord collé à la barre au lieu de passer dessous.
+function reanchor(w) {
+    const t = placed.get(wid(w));
+    if (!t || String(w.caption) !== "LuSoft") return;
+    const f = w.frameGeometry;
+    if (Math.abs(f.width - t.width) < 8 && Math.abs(f.height - t.height) < 8) return;
+    const bar = workspace.windowList().filter(isHub).find(x => String(x.caption) === "LuSoft Barre");
+    if (!bar) return;
+    const b = rectOf(bar), area = workspace.clientArea(KWin.MaximizeArea, bar), gap = 4;
+    const w2 = Math.round(Math.min(f.width, area.width)), h2 = Math.round(Math.min(f.height, area.height));
+    const right = b.x + b.width / 2 < area.x + area.width / 2;
+    const x = right ? b.x + b.width + gap : b.x - gap - w2;
+    setGeo(w, { x: Math.round(Math.max(area.x, Math.min(x, area.x + area.width - w2))), y: Math.round(Math.max(area.y, Math.min(t.y, area.y + area.height - h2))), width: w2, height: h2 });
+}
+
 function decorate(w, fresh) {
     if (!isHub(w)) return;
     try { w.skipsCloseAnimation = true; } catch (e) {} // fermeture instantanée (hub, fenêtres d'onglet, barre, roue)
@@ -88,7 +103,7 @@ function decorate(w, fresh) {
         again(6);
     }
     dock(w);
-    w.frameGeometryChanged.connect(() => dock(w));
+    w.frameGeometryChanged.connect(() => { dock(w); reanchor(w); });
     const apply = () => {
         const c = String(w.caption);
         if (c.startsWith("LuSoft \u00b7 ")) { w.skipTaskbar = true; w.skipPager = true; return; } // fenêtres d'onglet : ouvertes et fermées depuis la barre flottante
