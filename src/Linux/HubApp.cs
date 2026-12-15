@@ -64,7 +64,7 @@ public sealed class HubApp
         _log.Line += line => { Console.WriteLine(line); _options.Send(new JsonObject { ["t"] = "log", ["line"] = line }); };
         _core.Changed += () => WebHost.Run(PushAccounts);
         _core.Kwin.BarPos = () => _cfg.FloatBarX is { } bx && _cfg.FloatBarY is { } by ? $"{bx},{by}" : "";
-        _core.Kwin.WinGet = key => key == "-" ? (_cfg.FloatBar ? "bar" : "") : WebHost.PrefString("win." + key) ?? ""; // "-" : le hub demande si une barre va apparaître
+        _core.Kwin.WinGet = key => key == "barTop" ? (_cfg.FloatBarTopMost ? "1" : "0") : key == "-" ? (_cfg.FloatBar ? "bar" : "") : WebHost.PrefString("win." + key) ?? ""; // "-" : le hub demande si une barre va apparaître
         _core.Kwin.WinSaved = (key, geo) => WebHost.SetPref("win." + key, geo);
         _core.Kwin.BarMoved = (x, y) => { _cfg.FloatBarX = x; _cfg.FloatBarY = y; _cfg.Save(); };
         foreach (var (id, p) in _tabs)
@@ -359,7 +359,7 @@ public sealed class HubApp
         return o;
     }
 
-    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barWin"] = _cfg.FloatBarWindows, ["barChars"] = BarChars, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg, ["keys"] = KdeKeys() });
+    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barTop"] = _cfg.FloatBarTopMost, ["barWin"] = _cfg.FloatBarWindows, ["barChars"] = BarChars, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg, ["keys"] = KdeKeys() });
 
     Task OnOptions(string t, JsonElement m)
     {
@@ -376,6 +376,7 @@ public sealed class HubApp
                 case "scale": WebHost.SetSizes(m.TryGetProperty("font", out var fv) ? fv.GetDouble() : null, m.TryGetProperty("guide", out var gv) ? gv.GetDouble() : null); PushOptions(); break;
                 case "guideFooter": WebHost.SetGuideFooter(m.GetProperty("on").GetBoolean()); PushOptions(); break;
                 case "relief": WebHost.SetRelief(m.GetProperty("mode").GetString() ?? "full"); PushOptions(); break;
+                case "barTop": _cfg.FloatBarTopMost = m.GetProperty("on").GetBoolean(); _cfg.Save(); _core.Kwin.RefreshTop(); PushOptions(); break;
                 case "bar": ToggleBar(m.GetProperty("on").GetBoolean()); break;
                 case "barChars": WebHost.SetPref("barChars", m.GetProperty("on").GetBoolean()); PushOptions(); PushAccounts(); break;
                 case "barWin": _cfg.FloatBarWindows = m.GetProperty("on").GetBoolean(); _cfg.Save(); PushOptions(); break;

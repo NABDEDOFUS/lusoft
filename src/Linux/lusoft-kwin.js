@@ -127,7 +127,8 @@ function decorate(w, fresh) {
         if (c.startsWith("LuSoft \u00b7 ")) { w.skipTaskbar = true; w.skipPager = true; return; } // fenêtres d'onglet : ouvertes et fermées depuis la barre flottante
         if (c && c !== "LuSoft" && c !== "LuSoft Barre" && c !== "LuSoft Roue") { show(w); return; } // autre fenêtre du hub : rien à placer
         if (c !== "LuSoft Barre" && c !== "LuSoft Roue") return;
-        w.keepAbove = true; w.skipTaskbar = true; w.skipSwitcher = true; w.skipPager = true;
+        w.keepAbove = c === "LuSoft Roue"; w.skipTaskbar = true; w.skipSwitcher = true; w.skipPager = true;
+        if (c === "LuSoft Barre") callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:barTop", r => { w.keepAbove = String(r) !== "0"; }); // option « Barre toujours au premier plan »
         if (c === "LuSoft Barre" && !docked.has(wid(w))) {
             docked.add(wid(w));
             // position mémorisée par le hub, puis mémorisation à chaque déplacement fini
@@ -169,6 +170,9 @@ workspace.windowList().forEach(w => { watch(w); decorate(w); });
 
 // Seul le raccourci interne reste ici : les vrais raccourcis (Meta+F1..F5) sont enregistrés par le hub
 // sous son propre composant « LuSoft » (Configuration du système → Raccourcis).
+registerShortcut("LuSoft-top", "LuSoft : (interne) premier plan de la barre", "", () => callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:barTop", r => {
+    workspace.windowList().filter(w => String(w.caption) === "LuSoft Barre").forEach(w => { w.keepAbove = String(r) !== "0"; });
+}));
 registerShortcut("LuSoft-activate", "LuSoft : (interne) activer la fenêtre demandée", "", () => callDBus(SVC, OBJ, IFACE, "Shortcut", "activate", activate));
 
 push();

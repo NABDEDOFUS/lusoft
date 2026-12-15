@@ -105,6 +105,9 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
         catch (Exception ex) { log("Raccourcis : " + ex.Message); }
     }
 
+    /// L'option « barre au premier plan » vient de changer : le script relit le réglage.
+    public void RefreshTop() => _ = Gdbus("/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "LuSoft-top", dest: "org.kde.kglobalaccel");
+
     /// Demande à KWin d'activer cette fenêtre (via le raccourci interne « activate » du script).
     public void Activate(string id)
     {
