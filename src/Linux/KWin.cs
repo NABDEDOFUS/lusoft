@@ -27,6 +27,9 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
     public event Action? Changed;
     /// Raccourci appuyé (prev, next, leader, radial, bar) : renvoie l'id de la fenêtre à activer, ou "".
     public Func<string, string>? OnShortcut;
+    /// Position mémorisée de la barre flottante (« x,y » ou "") et déplacement fini.
+    public Func<string>? BarPos;
+    public Action<int, int>? BarMoved;
 
     public List<WinInfo> Windows { get { lock (_lock) return new(_windows); } }
     public string Active { get { lock (_lock) return _active; } }
@@ -140,6 +143,8 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
                     string name = req.GetBodyReader().ReadString();
                     string id;
                     if (name == "activate") { lock (_lock) { id = _pending; _pending = ""; } }
+                    else if (name == "barget") id = BarPos?.Invoke() ?? "";
+                    else if (name.StartsWith("barpos:")) { var xy = name[7..].Split(','); if (xy.Length == 2 && int.TryParse(xy[0], out int bx) && int.TryParse(xy[1], out int by)) BarMoved?.Invoke(bx, by); id = ""; }
                     else id = OnShortcut?.Invoke(name) ?? "";
                     Reply(ctx, id);
                     break;

@@ -54,6 +54,15 @@ function decorate(w) {
         const c = String(w.caption);
         if (c !== "LuSoft Barre" && c !== "LuSoft Roue") return;
         w.keepAbove = true; w.skipTaskbar = true; w.skipSwitcher = true; w.skipPager = true;
+        if (c === "LuSoft Barre" && !docked.has(wid(w))) {
+            docked.add(wid(w));
+            // position mémorisée par le hub, puis mémorisation à chaque déplacement fini
+            callDBus(SVC, OBJ, IFACE, "Shortcut", "barget", r => {
+                const p = String(r || "").split(",");
+                if (p.length === 2) { const g = w.frameGeometry; w.frameGeometry = { x: +p[0], y: +p[1], width: g.width, height: g.height }; }
+            });
+            w.interactiveMoveResizeFinished.connect(() => { const g = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "barpos:" + Math.round(g.x) + "," + Math.round(g.y)); });
+        }
         if (c === "LuSoft Roue") {
             const p = workspace.cursorPos, g = w.frameGeometry;
             w.frameGeometry = { x: Math.round(p.x - g.width / 2), y: Math.round(p.y - g.height / 2), width: g.width, height: g.height };

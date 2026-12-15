@@ -24,6 +24,7 @@ public sealed class HubApp
     readonly ToolsPanel _tools;
     readonly PagePanel _nav, _accounts, _options, _bar, _radial;
     Gtk.ApplicationWindow? _barWin, _radialWin;
+    (Gdk.Device? Dev, uint Time, double X, double Y)? _barPress;
     readonly Dictionary<string, WebTabPanel> _tabs = new();
     string _active = "";
     string? _lastNamed;
@@ -59,6 +60,8 @@ public sealed class HubApp
         _guides.OpenAccounts += () => Select("accounts");
         _log.Line += line => { Console.WriteLine(line); _options.Send(new JsonObject { ["t"] = "log", ["line"] = line }); };
         _core.Changed += () => WebHost.Run(PushAccounts);
+        _core.Kwin.BarPos = () => _cfg.FloatBarX is { } bx && _cfg.FloatBarY is { } by ? $"{bx},{by}" : "";
+        _core.Kwin.BarMoved = (x, y) => { _cfg.FloatBarX = x; _cfg.FloatBarY = y; _cfg.Save(); };
         foreach (var (id, p) in _tabs)
             foreach (var b in p.Tools) b.Changed += () => WebHost.Run(PushNav);
         foreach (var p in new WebTabPanel[] { _nav, _bar, _radial }.Concat(_tabs.Values)) p.PageState += err => { if (err != null) _log.Write(err); };
@@ -381,7 +384,12 @@ public sealed class HubApp
         _cfg.FloatBar = on; _cfg.Save();
         if (on)
         {
-            _barWin ??= NewFloat("LuSoft Barre", _bar, 300, 76);
+            _barWin ??= NewFloat("LuSoft Barre", _bar, 76, 300);
+            var press = Gtk.GestureClick.New();
+            press.SetButton(1);
+            press.SetPropagationPhase(Gtk.PropagationPhase.Capture);
+            press.OnPressed += (g, a) => _barPress = (g.GetCurrentEventDevice(), g.GetCurrentEventTime(), a.X, a.Y);
+            _barWin.AddController(press);
             _barWin.OnCloseRequest += (_, _) => { _barWin = null; _cfg.FloatBar = false; _cfg.Save(); PushOptions(); return false; };
             _barWin.Present();
             PushAccounts();
@@ -415,6 +423,9 @@ public sealed class HubApp
                     break;
                 case "close": _radialWin?.SetVisible(false); break;
                 case "showHub": _win.Present(); break;
+                case "drag": // déplacement natif de la fenêtre (Wayland : seul le compositeur la déplace)
+                    if (_barPress is var (dev, time, px, py) && _barWin?.GetSurface() is Gdk.Toplevel top && dev != null) top.BeginMove(dev, 1, px, py, time);
+                    break;
                 case "tab": ToggleTab(m.GetProperty("id").GetString() ?? ""); break;
             }
         });
@@ -476,7 +487,7 @@ public sealed class HubApp
         string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
         _bar.SendRaw(floatJson);
         _radial.SendRaw(floatJson);
-        if (_barWin != null) _barWin.SetDefaultSize(Math.Max(1, accounts.Count) * 62 + 250, 76);
+        if (_barWin != null) _barWin.SetDefaultSize(76, Math.Max(1, accounts.Count) * 62 + 240);
     }
 
     void OnProfileSwitched(string? deleted)
