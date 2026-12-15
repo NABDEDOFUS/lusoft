@@ -612,7 +612,8 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .card.rec{margin-bottom:10px}
 .sh.static+div{margin-top:4px}
 .list.items .pager{grid-column:1/-1}
-.list .pager{position:sticky;bottom:0;z-index:2;background:var(--panel,var(--bg));padding:8px 0 4px;margin:0}
+.list .pager{position:sticky;bottom:-3px;z-index:2;background:var(--card);box-shadow:0 -6px 0 var(--card);padding:8px 0 6px;margin:0}
+.pick>.r>input:not(.lv){background:var(--bg)!important}
 .pager{display:flex;justify-content:center;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
 .pager .pg{min-width:32px;height:32px;padding:0 6px;border:0;border-radius:8px;background:var(--input);color:var(--text);cursor:pointer;font-family:var(--display)}
 .pager .pg:hover:not(:disabled){background:var(--hover)}
