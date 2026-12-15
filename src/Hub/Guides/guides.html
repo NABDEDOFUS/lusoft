@@ -142,6 +142,7 @@ html:not(.t-calm) #progTxt{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 .cb.on .box{background:var(--gold);border-color:var(--gold)}
 .cb.on .txt{opacity:.5}
 .cb .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.cb .capic{flex:none;width:26px;height:26px;object-fit:contain;margin:-2px 0}
 .ent{cursor:pointer;font-weight:600}
 .ent img{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:3px;object-fit:contain}
 .ent:hover{text-decoration:underline}
@@ -767,6 +768,7 @@ function renderCaptures(text, box){
     if(on) b.innerHTML=svgHtml("ok");
     t.append(c.d==="ocre" ? "Capture Ocre : " : "Capture Émeraude : ", c.n);
     row.append(b,t);
+    if(c.d==="ocre"){ const im=el("img","capic"); im.src="https://api.dofusdb.fr/img/items/23012.png"; im.referrerPolicy="no-referrer"; im.alt="Dofus Ocre"; row.append(im); } // icône du Dofus Ocre (celle de l'émeraude n'est pas connue)
     row.onclick=()=>{
       const v=!state.captured.has(c.id); v ? state.captured.add(c.id) : state.captured.delete(c.id);
       row.classList.toggle("on", v); b.innerHTML=v ? svgHtml("ok") : "";
