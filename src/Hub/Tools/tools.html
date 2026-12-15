@@ -961,6 +961,9 @@ function fitLay(){
   const lo=innerWidth>520?.8:1; let z=Math.max(lo,Math.min(1.4,avail/h)); l.style.zoom=z;
   for(let i=0;i<8&&z>lo&&l.getBoundingClientRect().height>avail+1;i++){ z=Math.max(lo,z-.05); l.style.zoom=z; }
   for(let i=0;i<10&&z>1&&l.scrollWidth>l.parentElement.clientWidth+1;i++){ z=Math.max(1,z-.05); l.style.zoom=z; }
+  // noms de stats coupés (« Rés. Ne… ») : on réduit le zoom, sans descendre sous 70 %
+  const cut=()=>[...l.querySelectorAll(".sname")].some(e=>e.scrollWidth>e.clientWidth+1);
+  for(let i=0;i<8&&z>.7&&cut();i++){ z=Math.max(.7,z-.05); l.style.zoom=z; }
 }
 addEventListener("resize",fitLay);
 // la carte de recherche prend toute la hauteur restante de la fenêtre
