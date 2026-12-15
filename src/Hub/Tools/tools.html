@@ -831,9 +831,9 @@ function fmExtra(st){ const t=new Map(); Object.entries(st.fm||{}).forEach(([k,f
 function fmLines(f,it){ const o=[]; Object.entries((f&&f.v)||{}).forEach(([c,v])=>{ const n=SChars[c]||""; const e=it[5].find(x=>x[0]==c); if(!e){ if(v) o.push((v>0?"+":"")+v+" "+n+" (exo)"); } else if(v!==(e[2]||e[1])) o.push(v+" "+n+" (FM)"); }); return o; }
 function itemTip(d,it,xf,fl){
   const move=e=>{ if(!tipEl) return; const w=tipEl.offsetWidth, h=tipEl.offsetHeight; let x=e.clientX+16, y=e.clientY+16; if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=y+"px"; };
-  d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1])); if(d.oncontextmenu){ if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)")); tipEl.append(el("div","sub","Clic droit : forgemagie de l'objet")); }
+  d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1])); (fl||[]).forEach(l=>{ const x=el("div",statColor(l),l); x.style.fontWeight="700"; tipEl.append(x); }); if(d.oncontextmenu){ if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)")); tipEl.append(el("div","sub","Clic droit : forgemagie de l'objet")); }
     useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; tipEl.append(el("div",c?"el-"+c:null,l)); });
-    (fl||[]).forEach(l=>{ const x=el("div",statColor(l),l); x.style.fontWeight="700"; tipEl.append(x); }); document.body.append(tipEl); move(e); };
+    document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
 // gravure de l'arme : 100 % = dommages neutres convertis, 10 % = vol de vie dans l'élément (un seul choix par colonne, recliquer pour retirer)
