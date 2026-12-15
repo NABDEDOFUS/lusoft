@@ -506,6 +506,7 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stdlg .card{width:100%;max-width:580px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
 .gravgrid{display:flex;flex-direction:column;gap:6px}.gravrow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.gravtile{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--line);background:var(--input);border-radius:8px;color:var(--text);font-size:16px;cursor:pointer}.gravtile.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .stdhead.cen{justify-content:center;position:relative}.stdhead.cen .wood{position:absolute;right:0}
+.fmgrid{display:flex;flex-direction:column;gap:4px}.fmrow{display:grid;grid-template-columns:48px 20px 90px 26px 1fr;gap:8px;align-items:center}.fmrow input,.fmrow select{width:100%;box-sizing:border-box}.fmrow em{font-style:normal;color:var(--sub)}
 .stdhead{display:flex;justify-content:space-between;align-items:center}
 .stdhead b{font-family:var(--display);font-weight:normal;font-size:18px;color:var(--gold);text-transform:uppercase}
 .stheads{display:flex;flex-wrap:wrap;gap:4px}
@@ -705,7 +706,7 @@ function statsOf(st){
   const tot=new Map();
   const add=([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z||a; tot.set(c,t); };
   const inSet=new Map();
-  Object.values(st.eq).forEach(id=>{ const it=SItems.get(id); if(it){ it[5].forEach(add); if(it[7]) inSet.set(it[7],(inSet.get(it[7])||0)+1); } });
+  Object.entries(st.eq).forEach(([k,id])=>{ const it=SItems.get(id); if(it){ const fv=((st.fm||{})[k]||{}).v||{}; it[5].forEach(([c,a,z])=>fv[c]==null?add([c,a,z]):add([c,fv[c],fv[c]])); if(it[7]) inSet.set(it[7],(inSet.get(it[7])||0)+1); } });
   Object.entries(st.exoC||{}).forEach(([c,v])=>add([+c,v,0])); // exos de caractéristiques ajoutés à la main
   inSet.forEach((n,sid)=>{ const b=((SD&&SD.sets)||{})[sid], bb=b&&(typeof b[0]==="string"?b[1]:b); if(bb&&n>1&&bb[n-1]) bb[n-1].forEach(add); }); // bonus de panoplie : total pour n pièces équipées
   return [...tot.entries()].sort((x,y)=>(SChars[x[0]]||"").localeCompare(SChars[y[0]]||"","fr"));
@@ -827,12 +828,13 @@ const TIPC=[[/Vitalité/,"vit"],[/Sagesse/,"sag"],[/Force|Terre/,"terre"],[/Inte
 let tipEl=null;
 function itemTip(d,it,xf){
   const move=e=>{ if(!tipEl) return; const w=tipEl.offsetWidth, h=tipEl.offsetHeight; let x=e.clientX+16, y=e.clientY+16; if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=y+"px"; };
-  d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1])); if(d.oncontextmenu){ if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)")); tipEl.append(el("div","sub","Clic droit : gravure de l'arme")); }
+  d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1])); if(d.oncontextmenu){ if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)")); tipEl.append(el("div","sub","Clic droit : forgemagie de l'objet")); }
     useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; tipEl.append(el("div",c?"el-"+c:null,l)); });
     document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
 // gravure de l'arme : 100 % = dommages neutres convertis, 10 % = vol de vie dans l'élément (un seul choix par colonne, recliquer pour retirer)
+function cleanFm(o){ const r={}; if(o&&typeof o==="object") Object.entries(o).slice(0,30).forEach(([k,f])=>{ if(!f||typeof f!=="object") return; const v={}; Object.entries(f.v||{}).slice(0,30).forEach(([c,n])=>{ if(Number.isFinite(+n)) v[c]=Math.max(-9999,Math.min(9999,+n)); }); r[k]={v,x:["PA","PM","PO"].includes(f.x)?f.x:undefined}; }); return r; }
 function gravDialog(st){
   const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); save(); draw(); };
   const esc=e=>{ if(e.key==="Escape") close(); };
@@ -844,6 +846,26 @@ function gravDialog(st){
     [["armeEl","100 %"],["armeVol","10 %"]].forEach(([k,t])=>{ const b=el("button","gravtile"+(st[k]===n?" on":""),t); b.title=n; if(ic) b.prepend(statImg(ic[1],ic[2])); b.onclick=()=>{ if(st[k]===n) delete st[k]; else st[k]=n; build(); }; row.append(b); });
     grid.append(row); }); };
   build(); box.append(head,grid); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
+  document.addEventListener("keydown",esc); document.body.append(back);
+}
+// forgemagie d'un objet : valeur de chaque jet modifiable, un exo PA/PM/PO (max 1 sur le stuff), gravure pour l'arme
+function fmDialog(st,key,it){
+  const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); save(); draw(); };
+  const esc=e=>{ if(e.key==="Escape") close(); };
+  const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
+  const head=el("div","stdhead cen"); head.append(el("b",null,it[1]), xb);
+  st.fm=st.fm||{}; const f=st.fm[key]=st.fm[key]||{v:{}}; f.v=f.v||{};
+  const grid=el("div","fmgrid");
+  it[5].forEach(([c,a,z])=>{ const ic=statIcon(c); if(!ic) return; const r=el("div","fmrow"), cur=f.v[c]!=null?f.v[c]:(z||a);
+    const inp=el("input"); inp.type="number"; inp.value=cur; inp.oninput=()=>{ const v=parseInt(inp.value); if(isNaN(v)) delete f.v[c]; else f.v[c]=Math.max(-9999,Math.min(9999,v)); };
+    r.append(el("span",null,String(z||a)), el("span",null,"▸"), inp, statImg(ic[1],ic[2]), el("em",null,ic[3])); grid.append(r); });
+  const xs=el("select"); [["","------"],["PA","PA"],["PM","PM"],["PO","PO"]].forEach(([v,n])=>xs.append(new Option(n,v)));
+  xs.value=f.x||""; xs.onchange=()=>{ st.exo=st.exo||{}; if(f.x) st.exo[f.x]=0; f.x=xs.value||undefined; if(f.x) st.exo[f.x]=1; };
+  const xr=el("div","fmrow"); xr.append(el("span",null,"Exo"), el("span",null,"▸"), xs);
+  const clr=el("button","wood","Supprimer la FM de l'objet"); clr.onclick=()=>{ if(f.x&&st.exo) st.exo[f.x]=0; delete st.fm[key]; close(); };
+  const foot=el("div","stfoot"); foot.append(clr);
+  if(key==="arme"){ const g=el("button","wood","Gravure Vol de Vie"); g.onclick=()=>{ back.remove(); document.removeEventListener("keydown",esc); gravDialog(st); }; foot.append(g); }
+  box.append(head,grid,xr,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
   document.addEventListener("keydown",esc); document.body.append(back);
 }
 // ajout d'un exo de caractéristique (Force, Critique, Dommages…) : s'ajoute aux totaux
@@ -888,8 +910,8 @@ function slotEl(st,key,label){
   d.setAttribute("aria-label",it?it[1]:label);
   d.onclick=()=>{ pickSlot=pickSlot===key?null:key; pickFresh=pickSlot!=null; stuffQ=""; pMin=1; pMax=st.lv; pStats=new Set(); draw(); };
   if(it&&key==="arme"&&st.armeVol) d.dataset.vol=st.armeVol;
-  if(it&&key==="arme") d.oncontextmenu=e=>{ e.preventDefault(); hideTip(); gravDialog(st); };
-  if(it){ const x=el("button","sx","×"); x.title="Retirer"; x.onclick=e=>{ e.stopPropagation(); delete st.eq[key]; save(); draw(); }; d.append(x); }
+  if(it) d.oncontextmenu=e=>{ e.preventDefault(); hideTip(); fmDialog(st,key,it); };
+  if(it){ const x=el("button","sx","×"); x.title="Retirer"; x.onclick=e=>{ e.stopPropagation(); delete st.eq[key]; if(st.fm) delete st.fm[key]; save(); draw(); }; d.append(x); }
   return d;
 }
 let pickFresh=false, stOpen=false; // false : le menu des stuffs
@@ -1166,7 +1188,7 @@ function drawStuff(b){
         const row=el("div","rec"); const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
         const nmEl=el("div","nm"); nmEl.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines(it[6]||[]));
         row.append(im, nmEl); row.title=it[1];
-        row.onclick=()=>{ st.eq[pickSlot]=it[0]; pickSlot=null; stuffQ=""; save(); draw(); };
+        row.onclick=()=>{ if(st.fm) delete st.fm[pickSlot]; st.eq[pickSlot]=it[0]; pickSlot=null; stuffQ=""; save(); draw(); };
         list.append(row);
       });
       const pb=pagerBar(rows.length,per,pPage,k=>{ pPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
@@ -1627,7 +1649,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "init":{
       const s=m.state||{};
       if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
-      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9), exoC:cleanExoC(x.exoC), armeEl:["Terre","Feu","Eau","Air"].includes(x.armeEl)?x.armeEl:undefined, armeVol:["Terre","Feu","Eau","Air"].includes(x.armeVol)?x.armeVol:undefined}));
+      if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9), exoC:cleanExoC(x.exoC), armeEl:["Terre","Feu","Eau","Air"].includes(x.armeEl)?x.armeEl:undefined, armeVol:["Terre","Feu","Eau","Air"].includes(x.armeVol)?x.armeVol:undefined, fm:cleanFm(x.fm)}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;
       if(Number.isInteger(s.job)) S.job=s.job;
