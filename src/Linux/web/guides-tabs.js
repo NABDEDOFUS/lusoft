@@ -75,7 +75,6 @@
  .g .name{white-space:normal;overflow:visible;text-overflow:clip}
  .g .acts{flex:1 1 100%;display:flex;justify-content:flex-end}
  .g.done{flex-wrap:nowrap}.g.done .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .tabs{flex-wrap:wrap}
 }
 /* fenêtre étroite : on allège (titre masqué, il reste dans l'onglet) */
 @media (max-width:460px){

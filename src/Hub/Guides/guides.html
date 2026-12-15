@@ -220,6 +220,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block}.woo
 .qb{margin:0 0 6px;padding:5px 10px 5px 14px;border-radius:14px;background:color-mix(in srgb,var(--quest) 6%,var(--card));box-shadow:var(--shs);position:relative}
 .qb::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--quest)}
 .qh{display:flex;align-items:center;gap:7px;margin:0 0 2px;font-size:12.5px;font-weight:700;color:var(--quest);min-width:0}
+@media(max-width:520px){.tab.right .pn{display:none}.tab.right{padding-left:8px;padding-right:8px}} /* fenêtre étroite : profil réduit à son icône (nom dans l'infobulle), le bandeau reste sur une ligne */
 .tab.right{margin-left:auto;flex:none} /* profil collé à droite du bandeau */
 </style>
 </head>
@@ -295,8 +296,8 @@ function drawTabs(){
   }
   // profil actif (chaque profil a sa propre progression) : il se gère dans l'onglet Comptes
   if(state.profile){
-    const p=el("button","tab right"); p.append(ico("user")," "+state.profile);
-    p.title="Profil actif : chaque profil garde sa propre progression.\nClic : changer ou créer un profil (onglet Comptes)";
+    const p=el("button","tab right"); { const n=el("span","pn"); n.textContent=" "+state.profile; p.append(ico("user"),n); }
+    p.title=state.profile+" · Profil actif : chaque profil garde sa propre progression.\nClic : changer ou créer un profil (onglet Comptes)";
     p.onclick=()=>send({t:"accounts"}); box.append(p);
   }
 }
