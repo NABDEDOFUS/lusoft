@@ -547,7 +547,12 @@ $("next").onclick=$("next2").onclick=()=>goStep(state.step+1);
   /* clic gauche seulement : le clic droit restait « enfoncé » */
   track.onpointerdown=e=>{ if(!state.guide||e.button!==0)return; down=true; state.dragging=true; document.body.classList.add("dragging"); track.setPointerCapture(e.pointerId); pending=at(e); flush(); };
   track.onpointermove=e=>{ if(!state.guide)return; tip.textContent="Aller à l'étape "+at(e); tip.style.display="block"; tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-4)+"px"; tip.style.top=(e.clientY+18)+"px"; if(down){ pending=at(e); if(!raf) raf=requestAnimationFrame(flush); } };
-  track.onpointerup=track.onpointercancel=()=>{ if(!down) return; down=false; if(raf){ cancelAnimationFrame(raf); raf=0; if(pending!==state.step) goStep(pending); } state.dragging=false; document.body.classList.remove("dragging"); goStep(state.step); };
+  // fin du glisser : relâché, annulé, capture perdue (curseur sorti sur le bord de la fenêtre, où le relâchement n'arrive jamais à la page) ou fenêtre qui perd le focus
+  const endDrag=e=>{ if(!down) return; down=false; if(raf){ cancelAnimationFrame(raf); raf=0; if(pending!==state.step) goStep(pending); } state.dragging=false; document.body.classList.remove("dragging"); tip.style.display="none";
+    try{ if(e&&e.pointerId!=null) track.releasePointerCapture(e.pointerId); }catch{} goStep(state.step); };
+  track.onpointerup=track.onpointercancel=track.onlostpointercapture=endDrag;
+  window.addEventListener("blur",()=>endDrag());
+  track.addEventListener("pointermove",e=>{ if(down && e.buttons===0) endDrag(e); }); // bouton déjà relâché ailleurs
 }
 
 document.addEventListener("keydown",e=>{
