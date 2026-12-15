@@ -1196,7 +1196,7 @@ function drawStuff(b){
   const dofusRow=el("div","fdofus");
   [1,2,3,4,5,6].forEach(i=>dofusRow.append(slotEl(st,"dofus"+i,"Dofus")));
   const fright=el("div","fright"); fright.append(b4,b5);
-  const fmE=[["PA",1],["PM",23],["PO",19]].filter(([k])=>((st.exo||{})[k]||0)>0).map(([k,id])=>({v:st.exo[k],id})).concat(fmExtra(st)).concat(Object.entries(st.exoC||{}).map(([c,v])=>({v:(v>0?"+":"")+v,id:+c,k:c})));
+  const fmE=fmExtra(st) /* exos PA/PM/PO : déjà visibles sur le bouton +1 de la carte, pas de carte « Forgemagie globale » qui s'ajoute au clic */.concat(Object.entries(st.exoC||{}).map(([c,v])=>({v:(v>0?"+":"")+v,id:+c,k:c})));
   if(fmE.length){ const c=el("div","spcard"), g=el("div","spgrid"), x=el("div","spcol"), y=el("div","spcol");
     fmE.forEach((e,i)=>{ const d=sp(e.v,"",e.id); if(e.k){ d.title="Clic : retirer cet exo"; d.style.cursor="pointer"; d.onclick=()=>{ delete st.exoC[e.k]; save(); draw(); }; } (i%2?y:x).append(d); });
     g.append(x,y); c.append(el("div","sphead","Forgemagie globale"),g); fright.append(c); } // visible seulement quand un exo est posé
