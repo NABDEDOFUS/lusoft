@@ -11,8 +11,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 h2{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--h2)}
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;box-shadow:var(--sh)}
 .sub{color:var(--sub);font-size:12.5px;margin:2px 0 10px}
-.themes{display:flex;gap:12px;flex-wrap:wrap}
-.th{width:150px;border-radius:12px;border:2px solid var(--border);padding:10px;text-align:left;background:var(--head)}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.th{width:auto;min-width:0;border-radius:12px;border:2px solid var(--border);padding:10px;text-align:left;background:var(--head)}
 .th.on{border-color:var(--gold);box-shadow:var(--accglow)}
 .sw{display:flex;gap:4px;margin-bottom:6px}.sw i{flex:1;height:18px;border-radius:5px;display:block}
 .sw.calm i:nth-child(1){background:#EFE9E1}.sw.calm i:nth-child(2){background:#F8F4EE}.sw.calm i:nth-child(3){background:#687F6E}
