@@ -314,6 +314,8 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .pick{padding:8px 10px;margin-bottom:10px}
 .pick .list{max-height:260px;overflow:auto;margin-top:6px}
 .pick .list.items{max-height:62vh;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-content:start;padding:2px}
+.pick.full{display:flex;flex-direction:column;height:calc(100vh - 170px);min-height:320px}
+.pick.full .list.items{flex:1;max-height:none;min-height:0}
 .pick .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .pick input{font-family:var(--display);font-size:14px;padding:4px 6px;min-width:0;flex:1}
 .pick .lv{flex:none;width:60px}
@@ -1077,7 +1079,7 @@ function drawStuff(b){
   // recherche d'objet pour l'emplacement ouvert : nom, niveau min/max, stats
   if(pickSlot){
     const def=SLOTS.find(s=>s[0]===pickSlot);
-    const box=el("div","card pick"+(pickFresh?" in":"")); pickFresh=false; // animation seulement à l'ouverture
+    const box=el("div","card pick full"+(pickFresh?" in":"")); pickFresh=false; // animation seulement à l'ouverture
     const q=el("input"); q.placeholder="Nom de l'objet…"; q.value=stuffQ;
     const mn=el("input"); mn.type="number"; mn.min=1; mn.max=200; mn.value=pMin; mn.className="lv"; mn.title="Niveau minimum";
     const mx=el("input"); mx.type="number"; mx.min=1; mx.max=200; mx.value=pMax; mx.className="lv"; mx.title="Niveau maximum";
