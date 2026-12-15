@@ -835,7 +835,7 @@ function itemTip(d,it,xf,fl){
     if(d.oncontextmenu){ const h=el("div","sub","Clic droit : forgemagie de l'objet"); h.style.fontSize="14px"; tipEl.append(h); }
     (fl||[]).forEach(l=>{ const x=el("div",statColor(l),l); x.style.fontWeight="700"; tipEl.append(x); });
     if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)"));
-    useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; tipEl.append(el("div",c?"el-"+c:null,l)); });
+    useful(it[6]||[]).map(l=>xf?xf(l):l).forEach(l=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; const x=el("div",c?"el-"+c:null,l); x.style.fontWeight="400"; tipEl.append(x); });
     document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
