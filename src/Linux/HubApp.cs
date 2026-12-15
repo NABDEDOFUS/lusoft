@@ -336,7 +336,29 @@ public sealed class HubApp
         foreach (var act in MouseActions) if ((int)WebHost.PrefNum("mouse." + act, 0) == code) { _core.RunShortcut(act); return; }
     }
 
-    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barWin"] = _cfg.FloatBarWindows, ["barChars"] = BarChars, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg });
+    // raccourcis réellement attribués dans KDE (~/.config/kglobalshortcutsrc, section du composant LuSoft) : action -> touches
+    static JsonObject KdeKeys()
+    {
+        var o = new JsonObject();
+        try
+        {
+            string f = Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } x ? x : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config"), "kglobalshortcutsrc");
+            bool inSec = false;
+            foreach (var l in File.ReadLines(f))
+            {
+                if (l.StartsWith('[')) { inSec = l == "[org.lusoft.Hub]"; continue; }
+                int i = l.IndexOf('=');
+                if (!inSec || i < 1) continue;
+                string cur = l[(i + 1)..].Split(',')[0];
+                var keys = cur.Split('\t', StringSplitOptions.RemoveEmptyEntries).Where(k => k != "none");
+                o[l[..i]] = string.Join(" · ", keys);
+            }
+        }
+        catch { }
+        return o;
+    }
+
+    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barWin"] = _cfg.FloatBarWindows, ["barChars"] = BarChars, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg, ["keys"] = KdeKeys() });
 
     Task OnOptions(string t, JsonElement m)
     {
@@ -363,6 +385,7 @@ public sealed class HubApp
                     WebHost.SetPref("mouseOn", m.GetProperty("on").GetBoolean()); PushOptions(); break;
                 case "mouseLearn": _mouseLearn = m.GetProperty("action").GetString(); PushOptions(); break;
                 case "mouseClear": WebHost.SetPref("mouse." + m.GetProperty("action").GetString(), 0); _mouseLearn = null; PushOptions(); break;
+                case "refresh": PushOptions(); break;
                 case "kdeKeys": try { System.Diagnostics.Process.Start("systemsettings", "kcm_keys"); } catch { } break;
             }
         });

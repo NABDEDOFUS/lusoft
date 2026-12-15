@@ -51,13 +51,7 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
     <div class="row"><div class="grow"><div>Un onglet = une fenêtre</div><div class="sub" style="margin:0">Les boutons Guides, Route, Metamob et Boss de la barre ouvrent leur propre fenêtre (re-clic : la ferme). Décoché : ils ouvrent le hub sur l'onglet.</div></div><button class="sw2" id="barWin"></button></div></div>
   <div class="card"><h2>Raccourcis</h2>
     <div class="sub">Ce sont des raccourcis globaux KDE (Wayland ne laisse pas une appli en surveiller le clavier). Change-les dans Configuration du système → Raccourcis → « LuSoft ».</div>
-    <table>
-      <tr><td>Compte précédent</td><td><kbd>Meta+F1</kbd></td></tr>
-      <tr><td>Compte suivant</td><td><kbd>Meta+F2</kbd></td></tr>
-      <tr><td>Chef de groupe</td><td><kbd>Meta+F3</kbd></td></tr>
-      <tr><td>Roue</td><td><kbd>Meta+F4</kbd></td></tr>
-      <tr><td>Barre flottante</td><td><kbd>Meta+F5</kbd></td></tr>
-    </table>
+    <table id="keys"></table>
     <div style="margin-top:12px"><button class="btn" id="kde">Ouvrir les raccourcis KDE</button></div></div>
   <div class="card"><h2>Boutons de souris</h2>
     <div class="sub">KDE n'accepte pas les boutons de souris dans ses raccourcis : LuSoft peut les écouter lui-même. Il lit seulement les presses des boutons latéraux (pas le clavier, pas les mouvements), ne garde rien et n'envoie rien au jeu. Il faut être dans le groupe « input » (<code>sudo usermod -aG input $USER</code>, puis se reconnecter). Un bouton reste actif dans les autres applis (le « retour » du navigateur par exemple). Sinon, input-remapper ou Piper peuvent associer un bouton à une touche, à régler ensuite dans les raccourcis KDE.</div>
@@ -89,8 +83,10 @@ function draw(){
   document.getElementById("bar").className="sw2"+(S.bar?" on":"");
   document.getElementById("barChars").className="sw2"+(S.barChars!==false?" on":"");
   document.getElementById("barWin").className="sw2"+(S.barWin!==false?" on":"");
-  drawMouse();
+  drawMouse(); drawKeys();
 }
+function drawKeys(){ document.getElementById("keys").innerHTML=MACT.map(([k,t])=>`<tr><td>${t}</td><td>${((S.keys||{})[k]||"")?`<kbd>${S.keys[k]}</kbd>`:"—"}</td></tr>`).join(""); }
+window.addEventListener("focus",()=>send({t:"refresh"})); // raccourcis changés dans les réglages KDE
 const MACT=[["prev","Compte précédent"],["next","Compte suivant"],["leader","Chef de groupe"],["radial","Roue"],["bar","Barre flottante"]];
 function drawMouse(){
   document.getElementById("mouseOn").className="sw2"+(S.mouseOn?" on":"");
