@@ -808,6 +808,8 @@ function itemTip(d,it){
     document.body.append(tipEl); move(e); };
   d.onmousemove=move; d.onmouseleave=hideTip;
 }
+// un clic en dehors de la recherche d'objets (et des cases) la referme
+document.addEventListener("click",e=>{ if(pickSlot==null||!e.target.closest) return; if(e.target.closest(".pick,.slot,.stdlg,.itip,.sugg")) return; pickSlot=null; draw(); });
 function hideTip(){ if(tipEl){ tipEl.remove(); tipEl=null; } }
 function slotEl(st,key,label){
   const id=st.eq[key], it=id!=null?SItems.get(id):null;
