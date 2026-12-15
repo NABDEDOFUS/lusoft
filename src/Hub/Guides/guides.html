@@ -282,7 +282,7 @@ function showProfMenu(anchor, list, cur){
   const m=el("div","pmenu"); const r=anchor.getBoundingClientRect();
   const off=e=>{ if(!m.contains(e.target)) close(); };
   // fermeture : masqué puis retiré à l'image suivante (WebKit laissait une carte fantôme après le changement de profil)
-  const close=()=>{ document.removeEventListener("pointerdown",off,true); document.removeEventListener("keydown",key,true); m.style.display="none"; void document.body.offsetHeight; requestAnimationFrame(()=>m.remove()); };
+  const close=()=>{ document.removeEventListener("pointerdown",off,true); document.removeEventListener("keydown",key,true); m.style.display="none"; void document.body.offsetHeight; requestAnimationFrame(()=>{ m.remove(); const b=document.body; b.style.opacity=".999"; requestAnimationFrame(()=>{ b.style.opacity=""; }); }); }; // opacité : force le redessin de la zone du menu
   const key=e=>{ if(e.key==="Escape") close(); };
   list.forEach(n=>{ const b=el("button","pm"+(n===cur?" on":""),(n===cur?"✓ ":"")+n); b.onclick=()=>{ close(); if(n!==cur) setTimeout(()=>send({t:"useProfile",name:n}),50); }; m.append(b); });
   m.style.top=(r.bottom+4)+"px"; m.style.right=Math.max(4,innerWidth-r.right)+"px"; document.body.append(m);
