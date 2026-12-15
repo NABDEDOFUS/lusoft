@@ -419,8 +419,8 @@ document.querySelectorAll(".stat").forEach(b=>b.onclick=()=>{
 });
 $("seg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
-  filter=b.dataset.f;
-  for (const x of $("seg").children) x.classList.toggle("on", x===b);
+  filter = b.dataset.f===filter && filter!=="all" ? "all" : b.dataset.f; // recliquer sur le filtre actif revient à « Tout »
+  for (const x of $("seg").children) x.classList.toggle("on", x.dataset.f===filter);
   refresh();
 });
 $("stones").addEventListener("change",e=>{
