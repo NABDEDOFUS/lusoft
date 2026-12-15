@@ -1231,7 +1231,7 @@ function drawStuff(b){
   if(fmE.length){ const c=el("div","spcard"), g=el("div","spgrid"), x=el("div","spcol"), y=el("div","spcol");
     fmE.forEach((e,i)=>{ const d=sp(e.v,"",e.id); if(e.k){ d.title="Clic : retirer cet exo"; d.style.cursor="pointer"; d.onclick=()=>{ delete st.exoC[e.k]; save(); draw(); }; } (i%2?y:x).append(d); });
     g.append(x,y); c.append(el("div","sphead","Forgemagie globale"),g); fright.append(c); } // visible seulement quand un exo est posé
-  const addExo=el("button","wood exoadd","+ Exo de caractéristique"); addExo.onclick=()=>exoDialog(st,shown,lab); fright.append(addExo); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
+  const addExo=el("button","wood","Forgemagie"); addExo.title="Exos : modifier les valeurs du stuff"; addExo.onclick=()=>exoDialog(st,shown,lab); perso.append(addExo); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
   const lvRow=el("div","flv"), lvIn=el("input"); lvIn.type="number"; lvIn.min=1; lvIn.max=200; lvIn.value=st.lv;
   lvIn.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lvIn.value)||200)); save(); draw(); };
   lvRow.append(el("b",null,"Niveau"), lvIn);
