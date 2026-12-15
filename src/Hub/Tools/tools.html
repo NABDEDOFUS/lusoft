@@ -377,7 +377,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 @media (min-width:1100px){.stlayout{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"l r m"}.stlayout>.fright{display:flex;flex-direction:column}.stlayout>.figure{align-self:center}}
 @media (min-width:1500px){.stlayout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}
  .stlayout .fperso img{width:130px;height:130px}}
-@media (min-width:1100px){.stlayout.midfig{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}}
+@media (min-width:1100px){.stlayout.midfig .fcols,.stlayout.midfig .fdofus{max-width:var(--fmax,100%)}.stlayout.midfig{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"l m r"}}
 .figure{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fcols{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center}
 .fcol{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -912,8 +912,9 @@ function exoDialog(st){
 function fitLay(){
   const l=document.querySelector(".stlayout"); if(!l) return;
   l.style.zoom=1; l.classList.remove("midfig"); { const cap=Math.min(900,Math.max(260,(innerHeight-150)*.9)); if(innerWidth>=1100&&innerWidth*.385>cap*1.25) l.classList.add("midfig"); } // assez de place : l'équipement reste au milieu
-  const top=l.getBoundingClientRect().top, h=l.getBoundingClientRect().height, avail=innerHeight-top-14;
+  const top=l.getBoundingClientRect().top, avail=innerHeight-top-14; let h=l.getBoundingClientRect().height;
   if(h<=0||pickSlot!=null) return;
+  if(l.classList.contains("midfig")){ const f=l.querySelector(".figure"); let w=f.clientWidth; l.style.setProperty("--fmax",w+"px"); for(let i=0;i<14&&w>200&&f.getBoundingClientRect().height>avail;i++){ w*=.94; l.style.setProperty("--fmax",w+"px"); } h=l.getBoundingClientRect().height; } // au milieu : l'équipement prend toute la place libre
   const lo=innerWidth>520?.6:1; let z=Math.max(lo,Math.min(1.7,avail/h)); l.style.zoom=z;
   for(let i=0;i<8&&z>lo&&l.getBoundingClientRect().height>avail+1;i++){ z=Math.max(lo,z-.05); l.style.zoom=z; }
   for(let i=0;i<10&&z>1&&l.scrollWidth>l.parentElement.clientWidth+1;i++){ z=Math.max(1,z-.05); l.style.zoom=z; }
