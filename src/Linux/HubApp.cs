@@ -25,6 +25,7 @@ public sealed class HubApp
     readonly PagePanel _nav, _accounts, _options, _bar, _radial;
     Gtk.ApplicationWindow? _barWin, _radialWin;
     (Gdk.Device? Dev, uint Time, double X, double Y)? _barPress;
+    bool _hubMin;                        // hub réduit par un re-clic sur son onglet dans la barre
     readonly Dictionary<string, WebTabPanel> _tabs = new();
     string _active = "";
     string? _lastNamed;
@@ -85,6 +86,7 @@ public sealed class HubApp
         Gtk.Window.SetDefaultIconName("lusoft"); // icône installée dans ~/.local/share/icons (voir org.lusoft.Hub.desktop)
         _win = Gtk.ApplicationWindow.New(_app);
         _win.SetTitle("LuSoft");
+        _win.OnNotify += (w, e) => { if (e.Pspec.GetName() == "is-active" && _win.IsActive) _hubMin = false; }; // rouvert depuis la barre des tâches
         // fenêtre : taille et état du dernier lancement
         int ww = int.TryParse(WebHost.PrefString("winW"), out var w0) ? w0 : 1180, wh = int.TryParse(WebHost.PrefString("winH"), out var h0) ? h0 : 780;
         if (_cfg.FloatBar) { ww = 440; wh = 640; } // avec la barre flottante : colonne étroite à côté du jeu, comme sous Windows
@@ -244,9 +246,9 @@ public sealed class HubApp
         if (!_cfg.FloatBarWindows || id is "accounts" or "tools" or "options")
         {
             // re-clic sur l'onglet déjà affiché : le hub se réduit (comme sous Windows)
-            bool shown = _win.IsVisible() && !(_win.GetSurface() is Gdk.Toplevel t && t.GetState().HasFlag(Gdk.ToplevelState.Minimized));
-            if (shown && _active == id && !_detached.ContainsKey(id)) { _win.Minimize(); return; }
-            Select(id); _win.Present(); return;
+            // (l'état « réduit » de GTK n'est pas fiable sous KWin : on le suit nous-mêmes)
+            if (!_hubMin && _win.IsVisible() && _active == id && !_detached.ContainsKey(id)) { _hubMin = true; _win.Minimize(); return; }
+            _hubMin = false; Select(id); _win.Present(); return;
         }
         if (_detached.TryGetValue(id, out var open)) open.Close(); else Detach(id);
     }
