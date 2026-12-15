@@ -1305,6 +1305,7 @@ public sealed class MainForm : Form
         _side.Visible = !on; // la barre flottante sert de menu : pas de doublon des onglets dans le hub
         TopMost = on;        // au-dessus du jeu tant que la barre flottante est là ; se ferme par re-clic sur l'onglet
         _frame?.Sync();
+        if (on && Visible && WindowState == FormWindowState.Normal) BringUp(); // hub déjà ouvert : il se recolle à la barre, comme à l'ouverture d'un onglet
         _log.Write(on ? "Barre flottante activée." : "Barre flottante retirée.");
     }
 
