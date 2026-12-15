@@ -608,7 +608,7 @@ function appendText(out, text){
     if(m.index>last) plainText(out, text.slice(last,m.index));
     const x=+m[2], y=+m[3];
     if(m[1]){ // balise « [zaap:x,y] » : zaap à prendre pour cette étape
-      const z=el("span","cpos zp"); z.append(zaapIcon(), " ["+x+","+y+"]"); z.title="Clic : copier /zaap "+x+" "+y; z.onclick=()=>copy("/zaap "+x+" "+y);
+      const z=el("span","cpos zp"); z.append(zaapIcon()); z.title="Zaap ["+x+","+y+"] — clic : copier /zaap "+x+" "+y; z.onclick=()=>copy("/zaap "+x+" "+y);
       out.append(z);
     } else {
       const s=el("span","cpos","["+x+","+y+"]"); s.title="Clic : copier la commande de voyage"; s.onclick=()=>copyPos(x,y);
