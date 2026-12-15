@@ -337,6 +337,8 @@ window.chrome.webview.addEventListener("message", ev => {
       draw(); break;
   }
 });
+/* à chaque retour sur la page : tout replié */
+document.addEventListener("visibilitychange", () => { if(!document.hidden && open.size){ open.clear(); draw(); } });
 send({t:"ready"});
 </script>
 </body>
