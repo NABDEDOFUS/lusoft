@@ -1362,7 +1362,8 @@ public sealed class MainForm : Form
     void ToggleTabWindow(int i, Control panel, string label)
     {
         if (_tabWins.TryGetValue(i, out var open)) { open.Close(); return; }
-        var w = new TabWindow(label, panel);
+        var w = new TabWindow(_side.Items[i].Icon, label, panel);
+        PlaceTabWindow(w);
         w.FormClosed += (_, _) => { _tabWins.Remove(i); SyncFloatBar(); };
         _tabWins[i] = w;
         w.Show();
@@ -1371,6 +1372,22 @@ public sealed class MainForm : Form
         if (i == 5) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); }
         if (i == 7) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
         SyncFloatBar();
+    }
+
+    /// Fenêtre d'onglet à côté de la barre flottante ; s'il y en a déjà d'ouvertes (ou le hub), à la suite, plus loin de la barre.
+    void PlaceTabWindow(TabWindow w)
+    {
+        var (to, dir) = _float != null && _float.Visible ? DockedPlace(w.Size) : (new Point(Left, Top), 1);
+        var wa = Screen.FromPoint(to).WorkingArea;
+        const int gap = 4;
+        var used = _tabWins.Values.Select(x => x.Bounds).ToList();
+        if (Visible && WindowState == FormWindowState.Normal && _float != null && _float.Visible) used.Add(Bounds);
+        int x = to.X;
+        if (used.Count > 0)
+            x = dir >= 0 ? Math.Max(to.X, used.Max(r => r.Right + gap)) : Math.Min(to.X, used.Min(r => r.Left - gap - w.Width));
+        x = Math.Clamp(x, wa.Left, Math.Max(wa.Left, wa.Right - w.Width)); // au bout de l'écran : les fenêtres se chevauchent plutôt que de sortir
+        int y = Math.Clamp(to.Y, wa.Top, Math.Max(wa.Top, wa.Bottom - w.Height));
+        w.Location = new Point(x, y);
     }
 
     void OnFloatPicked(int i)
