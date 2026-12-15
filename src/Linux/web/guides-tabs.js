@@ -33,7 +33,7 @@
   nb.innerHTML=ico('<path d="M5 3h14v12l-6 6H5z"/><path d="M13 21v-6h6"/>');
   const lb=document.createElement("button"); lb.className="wood icon"; lb.id="gnotes"; lb.title="Notes du guide";
   lb.innerHTML=ico('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>');
-  const pv=document.getElementById("prev"); pv.parentNode.insertBefore(lb,pv); pv.parentNode.insertBefore(nb,lb);
+  const ps=document.getElementById("pos"); ps.parentNode.insertBefore(nb,ps); ps.parentNode.insertBefore(lb,ps); // à droite du titre
   const view=document.createElement("div"); view.id="gnoteView"; view.className="hidden";
   const stepEl=document.getElementById("step"); stepEl.parentNode.insertBefore(view,stepEl);
   const modal=document.createElement("div"); modal.className="modal hidden"; modal.id="gnm"; document.body.append(modal);
