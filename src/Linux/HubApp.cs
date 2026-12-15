@@ -260,7 +260,7 @@ public sealed class HubApp
     // ---------- Options ----------
 
     // "system" : palette lue dans ~/.config/kdeglobals (voir KdeTheme)
-    void ApplyTheme() => WebHost.SetTheme(_cfg.Theme is "calm" or "gold" or "galaxy" or "system" ? _cfg.Theme : "calm");
+    void ApplyTheme() => WebHost.SetTheme(_cfg.Theme is "calm" or "gold" or "galaxy" or "monochrome" or "system" ? _cfg.Theme : "calm");
 
     JsonObject MouseBinds() { var o = new JsonObject(); foreach (var a in MouseActions) o[a] = (int)WebHost.PrefNum("mouse." + a, 0); return o; }
     static JsonObject MouseNames() { var o = new JsonObject(); foreach (var (k, v) in MouseButtons.Names) o[k.ToString()] = v; return o; }
@@ -292,7 +292,7 @@ public sealed class HubApp
                 case "ready": PushOptions(); break;
                 case "theme":
                     string name = m.GetProperty("name").GetString() ?? "calm";
-                    if (name is "calm" or "gold" or "galaxy") { _cfg.Theme = name; _lastNamed = name; /* choix manuel = fin du suivi système */ _cfg.Save(); WebHost.SetTheme(name); PushOptions(); }
+                    if (name is "calm" or "gold" or "galaxy" or "monochrome") { _cfg.Theme = name; _lastNamed = name; /* choix manuel = fin du suivi système */ _cfg.Save(); WebHost.SetTheme(name); PushOptions(); }
                     break;
                 case "sysTheme": _cfg.Theme = m.GetProperty("on").GetBoolean() ? "system" : (_lastNamed ?? "gold"); _cfg.Save(); ApplyTheme(); PushOptions(); break;
                 case "scale": WebHost.SetSizes(m.TryGetProperty("font", out var fv) ? fv.GetDouble() : null, m.TryGetProperty("guide", out var gv) ? gv.GetDouble() : null); PushOptions(); break;

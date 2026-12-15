@@ -33,7 +33,13 @@ public static class Theme
         Green: H("#8FCB9B"), Red: H("#E07A7A"), Input: H("#101C3C"),
         Side: H("#0A1026"), OnAccent: H("#0A1026"));
 
-    public static readonly Palette[] All = { PCalm, PGold, PGalaxy };
+    public static readonly Palette PMono = new("monochrome", "Monochrome (gris)", false,
+        Bg: H("#1E1E20"), Card: H("#2A2A2D"), CardHover: H("#323235"), BorderDark: H("#141416"), Border: H("#3C3C3F"), BorderLight: H("#505052"),
+        Gold: H("#A8A8AB"), GoldDark: H("#727274"), Lime: H("#8E8E91"), Text: H("#DADADC"), SubText: H("#7F8C8D"),
+        Green: H("#8FBF6A"), Red: H("#D9566E"), Input: H("#1A1A1C"),
+        Side: H("#1E1E20"), OnAccent: H("#1E1E20"));
+
+    public static readonly Palette[] All = { PCalm, PGold, PGalaxy, PMono };
     public static Palette P { get; private set; } = PCalm;
 
     public static Palette Find(string? name) => All.FirstOrDefault(p => p.Name.Equals(name ?? "", StringComparison.OrdinalIgnoreCase)) ?? PCalm;

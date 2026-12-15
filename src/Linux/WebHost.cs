@@ -12,7 +12,7 @@ public static class WebHost
     /// Variables CSS des trois thèmes, reprises de la page Guides du Hub Windows : un changement de palette amont suit tout seul.
     public static string ThemeCss => _themeCss ??= System.Text.RegularExpressions.Regex.Match(
         new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("guides.html")!).ReadToEnd(),
-        @":root,html\.t-calm\{.*?\n\}\nhtml\.t-gold\{.*?\n\}\nhtml\.t-galaxy\{.*?\n\}", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        @":root,html\.t-calm\{.*?\n\}\nhtml\.t-gold\{.*?\n\}\nhtml\.t-galaxy\{.*?\n\}\nhtml\.t-monochrome\{.*?\n\}", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
     static string? _themeCss;
     public static event Action? ThemeChanged;
     static string _sysCss = "";

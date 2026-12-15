@@ -18,6 +18,7 @@ h2{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.7px;co
 .sw.calm i:nth-child(1){background:#EFE9E1}.sw.calm i:nth-child(2){background:#F8F4EE}.sw.calm i:nth-child(3){background:#687F6E}
 .sw.gold i:nth-child(1){background:#19171B}.sw.gold i:nth-child(2){background:#252628}.sw.gold i:nth-child(3){background:#D29F22}
 .sw.galaxy i:nth-child(1){background:#0A1026}.sw.galaxy i:nth-child(2){background:#142B52}.sw.galaxy i:nth-child(3){background:#D4B06A}
+.sw.monochrome i:nth-child(1){background:#1E1E20}.sw.monochrome i:nth-child(2){background:#2A2A2D}.sw.monochrome i:nth-child(3){background:#A8A8AB}
 .sw{font-size:0}
 .row{display:flex;align-items:center;gap:12px}
 .row.col{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px}.row.col>div:last-child{flex-wrap:wrap}
@@ -73,7 +74,7 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
 <script>
 const send=m=>window.chrome.webview.postMessage(m);
 let S={theme:"calm",bar:false,rel:"full"};
-const NAMES={calm:["Calm","clair"],gold:["Gold","sombre et doré"],galaxy:["Galaxy","bleu nuit et or"]};
+const NAMES={calm:["Calm","clair"],gold:["Gold","sombre et doré"],galaxy:["Galaxy","bleu nuit et or"],monochrome:["Monochrome","gris sombre"]};
 function draw(){
   document.getElementById("themes").innerHTML=Object.keys(NAMES).map(k=>`<button class="th${S.theme===k?' on':''}" data-th="${k}"><div class="sw ${k}"><i></i><i></i><i></i></div><b>${NAMES[k][0]}</b><div class="sub" style="margin:0">${NAMES[k][1]}</div></button>`).join("");
   document.getElementById("sys").className="sw2"+(S.sys?" on":"");
