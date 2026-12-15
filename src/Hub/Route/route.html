@@ -330,6 +330,7 @@ $("q").oninput = draw; $("cat").onchange = draw; $("status").onchange = draw;
 window.chrome.webview.addEventListener("message", ev => {
   const m = ev.data;
   switch(m.t){
+    case "show": if(open.size){ open.clear(); draw(); } break;
     case "init": prepare(m.route.steps); // fallthrough
     case "done":
       done = new Set(m.done || []); quests = new Set(m.quests || []);
