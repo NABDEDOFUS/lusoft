@@ -85,8 +85,9 @@ public sealed class HubApp
         _win.SetTitle("LuSoft");
         // fenêtre : taille et état du dernier lancement
         int ww = int.TryParse(WebHost.PrefString("winW"), out var w0) ? w0 : 1180, wh = int.TryParse(WebHost.PrefString("winH"), out var h0) ? h0 : 780;
+        if (_cfg.FloatBar) { ww = 440; wh = 640; } // avec la barre flottante : colonne étroite à côté du jeu, comme sous Windows
         _win.SetDefaultSize(Math.Clamp(ww, 360, 4000), Math.Clamp(wh, 300, 3000));
-        if (WebHost.PrefBool("winMax") == true) _win.Maximize();
+        if (WebHost.PrefBool("winMax") == true && !_cfg.FloatBar) _win.Maximize();
         var row = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
         // la WebView garde sa plus grande largeur demandée : on la loge dans un conteneur de largeur fixe pour pouvoir re-réduire
         _navHost = Gtk.ScrolledWindow.New();
@@ -156,6 +157,7 @@ public sealed class HubApp
 
     void SaveWindow()
     {
+        if (_cfg.FloatBar) return; // la taille étroite du mode barre flottante ne remplace pas la taille normale
         bool max = _win.IsMaximized();
         WebHost.SetPref("winMax", max);
         // taille normale : pendant le Stuff, celle d'avant l'agrandissement

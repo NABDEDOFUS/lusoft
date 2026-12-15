@@ -25,7 +25,7 @@ function activate(id) {
 const docked = new Set();
 function dock(w) {
     const c = String(w.caption);
-    if (!c.startsWith("LuSoft \u00b7 ") || docked.has(wid(w))) return;
+    if (!(c.startsWith("LuSoft \u00b7 ") || c === "LuSoft") || docked.has(wid(w))) return; // fenêtres d'onglet et hub
     const all = workspace.windowList().filter(isHub);
     const bar = all.find(x => String(x.caption) === "LuSoft Barre");
     const g = w.frameGeometry;
