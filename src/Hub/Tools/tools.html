@@ -706,7 +706,7 @@ function statsOf(st){
   const tot=new Map();
   const add=([c,a,z])=>{ const t=tot.get(c)||[0,0]; t[0]+=a; t[1]+=z||a; tot.set(c,t); };
   const inSet=new Map();
-  Object.entries(st.eq).forEach(([k,id])=>{ const it=SItems.get(id); if(it){ const fv=((st.fm||{})[k]||{}).v||{}; it[5].forEach(([c,a,z])=>fv[c]==null?add([c,a,z]):add([c,fv[c],fv[c]])); if(it[7]) inSet.set(it[7],(inSet.get(it[7])||0)+1); } });
+  Object.entries(st.eq).forEach(([k,id])=>{ const it=SItems.get(id); if(it){ const fv=((st.fm||{})[k]||{}).v||{}; it[5].forEach(([c,a,z])=>fv[c]==null?add([c,a,z]):add([c,fv[c],fv[c]])); Object.entries(fv).forEach(([c,v])=>{ if(!it[5].some(e=>e[0]==c)) add([+c,v,v]); }); if(it[7]) inSet.set(it[7],(inSet.get(it[7])||0)+1); } });
   Object.entries(st.exoC||{}).forEach(([c,v])=>add([+c,v,0])); // exos de caractéristiques ajoutés à la main
   inSet.forEach((n,sid)=>{ const b=((SD&&SD.sets)||{})[sid], bb=b&&(typeof b[0]==="string"?b[1]:b); if(bb&&n>1&&bb[n-1]) bb[n-1].forEach(add); }); // bonus de panoplie : total pour n pièces équipées
   return [...tot.entries()].sort((x,y)=>(SChars[x[0]]||"").localeCompare(SChars[y[0]]||"","fr"));
@@ -856,16 +856,20 @@ function fmDialog(st,key,it){
   const head=el("div","stdhead cen"); head.append(el("b",null,it[1]), xb);
   st.fm=st.fm||{}; const f=st.fm[key]=st.fm[key]||{v:{}}; f.v=f.v||{};
   const grid=el("div","fmgrid");
-  it[5].forEach(([c,a,z])=>{ const ic=statIcon(c); if(!ic) return; const r=el("div","fmrow"), cur=f.v[c]!=null?f.v[c]:(z||a);
+  const rows=it[5].map(e=>[e[0],e[1],e[2]]); Object.keys(f.v).forEach(c=>{ if(!rows.some(e=>e[0]==c)) rows.push([+c,0,0]); });
+  const draw1=()=>{ grid.textContent=""; rows.forEach(([c,a,z])=>{ const ic=statIcon(c); if(!ic) return; const r=el("div","fmrow"), cur=f.v[c]!=null?f.v[c]:(z||a);
     const inp=el("input"); inp.type="number"; inp.value=cur; inp.oninput=()=>{ const v=parseInt(inp.value); if(isNaN(v)) delete f.v[c]; else f.v[c]=Math.max(-9999,Math.min(9999,v)); };
-    r.append(el("span",null,String(z||a)), el("span",null,"▸"), inp, statImg(ic[1],ic[2]), el("em",null,ic[3])); grid.append(r); });
+    r.append(el("span",null,String(z||a)), el("span",null,"▸"), inp, statImg(ic[1],ic[2]), el("em",null,ic[3])); grid.append(r); }); };
+  draw1();
+  const addS=el("select"); addS.append(new Option("+ Ajouter une stat","")); Object.entries(SChars).filter(([id])=>statIcon(+id)&&!rows.some(e=>e[0]==id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).forEach(([id,n])=>addS.append(new Option(n,id)));
+  addS.onchange=()=>{ if(!addS.value) return; const c=+addS.value; f.v[c]=0; rows.push([c,0,0]); addS.querySelector("option[value='"+c+"']").remove(); addS.value=""; draw1(); };
   const xs=el("select"); [["","------"],["PA","PA"],["PM","PM"],["PO","PO"]].forEach(([v,n])=>xs.append(new Option(n,v)));
   xs.value=f.x||""; xs.onchange=()=>{ st.exo=st.exo||{}; if(f.x) st.exo[f.x]=0; f.x=xs.value||undefined; if(f.x) st.exo[f.x]=1; };
   const xr=el("div","fmrow"); xr.append(el("span",null,"Exo"), el("span",null,"▸"), xs);
   const clr=el("button","wood","Supprimer la FM de l'objet"); clr.onclick=()=>{ if(f.x&&st.exo) st.exo[f.x]=0; delete st.fm[key]; close(); };
   const foot=el("div","stfoot"); foot.append(clr);
   if(key==="arme"){ const g=el("button","wood","Gravure Vol de Vie"); g.onclick=()=>{ back.remove(); document.removeEventListener("keydown",esc); gravDialog(st); }; foot.append(g); }
-  box.append(head,grid,xr,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
+  box.append(head,grid,addS,xr,foot); back.append(box); back.onclick=e=>{ if(e.target===back) close(); };
   document.addEventListener("keydown",esc); document.body.append(back);
 }
 // ajout d'un exo de caractéristique (Force, Critique, Dommages…) : s'ajoute aux totaux
