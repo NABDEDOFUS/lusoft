@@ -42,7 +42,9 @@ document.addEventListener("mousedown",e=>{
   if(!b)return send({t:"drag"}); // glisser la barre n'importe où (sauf sur un bouton)
   if(b.dataset.tab)send({t:"tab",id:b.dataset.tab});else if(b.dataset.hub)send({t:"showHub"});else send({t:"focus",name:b.dataset.n});
 });
-window.chrome.webview.addEventListener("message",ev=>{if(ev.data.t==="state"){open=ev.data.open||[];chars=ev.data.chars!==false;draw(ev.data.accounts);}});
+// la page mesure son contenu : la fenêtre prend exactement cette hauteur (pas de vide en bas)
+function report(){const b=document.getElementById("bar"),k=b.lastElementChild;if(k)send({t:"size",h:Math.ceil(k.getBoundingClientRect().bottom+5),iw:window.innerWidth});}
+window.chrome.webview.addEventListener("message",ev=>{if(ev.data.t==="state"){open=ev.data.open||[];chars=ev.data.chars!==false;draw(ev.data.accounts);requestAnimationFrame(report);}});
 window.setTheme=name=>{document.documentElement.className="t-"+name};
 draw([]);send({t:"ready"});
 </script>

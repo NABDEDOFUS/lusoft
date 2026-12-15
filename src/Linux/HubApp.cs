@@ -396,6 +396,18 @@ public sealed class HubApp
         return win;
     }
 
+    int _barH;
+    /// Taille de la barre : une fenêtre non redimensionnable ne rétrécit pas toute seule, on la rend redimensionnable le temps du changement.
+    void ResizeBar(int h)
+    {
+        if (_barWin == null || h == _barH) return;
+        _barH = h;
+        _barWin.SetResizable(true);
+        _barWin.SetSizeRequest(52, h);
+        _barWin.SetDefaultSize(52, h);
+        GLib.Functions.TimeoutAdd(0, 150, () => { _barWin?.SetResizable(false); return false; });
+    }
+
     void ToggleBar(bool on)
     {
         _cfg.FloatBar = on; _cfg.Save();
@@ -448,6 +460,9 @@ public sealed class HubApp
                 case "showHub": _win.Present(); break;
                 case "drag": // déplacement natif de la fenêtre (Wayland : seul le compositeur la déplace)
                     if (_barPress is var (dev, time, px, py) && _barWin?.GetSurface() is Gdk.Toplevel top && dev != null) top.BeginMove(dev, 1, px, py, time);
+                    break;
+                case "size": // hauteur du contenu de la barre (px CSS) -> px de la fenêtre
+                    if (m.GetProperty("iw").GetDouble() is > 0 and var iw) ResizeBar((int)Math.Ceiling(m.GetProperty("h").GetDouble() * 52 / iw));
                     break;
                 case "tab": ToggleTab(m.GetProperty("id").GetString() ?? ""); break;
             }
@@ -510,7 +525,7 @@ public sealed class HubApp
         string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["chars"] = BarChars, ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
         _bar.SendRaw(floatJson);
         _radial.SendRaw(floatJson);
-        if (_barWin != null) { int bh = 336 + (BarChars ? accounts.Count * 44 + 9 : 0); _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
+        
     }
 
     void OnProfileSwitched(string? deleted)
