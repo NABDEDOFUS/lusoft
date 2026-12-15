@@ -861,7 +861,6 @@ function condLines(it){
 function itemTip(d,it,xf,fl){
   const move=e=>{ if(!tipEl) return; const w=tipEl.offsetWidth, h=tipEl.offsetHeight; let x=e.clientX+16, y=e.clientY+16; if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=y+"px"; };
   d.onmouseenter=e=>{ hideTip(); tipEl=el("div","itip"); tipEl.append(el("b",null,it[1]));
-    if(d.oncontextmenu){ const h=el("div","sub","Clic droit : forgemagie de l'objet"); h.style.fontSize="14px"; h.style.marginBottom="8px"; tipEl.append(h); }
     (fl||[]).forEach(l=>{ const x=el("div",statColor(l),l); x.style.fontWeight="700"; tipEl.append(x); });
     if(d.dataset.vol) tipEl.append(el("div","el-"+d.dataset.vol.toLowerCase(),"Vol de vie "+d.dataset.vol+" (10 %)"));
     useful(it[6]||[]).map(l=>xf?xf(l):l).forEach((l,i)=>{ const c=(TIPC.find(([re])=>re.test(l))||[])[1]; const x=el("div",c?"el-"+c:null,l); x.style.fontWeight="400"; if(i===0&&/\bPA\b.*Portée/.test(l)) x.style.marginBottom="8px"; /* résumé d'arme (PA · Portée · Critique) séparé des effets */ tipEl.append(x); });
