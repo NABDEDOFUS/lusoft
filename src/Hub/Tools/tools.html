@@ -749,7 +749,7 @@ function dmgLines(a,f,crit,own){
   const g=grouped(a.filter(t=>t!==own)); // le nom du sort seul n'apprend rien
   g.rest.forEach(t=>{
     const m=t.match(DMG);
-    if(!m){ d.append(el("span",null,t)); return; }
+    if(!m){ if(!/\d/.test(t)&&t.length>20) return; d.append(el("span",null,t)); return; } // phrases descriptives sans chiffre : retirées
     const min=+m[1], max=m[2]===undefined?min:+m[2];
     // « meilleur élément » : celui qui tape le plus fort avec ce stuff
     const elem=ELEMS[m[4]] ? m[4] : Object.keys(ELEMS).reduce((best,e)=>hit(f,min,max,m[3],e,crit)[1]>hit(f,min,max,m[3],best,crit)[1]?e:best,"Terre");
