@@ -28,28 +28,29 @@ function dock(w) {
     if (!c.startsWith("LuSoft \u00b7 ") || docked.has(wid(w))) return;
     const all = workspace.windowList().filter(isHub);
     const bar = all.find(x => String(x.caption) === "LuSoft Barre");
+    const g = w.frameGeometry;
+    if (g.width < 100) return; // taille pas encore connue : on réessaie au prochain changement de géométrie
     docked.add(wid(w));
     if (!bar) return;
-    const area = workspace.clientArea(KWin.MaximizeArea, bar), b = bar.frameGeometry, g = w.frameGeometry, gap = 4;
+    const area = workspace.clientArea(KWin.MaximizeArea, bar), b = bar.frameGeometry, gap = 4;
     const used = all.filter(x => x !== w && String(x.caption).startsWith("LuSoft") && String(x.caption) !== "LuSoft Roue" && !x.minimized).map(x => x.frameGeometry);
-    const below = b.y + b.height / 2 < area.y + area.height / 2;
-    let y = below ? b.y + b.height + gap : b.y - g.height - gap;
-    let x = b.x;
-    // glisser vers la droite (ou la gauche si la barre est dans la moitié droite) tant que ça recouvre une fenêtre déjà posée
+    // barre verticale : fenêtres à côté d'elle, haut aligné, puis à la suite en s'éloignant (côté de l'écran où il y a de la place)
     const dir = b.x + b.width / 2 < area.x + area.width / 2 ? 1 : -1;
+    const y = Math.max(area.y, Math.min(b.y, area.y + area.height - g.height));
+    let x = dir > 0 ? b.x + b.width + gap : b.x - g.width - gap;
     for (let i = 0; i < 12; i++) {
         const hit = used.find(r => x < r.x + r.width && x + g.width > r.x && y < r.y + r.height && y + g.height > r.y);
         if (!hit) break;
         x = dir > 0 ? hit.x + hit.width + gap : hit.x - g.width - gap;
     }
     x = Math.max(area.x, Math.min(x, area.x + area.width - g.width));
-    y = Math.max(area.y, Math.min(y, area.y + area.height - g.height));
     w.frameGeometry = { x: Math.round(x), y: Math.round(y), width: g.width, height: g.height };
 }
 
 function decorate(w) {
     if (!isHub(w)) return;
     dock(w);
+    w.frameGeometryChanged.connect(() => dock(w));
     const apply = () => {
         const c = String(w.caption);
         if (c !== "LuSoft Barre" && c !== "LuSoft Roue") return;

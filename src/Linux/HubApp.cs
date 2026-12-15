@@ -183,7 +183,7 @@ public sealed class HubApp
         var w = Gtk.Window.New();
         w.SetApplication(_app);
         w.SetTitle("LuSoft · " + panel.Name);
-        w.SetDefaultSize(id == "accounts" ? 420 : 760, 720);
+        w.SetDefaultSize(id == "accounts" ? 420 : _cfg.FloatBarWindows ? 440 : 760, _cfg.FloatBarWindows ? 640 : 720); // colonne étroite à côté du jeu comme sous Windows
         w.SetChild(panel.Widget);
         w.OnCloseRequest += (_, _) =>
         {
