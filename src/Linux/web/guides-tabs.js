@@ -86,7 +86,6 @@
  .g{padding:8px 10px;gap:8px;border-radius:14px}.g .name{font-size:14.5px}
  .gi{width:32px;height:32px;font-size:12px}
  #reader .rhead{flex-wrap:wrap;gap:6px;padding:8px 10px}
- #reader .rtitle{display:none}
  #reader .rhead .nav{flex:1 1 100%;justify-content:flex-end}
  #reader .place{padding:6px 10px;gap:8px}
  #reader .rfoot{padding:8px 10px}
