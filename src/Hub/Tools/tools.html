@@ -333,7 +333,15 @@ html.t-galaxy{--ava:radial-gradient(circle at 40% 35%,#1E3A66,#0D1A38)}
 .stlayout .sprow span:not(.spn){display:flex;align-items:center;gap:6px}
 .stlayout .spcard{container-type:inline-size}
 .psel{cursor:pointer;opacity:.5;outline:2px solid transparent;outline-offset:-2px}.psel.on{opacity:1;outline-color:var(--gold);background:var(--hover)}
-.stdlg .list{max-height:62vh;overflow:auto}
+.psbox{max-height:92vh;overflow:auto;min-width:min(520px,94vw)}
+.pt2{text-align:center;color:var(--sub);margin:8px 0 4px;font-size:14px}
+.ptiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.ptile{position:relative;width:118px;padding:10px 6px 8px;border-radius:12px;background:var(--input);box-shadow:var(--shin);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-weight:600;font-size:13px;opacity:.5;cursor:pointer}
+.ptile img{width:64px;height:64px;object-fit:contain}
+.ptile.on{opacity:1}
+.ptile .pck{display:none;position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-style:normal;font-size:14px;line-height:22px}
+.ptile.on .pck{display:block}
+.ptiles .ptile:not(:has(.pck)){opacity:1;cursor:default;background:none;box-shadow:none}
 .itip{position:fixed;z-index:60;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:var(--sh);font-size:15px;line-height:1.5;pointer-events:none;color:var(--text)}
 .itip b{display:block;font-size:18px;font-weight:700;margin-bottom:4px}
 .exo{flex:none;margin-left:auto;border:1px solid var(--border);background:var(--input);color:var(--sub);border-radius:6px;font-size:11px;line-height:1;padding:2px 5px;cursor:pointer}.exo.on{background:var(--gold);border-color:var(--gold);color:var(--onacc)}
@@ -1129,27 +1137,28 @@ let rQ="", rMin=1, rMax=200, rStats=new Set(), rCat="0";
 // tous les autres objets du jeu : chargés seulement quand on les demande
 let ALL=null, allAsked=false, allMsg="";
 // panoplies : nom, pièces connues, bonus complet ; un clic équipe toutes les pièces
-// choix des pièces d'une panoplie à équiper (toutes cochées par défaut)
+// choix des pièces d'une panoplie à équiper : tuiles à sélectionner, puis les objets qui seront remplacés
 function setDialog(x,st){
-  const back=el("div","stdlg"), box=el("div","card"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); };
+  const back=el("div","stdlg"), box=el("div","card psbox"), close=()=>{ back.remove(); document.removeEventListener("keydown",esc); };
   const esc=e=>{ if(e.key==="Escape") close(); };
   const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
-  const head=el("div","stdhead"); head.append(el("b",null,x.n), xb);
-  const checks=[], list=el("div","list items");
+  const head=el("div","stdhead"); head.append(el("b",null,"Équiper la panoplie"), xb);
+  const sel=new Set(x.items.map(i=>i[0])), grid=el("div","ptiles"), repl=el("div","ptiles");
+  const img=it=>{ const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt=""; return im; };
+  const tile=(it,extra)=>{ const t=el("div","ptile"+(extra||"")); t.title=it[1]; t.append(img(it), el("span",null,it[1])); return t; };
+  const plan=()=>{ const sim={...st.eq}, out=[]; x.items.filter(i=>sel.has(i[0])).forEach(it=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(!keys.length) return;
+      const k=keys.find(k=>sim[k]==null)||keys[0]; if(st.eq[k]!=null&&st.eq[k]!==it[0]&&!out.some(o=>o[0]===k)) out.push([k,SItems.get(st.eq[k])]); sim[k]=it[0]; }); return {sim,out}; };
+  const drawRepl=()=>{ repl.textContent=""; const {out}=plan(); rt.style.display=repl.style.display=out.length?"":"none"; out.forEach(([,it])=>{ if(it) repl.append(tile(it)); }); };
   x.items.slice().sort((a,c)=>a[4]-c[4]||a[1].localeCompare(c[1],"fr")).forEach(it=>{
-    const row=el("div","rec psel on"), cb={checked:true}; checks.push([cb,it]);
-    row.onclick=()=>{ cb.checked=!cb.checked; row.classList.toggle("on",cb.checked); }; // sélection : surbrillance, pas de case à cocher
-    const im=el("img"); im.src="https://api.dofusdb.fr/img/items/"+it[2]+".png"; im.referrerPolicy="no-referrer"; im.alt="";
-    const nm=el("div","nm"); nm.append(el("b",null,it[1]), el("span",null,"Niv. "+it[3]), statLines(it[6]||[]));
-    row.append(im,nm); list.append(row);
-  });
+    const t=tile(it," on"); t.append(el("i","pck","✓")); t.onclick=()=>{ if(sel.has(it[0])) sel.delete(it[0]); else sel.add(it[0]); t.classList.toggle("on",sel.has(it[0])); drawRepl(); }; grid.append(t); });
+  const rt=el("div","pt2","Les objets suivants seront remplacés :");
   const cancel=el("button","wood","Annuler"); cancel.onclick=close;
-  const good=el("button","wood on","Équiper la sélection");
-  good.onclick=()=>{ let n=0; checks.forEach(([cb,it])=>{ if(!cb.checked) return; const keys=TYPE_SLOTS[it[4]]||[]; if(keys.length){ st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; n++; } }); close(); S.stuffTab="eq"; pickSlot=null; save(); draw(); toast(n+" pièce"+(n>1?"s":"")+" équipée"+(n>1?"s":"")+" : "+x.n); };
+  const good=el("button","wood on","Équiper");
+  good.onclick=()=>{ const {sim}=plan(), n=sel.size; Object.keys(sim).forEach(k=>{ st.eq[k]=sim[k]; }); close(); S.stuffTab="eq"; pickSlot=null; save(); draw(); toast(n+" pièce"+(n>1?"s":"")+" équipée"+(n>1?"s":"")+" : "+x.n); };
   const foot=el("div","stfoot"); foot.append(cancel,good);
-  box.append(head,list,foot); back.append(box);
+  box.append(head, el("div","pt2","Choisis les objets à équiper :"), grid, rt, repl, foot); back.append(box);
   back.onclick=e=>{ if(e.target===back) close(); };
-  document.addEventListener("keydown",esc); document.body.append(back);
+  drawRepl(); document.addEventListener("keydown",esc); document.body.append(back);
 }
 function fillSets(list,st,f,max){
   const pieces=new Map(); SItems.forEach(it=>{ if(it[7]>0){ if(!pieces.has(it[7])) pieces.set(it[7],[]); pieces.get(it[7]).push(it); } });
