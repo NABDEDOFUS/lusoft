@@ -22,6 +22,7 @@ public sealed class RoutePanel : WebTabPanel
     {
         public HashSet<int> Steps { get; set; } = new();
         public HashSet<string> Quests { get; set; } = new();
+        public Dictionary<int, int> Last { get; set; } = new(); // étape de chaque guide à la dernière synchro : un recul décoche la route
     }
 
     public RoutePanel(HubConfig cfg, FileLog log) : base(log, "route.html", "Route", "Chargement de la route…")
@@ -44,7 +45,7 @@ public sealed class RoutePanel : WebTabPanel
         {
             Directory.CreateDirectory(_dir);
             string tmp = PathOf(_profile) + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(new Progress { Steps = new(_prog.Steps.OrderBy(i => i)), Quests = new(_prog.Quests.OrderBy(q => q)) }));
+            File.WriteAllText(tmp, JsonSerializer.Serialize(new Progress { Steps = new(_prog.Steps.OrderBy(i => i)), Quests = new(_prog.Quests.OrderBy(q => q)), Last = _prog.Last }));
             File.Move(tmp, PathOf(_profile), overwrite: true);
         }
         catch (Exception ex) { Log.Write("Route : sauvegarde impossible : " + ex.Message); }
@@ -122,10 +123,27 @@ public sealed class RoutePanel : WebTabPanel
                 foreach (var (title, end) in GuideStore.QuestEnds(gid)) if (p.cur > end) passed.Add(QuestKey(title));
             }
 
+        // guides revenus en arrière depuis la dernière synchro : leurs quêtes et étapes ne sont plus faites
+        var back = new HashSet<int>(prog.Where(kv => _prog.Last.TryGetValue(kv.Key, out int was) && kv.Value.cur < was).Select(kv => kv.Key));
+        var undone = new HashSet<string>();
+        foreach (var st in steps)
+            foreach (var g in st?["gp"]?.AsArray() ?? new JsonArray())
+            {
+                int gid = GuideStore.Int(g?["id"]);
+                if (!back.Contains(gid)) continue;
+                foreach (var (title, end) in GuideStore.QuestEnds(gid)) if (prog[gid].cur <= end) undone.Add(QuestKey(title));
+            }
+
         bool changed = false;
+        foreach (var kv in prog) if (!_prog.Last.TryGetValue(kv.Key, out int l) || l != kv.Value.cur) { _prog.Last[kv.Key] = kv.Value.cur; changed = true; }
         foreach (var st in steps)
         {
             int id = GuideStore.Int(st?["id"]);
+            if (back.Count > 0 && (st?["gp"]?.AsArray() ?? new JsonArray()).Any(g => back.Contains(GuideStore.Int(g?["id"]))) && !(st!["gp"]!.AsArray().All(g => Finished(GuideStore.Int(g?["id"]))))
+                && _prog.Steps.Remove(id)) changed = true;
+            var qs = st?["quetes"]?.AsArray() ?? new JsonArray();
+            for (int j = 0; j < qs.Count; j++)
+                if (undone.Contains(QuestKey(GuideStore.Str(qs[j]?["t"]))) && !passed.Contains(QuestKey(GuideStore.Str(qs[j]?["t"]))) && _prog.Quests.Remove(id + ":" + j)) changed = true;
             var gps = st?["gp"]?.AsArray();
             if (gps is { Count: > 0 } && !_prog.Steps.Contains(id) && gps.All(g => Finished(GuideStore.Int(g?["id"]))))
             { _prog.Steps.Add(id); changed = true; }
