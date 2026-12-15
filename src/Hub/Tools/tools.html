@@ -521,7 +521,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .stcard b{font-family:var(--display);font-weight:normal;color:var(--text);font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stcard:hover{background:var(--hover)}
 .stdlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
-.exogrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.exorow{display:flex;gap:8px;align-items:center}.exorow input{width:64px;flex:none}.exorow .sname{margin-left:8px}
+.exosec{border-top:1px solid var(--border);padding-top:8px;margin-top:4px}.exosec:first-child{border:0;margin:0;padding:0}.exogrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.exocol{display:flex;flex-direction:column;gap:4px}.exorow{display:flex;gap:8px;align-items:center}.exorow input{width:64px;flex:none}.exorow .sname{margin-left:8px}
 .stdlg .card{width:100%;max-width:580px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
 .gravgrid{display:flex;flex-direction:column;gap:6px}.gravrow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.gravtile{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid var(--line);background:var(--input);border-radius:8px;color:var(--text);font-size:16px;cursor:pointer}.gravtile.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .stdhead.cen{justify-content:center;position:relative}.stdhead.cen .wood{position:absolute;right:0}
@@ -919,9 +919,13 @@ function exoDialog(st,shown,lab){
   const xb=el("button","wood","×"); xb.setAttribute("aria-label","Fermer"); xb.onclick=close;
   const head=el("div","stdhead"); head.append(el("b",null,"Exos : modifier les valeurs"), xb);
   const hint=el("div","pt2","Change une valeur : la différence est ajoutée en exo (positif ou négatif).");
-  const grid=el("div","exogrid"), ins=[];
-  Object.entries(SChars).filter(([id])=>statIcon(+id)).sort((a,c)=>a[1].localeCompare(c[1],"fr")).filter((e,i,t)=>t.findIndex(o=>o[1]===e[1])===i).forEach(([id,n])=>{
-    const cur=shown(id), inp=el("input"); inp.type="number"; inp.value=cur; inp.className="lv"; const r=el("label","exorow"); r.append(inp,lab(+id,n)); grid.append(r); ins.push([id,cur,inp]); });
+  const ins=[], grid=el("div","exosecs");
+  const col=ids=>{ const c=el("div","exocol"); ids.filter(id=>statIcon(id)).forEach(id=>{ const cur=shown(id), inp=el("input"); inp.type="number"; inp.value=cur; inp.className="lv"; const r=el("label","exorow"); r.append(inp,lab(id,SChars[id]||statIcon(id)[3])); c.append(r); ins.push([id,cur,inp]); }); return c; };
+  // même disposition que DofusBook : [titre, colonne gauche, colonne droite]
+  [["",[1,23,19,11,12,10,15,13,14],[25,44,18,26,49,48,78,79]],
+   ["Dommages",[16,92,88,89,90,91,86],[84,122,123,125,120]],
+   ["Résistances",[58,54,55,56,57,37,33,34],[35,36,87,85,124,121,142]],
+   ["",[27,28,82,83],[40,70,69,50]]].forEach(([t,l,r])=>{ const sec=el("div","exosec"); if(t) sec.append(el("div","sphead",t)); const g=el("div","exogrid"); g.append(col(l),col(r)); sec.append(g); grid.append(sec); });
   const cancel=el("button","wood","Annuler"); cancel.onclick=close;
   const ok=()=>{ st.exoC=st.exoC||{}; ins.forEach(([id,cur,inp])=>{ const v=parseInt(inp.value); if(!Number.isFinite(v)||v===cur) return; const t=Math.max(-9999,Math.min(9999,(st.exoC[id]||0)+v-cur)); if(t) st.exoC[id]=t; else delete st.exoC[id]; }); close(); save(); draw(); };
   const good=el("button","wood on","Valider"); good.onclick=ok;
