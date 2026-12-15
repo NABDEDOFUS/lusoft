@@ -76,20 +76,28 @@ public sealed class FloatBar : Form
     /// Aimantation aux bords de la zone de travail : le corps de la barre (sans son ombre) se colle à moins de Snap px d'un bord.
     static readonly int Snap = Theme.Px(12);
 
+    // Windows propose la nouvelle place à partir de la place actuelle (déjà aimantée) : on suit donc nous-mêmes la place « libre »
+    // (celle de la souris), sinon la barre resterait collée tant que la souris avance par petits pas.
+    Rectangle _start;
+    Point _startMouse;
+    bool _moving;
+
     protected override void DefWndProc(ref Message m)
     {
-        if (m.Msg == 0x0216 /* WM_MOVING */)
+        if (m.Msg == 0x0231 /* WM_ENTERSIZEMOVE */) { _moving = true; _start = Bounds; _startMouse = Cursor.Position; }
+        else if (m.Msg == 0x0232 /* WM_EXITSIZEMOVE */) _moving = false;
+        else if (m.Msg == 0x0216 /* WM_MOVING */ && _moving)
         {
             var r = System.Runtime.InteropServices.Marshal.PtrToStructure<RECT>(m.LParam);
-            var wa = Screen.FromRectangle(Rectangle.FromLTRB(r.L, r.T, r.R, r.B)).WorkingArea;
-            int bl = r.L + Shadow, bt = r.T + Shadow, br = bl + _body.Width, bb = bt + _body.Height;
+            var mouse = Cursor.Position; // place « libre » = départ + déplacement de la souris, indépendante de la place aimantée
+            var _free = new Rectangle(_start.X + mouse.X - _startMouse.X, _start.Y + mouse.Y - _startMouse.Y, _start.Width, _start.Height);
+            var wa = Screen.FromRectangle(_free).WorkingArea;
+            int bl = _free.X + Shadow, bt = _free.Y + Shadow, br = bl + _body.Width, bb = bt + _body.Height;
             int dx = Math.Abs(bl - wa.Left) <= Snap ? wa.Left - bl : Math.Abs(br - wa.Right) <= Snap ? wa.Right - br : 0;
             int dy = Math.Abs(bt - wa.Top) <= Snap ? wa.Top - bt : Math.Abs(bb - wa.Bottom) <= Snap ? wa.Bottom - bb : 0;
-            if (dx != 0 || dy != 0)
-            {
-                r.L += dx; r.R += dx; r.T += dy; r.B += dy;
-                System.Runtime.InteropServices.Marshal.StructureToPtr(r, m.LParam, false);
-            }
+            var o = new Rectangle(_free.X + dx, _free.Y + dy, _free.Width, _free.Height);
+            r.L = o.Left; r.T = o.Top; r.R = o.Right; r.B = o.Bottom;
+            System.Runtime.InteropServices.Marshal.StructureToPtr(r, m.LParam, false);
             m.Result = (IntPtr)1;
             return;
         }
