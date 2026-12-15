@@ -387,6 +387,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .fcol .slot img{width:22px;height:22px}
 .fperso{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;background:var(--input);box-shadow:var(--shin);min-height:150px;text-align:center;font-size:12px;color:var(--sub);padding:6px}
 .fperso img{width:96px;height:96px;object-fit:contain}
+.fperso>:first-child{margin-top:auto}.fperso>.fmbtn{margin-top:auto}
 .stats-lines{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--sub);margin-top:3px}
 .spell{align-items:flex-start}
 .el-neutre,.el-terre,.el-feu,.el-eau,.el-air,.el-vit,.el-sag,.el-pa,.el-pm,.el-po{font-weight:600}
@@ -1231,7 +1232,7 @@ function drawStuff(b){
   if(fmE.length){ const c=el("div","spcard"), g=el("div","spgrid"), x=el("div","spcol"), y=el("div","spcol");
     fmE.forEach((e,i)=>{ const d=sp(e.v,"",e.id); if(e.k){ d.title="Clic : retirer cet exo"; d.style.cursor="pointer"; d.onclick=()=>{ delete st.exoC[e.k]; save(); draw(); }; } (i%2?y:x).append(d); });
     g.append(x,y); c.append(el("div","sphead","Forgemagie globale"),g); fright.append(c); } // visible seulement quand un exo est posé
-  const addExo=el("button","wood","Forgemagie"); addExo.title="Exos : modifier les valeurs du stuff"; addExo.onclick=()=>exoDialog(st,shown,lab); perso.append(addExo); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
+  const addExo=el("button","wood fmbtn","Forgemagie"); addExo.title="Exos : modifier les valeurs du stuff"; addExo.onclick=()=>exoDialog(st,shown,lab); perso.append(addExo); // dommages et résistances : colonne de droite (sous la figure en fenêtre moyenne)
   const lvRow=el("div","flv"), lvIn=el("input"); lvIn.type="number"; lvIn.min=1; lvIn.max=200; lvIn.value=st.lv;
   lvIn.onchange=()=>{ st.lv=Math.min(200,Math.max(1,parseInt(lvIn.value)||200)); save(); draw(); };
   lvRow.append(el("b",null,"Niveau"), lvIn);
