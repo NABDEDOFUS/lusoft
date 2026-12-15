@@ -8,9 +8,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LuSoft-Hub</AssemblyName><Product>LuSoft</Product><ApplicationIcon>..\Shared\lusoft.ico</ApplicationIcon>
     <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
-    <Version>1.0.53</Version>
+    <Version>1.0.54</Version>
     <!-- WebView2 (onglets Guides et Boss) : sa DLL native doit être embarquée dans l'exe unique -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- suit l'échelle Windows (125 %, 150 %…) : sans ça, l'appli est étirée par Windows -->
+    <EnableWindowsFormsHighDpi>true</EnableWindowsFormsHighDpi>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
 
   <ItemGroup>

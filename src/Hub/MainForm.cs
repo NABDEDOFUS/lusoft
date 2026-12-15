@@ -319,7 +319,7 @@ public sealed class MainForm : Form
             host.Padding = i >= 3 ? Padding.Empty : Theme.Pad(14, 12, 14, 12);
             _nav.Tools = i == 3 ? _guides.Toolbar : i == 5 ? _metamob.Toolbar : i == 6 ? _tools.Toolbar : i == 7 ? _boss.Toolbar : null;
             if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); } // page préparée à la première ouverture, liste rechargée ensuite
-            if (i == 4) { _ = _route.EnsureStartedAsync(); _route.Activated(); }
+            if (i == 4) { _guides.FlushProfile(); _ = _route.EnsureStartedAsync(); _route.Activated(); } // progression des guides écrite avant de la lire
             if (i == 5) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); }
             if (i == 6) { _ = _tools.EnsureStartedAsync(); _tools.Activated(); }
             else _tools.Deactivated(); // onglet Stuff : la fenêtre reprend sa taille normale en quittant Outils
@@ -403,7 +403,7 @@ public sealed class MainForm : Form
             AddFold(title, card);
         }
         AddFold("Thème", BuildThemeCard());
-        AddFold("Barre flottante", BuildFloatCard());
+        AddFold("Interface", BuildFloatCard());
         pBinds.Controls.Add(new ScrollHost(bindsLayout));
         // ===== PC distants =====
         var pRemote = NewPage();
@@ -823,7 +823,7 @@ public sealed class MainForm : Form
                 {
                     set(value);
                     _cfg.Save();
-                    Theme.SetLook(_cfg.PageZoom, _cfg.GuideZoom, _cfg.Relief);
+                    Theme.SetLook(_cfg.PageZoom, _cfg.GuideZoom, _cfg.Relief, _cfg.GuideFooter);
                     for (int k = 0; k < buttons.Count; k++) buttons[k].Highlight = values[k] == value;
                 };
                 buttons.Add(b);
@@ -836,6 +836,15 @@ public sealed class MainForm : Form
         Choice("Taille de la police", "Pages du hub (Guides, Boss, Outils...). Comptes et Options gardent leur taille.", percents, sizes, () => _cfg.PageZoom, v => _cfg.PageZoom = v);
         Choice("Taille du texte des guides", "Le texte de l'étape affichée.", percents, sizes, () => _cfg.GuideZoom, v => _cfg.GuideZoom = v);
         Choice("Relief et ombres", "Aucun : tout à plat. Léger : liseré et ombre courte.", new[] { "Aucun", "Léger", "Complet" }, new[] { 0, 1, 2 }, () => _cfg.Relief, v => _cfg.Relief = v);
+        var foot = new GoldCheck("Boutons Précédente / Suivante sous le texte") { BackColor = Theme.Card, Checked = _cfg.GuideFooter };
+        foot.CheckedChanged += () =>
+        {
+            _cfg.GuideFooter = foot.Checked;
+            _cfg.Save();
+            Theme.SetLook(_cfg.PageZoom, _cfg.GuideZoom, _cfg.Relief, _cfg.GuideFooter);
+        };
+        Add(foot, 34);
+        Add(Text("Masqués, on passe d'étape avec les flèches à côté de la barre ou les flèches du clavier.", 8f, Theme.SubText), 24);
         var top = new GoldCheck("Barre toujours au premier plan") { BackColor = Theme.Card, Checked = _cfg.FloatBarTopMost };
         top.CheckedChanged += () =>
         {

@@ -80,6 +80,7 @@ public class HubConfig
     public bool FloatBarTopMost { get; set; } = true;  // barre flottante au-dessus des autres fenêtres
     public int PageZoom { get; set; } = 100;           // taille des pages web du hub, en %
     public int GuideZoom { get; set; } = 100;          // taille du texte des guides, en %
+    public bool GuideFooter { get; set; } = true;      // boutons Précédente / Suivante sous le texte des guides
     public int Relief { get; set; } = 2;               // ombres : 0 aucune, 1 légères, 2 complètes
     public int? FloatBarX { get; set; }                // position mémorisée (null = bord droit de l'écran)
     public int? FloatBarY { get; set; }

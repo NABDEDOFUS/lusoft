@@ -19,7 +19,7 @@ static class Program
         ApplicationConfiguration.Initialize();
         if (Updater.RunAtStartup("LuSoft-Hub")) return; // nouvelle version lancée
         var look = HubConfig.Load();
-        Theme.SetLook(look.PageZoom, look.GuideZoom, look.Relief);
+        Theme.SetLook(look.PageZoom, look.GuideZoom, look.Relief, look.GuideFooter);
         Theme.Apply(look.Theme); // avant de créer les contrôles : ils prennent les couleurs du thème
         Application.Run(new MainForm());
     }
