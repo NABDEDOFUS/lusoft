@@ -23,6 +23,7 @@ sealed class TabWindow : Form
         Size = Theme.Sz(440, 640);
         MinimumSize = Theme.Sz(380, 420);
         StartPosition = FormStartPosition.Manual;
+        ShowInTaskbar = false; // seul le hub garde son icône
         TopMost = true; // comme le hub avec la barre flottante : visible au-dessus du jeu
         Padding = new Padding(Grip);
         Theme.RoundWindow(this, RoundFrame.Radius);
