@@ -22,7 +22,7 @@ function activate(id) {
 
 // Barre flottante et roue : toujours au-dessus, hors barre des tâches et Alt+Tab ; la roue s'ouvre sous la souris.
 // Fenêtre d'onglet (« LuSoft · Guides »…) : posée contre la barre flottante, à la première place libre en s'éloignant d'elle.
-const docked = new Set();
+const docked = new Set(), rememberers = new Map();
 function dock(w) {
     const c = String(w.caption);
     if (!(c.startsWith("LuSoft \u00b7 ") || c === "LuSoft") || docked.has(wid(w))) return; // fenêtres d'onglet et hub
@@ -31,8 +31,19 @@ function dock(w) {
     const g = w.frameGeometry;
     if (g.width < 100) return; // taille pas encore connue : on réessaie au prochain changement de géométrie
     docked.add(wid(w));
-    if (!bar) return;
-    const area = workspace.clientArea(KWin.MaximizeArea, bar), b = bar.frameGeometry, gap = 4;
+    const area0 = workspace.clientArea(KWin.MaximizeArea, bar || w);
+    const remember = () => { try { const f = w.frameGeometry; callDBus(SVC, OBJ, IFACE, "Shortcut", "winpos:" + c + "|" + [f.x, f.y, f.width, f.height].map(Math.round).join(",")); } catch (e) {} };
+    w.interactiveMoveResizeFinished.connect(remember);
+    rememberers.set(wid(w), remember);
+    callDBus(SVC, OBJ, IFACE, "Shortcut", "winget:" + c, r => {
+        const p = String(r || "").split(",").map(Number);
+        if (p.length === 4 && p.every(Number.isFinite)) {   // dernière place connue (position et taille), ramenée dans l'écran
+            const nw = Math.min(p[2], area0.width), nh = Math.min(p[3], area0.height);
+            w.frameGeometry = { x: Math.round(Math.max(area0.x, Math.min(p[0], area0.x + area0.width - nw))), y: Math.round(Math.max(area0.y, Math.min(p[1], area0.y + area0.height - nh))), width: Math.round(nw), height: Math.round(nh) };
+        } else if (bar) place();
+    });
+    function place() {
+    const area = area0, b = bar.frameGeometry, gap = 4;
     const used = all.filter(x => x !== w && String(x.caption).startsWith("LuSoft") && String(x.caption) !== "LuSoft Roue" && !x.minimized).map(x => x.frameGeometry);
     // barre verticale : fenêtres à côté d'elle, haut aligné, puis à la suite en s'éloignant (côté de l'écran où il y a de la place)
     const dir = b.x + b.width / 2 < area.x + area.width / 2 ? 1 : -1;
@@ -45,6 +56,7 @@ function dock(w) {
     }
     x = Math.max(area.x, Math.min(x, area.x + area.width - g.width));
     w.frameGeometry = { x: Math.round(x), y: Math.round(y), width: g.width, height: g.height };
+    }
 }
 
 function decorate(w) {
@@ -89,7 +101,7 @@ workspace.windowActivated.connect(w => {
     lastDofus = d;
 });
 workspace.windowAdded.connect(w => { watch(w); decorate(w); if (isDofus(w)) push(); });
-workspace.windowRemoved.connect(w => { if (isDofus(w)) { watched.delete(wid(w)); push(); } });
+workspace.windowRemoved.connect(w => { const rm = rememberers.get(wid(w)); if (rm) { rm(); rememberers.delete(wid(w)); } if (isDofus(w)) { watched.delete(wid(w)); push(); } });
 workspace.windowList().forEach(w => { watch(w); decorate(w); });
 
 // Seul le raccourci interne reste ici : les vrais raccourcis (Meta+F1..F5) sont enregistrés par le hub

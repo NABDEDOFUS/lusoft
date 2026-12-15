@@ -30,6 +30,9 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
     /// Position mémorisée de la barre flottante (« x,y » ou "") et déplacement fini.
     public Func<string>? BarPos;
     public Action<int, int>? BarMoved;
+    /// Place mémorisée d'une fenêtre du hub (clé = titre) : « x,y,l,h » ou "" ; et sa mémorisation.
+    public Func<string, string>? WinGet;
+    public Action<string, string>? WinSaved;
 
     public List<WinInfo> Windows { get { lock (_lock) return new(_windows); } }
     public string Active { get { lock (_lock) return _active; } }
@@ -143,6 +146,8 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
                     string name = req.GetBodyReader().ReadString();
                     string id;
                     if (name == "activate") { lock (_lock) { id = _pending; _pending = ""; } }
+                    else if (name.StartsWith("winget:")) id = WinGet?.Invoke(name[7..]) ?? "";
+                    else if (name.StartsWith("winpos:") && name.IndexOf('|') is int bar && bar > 7) { WinSaved?.Invoke(name[7..bar], name[(bar + 1)..]); id = ""; }
                     else if (name == "barget") id = BarPos?.Invoke() ?? "";
                     else if (name.StartsWith("barpos:")) { var xy = name[7..].Split(','); if (xy.Length == 2 && int.TryParse(xy[0], out int bx) && int.TryParse(xy[1], out int by)) BarMoved?.Invoke(bx, by); id = ""; }
                     else id = OnShortcut?.Invoke(name) ?? "";
