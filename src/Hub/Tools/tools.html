@@ -612,7 +612,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .card.rec{margin-bottom:10px}
 .sh.static+div{margin-top:4px}
 .list.items .pager{grid-column:1/-1}
-.list .pager{position:sticky;bottom:-3px;z-index:2;background:var(--card);box-shadow:0 -6px 0 var(--card);padding:8px 0 6px;margin:0}
+.pick>.pager{margin:8px 0 0;flex:none}
 .pick>.r>input:not(.lv){background:var(--bg)!important}
 .pager{display:flex;justify-content:center;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
 .pager .pg{min-width:32px;height:32px;padding:0 6px;border:0;border-radius:8px;background:var(--input);color:var(--text);cursor:pointer;font-family:var(--display)}
@@ -1238,6 +1238,7 @@ function drawStuff(b){
     box.append(statPicker(pStats));
     const list=el("div","list items");
     const fill=()=>{
+      box.querySelector(":scope>.pager")?.remove();
       list.textContent="";
       const f=plain(stuffQ);
       const rows=[...SItems.values()].filter(it=>def[2].includes(it[4]) && it[3]>=pMin && it[3]<=pMax && (!f||plain(it[1]).includes(f)) && [...pStats].every(c=>it[5].some(e=>e[0]===c)))
@@ -1252,7 +1253,7 @@ function drawStuff(b){
         row.onclick=()=>{ if(st.fm) delete st.fm[pickSlot]; st.eq[pickSlot]=it[0]; pickSlot=null; stuffQ=""; save(); draw(); };
         list.append(row);
       });
-      const pb=pagerBar(rows.length,per,pPage,k=>{ pPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
+      const pb=pagerBar(rows.length,per,pPage,k=>{ pPage=k; fill(); list.scrollTop=0; }); if(pb) box.append(pb);
     };
     q.oninput=()=>{ stuffQ=q.value; fill(); };
     mn.onchange=()=>{ pMin=Math.min(200,Math.max(1,parseInt(mn.value)||1)); fill(); };
@@ -1354,7 +1355,7 @@ function fillSets(list,st,f,max){
   return rows.length;
 }
 function drawSearch(b,st){
-  const box=el("div","card pick");
+  const box=el("div","card pick full");
   const row1=el("div","r"); const q=el("input"); q.placeholder="Nom de l'objet…"; q.value=rQ;
   const cat=el("select"); RECH_CATS.forEach((c,i)=>cat.append(new Option(i?c[0]:"Tous les équipements", String(i))));
   cat.append(new Option("Panoplies","sets"), new Option("Tous les objets du jeu","all"));
@@ -1370,6 +1371,7 @@ function drawSearch(b,st){
   box.append(statPicker(rStats));
   const list=el("div","list items");
   const fill=()=>{
+    box.querySelector(":scope>.pager")?.remove();
     list.textContent="";
     if(rCat==="sets"){ fillSets(list,st,plain(rQ)); return; }
     const nSets=rCat==="0"&&rQ.trim()?fillSets(list,st,plain(rQ),6):0; // recherche par nom : les panoplies correspondantes d'abord
@@ -1390,7 +1392,7 @@ function drawSearch(b,st){
       row.onclick=()=>{ const keys=TYPE_SLOTS[it[4]]||[]; if(!keys.length) return; st.eq[keys.find(k=>st.eq[k]==null)||keys[0]]=it[0]; S.stuffTab="eq"; pickSlot=null; save(); draw(); toast("Équipé : "+it[1]); };
       list.append(row);
     });
-    const pb=pagerBar(rows.length,per,sPage,k=>{ sPage=k; fill(); list.scrollTop=0; }); if(pb) list.append(pb);
+    const pb=pagerBar(rows.length,per,sPage,k=>{ sPage=k; fill(); list.scrollTop=0; }); if(pb) box.append(pb);
   };
   q.oninput=()=>{ rQ=q.value; fill(); };
   cat.onchange=()=>{ rCat=cat.value; draw(); };
