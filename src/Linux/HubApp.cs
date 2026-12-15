@@ -25,6 +25,7 @@ public sealed class HubApp
     readonly PagePanel _nav, _accounts, _options, _bar, _radial;
     Gtk.ApplicationWindow? _barWin, _radialWin;
     (Gdk.Device? Dev, uint Time, double X, double Y)? _barPress;
+    static bool BarChars => WebHost.PrefBool("barChars") ?? true; // têtes des persos dans la barre flottante
     bool _hubMin;                        // hub réduit par un re-clic sur son onglet dans la barre
     readonly Dictionary<string, WebTabPanel> _tabs = new();
     string _active = "";
@@ -335,7 +336,7 @@ public sealed class HubApp
         foreach (var act in MouseActions) if ((int)WebHost.PrefNum("mouse." + act, 0) == code) { _core.RunShortcut(act); return; }
     }
 
-    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barWin"] = _cfg.FloatBarWindows, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg });
+    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barWin"] = _cfg.FloatBarWindows, ["barChars"] = BarChars, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg });
 
     Task OnOptions(string t, JsonElement m)
     {
@@ -353,6 +354,7 @@ public sealed class HubApp
                 case "guideFooter": WebHost.SetGuideFooter(m.GetProperty("on").GetBoolean()); PushOptions(); break;
                 case "relief": WebHost.SetRelief(m.GetProperty("mode").GetString() ?? "full"); PushOptions(); break;
                 case "bar": ToggleBar(m.GetProperty("on").GetBoolean()); break;
+                case "barChars": WebHost.SetPref("barChars", m.GetProperty("on").GetBoolean()); PushOptions(); PushAccounts(); break;
                 case "barWin": _cfg.FloatBarWindows = m.GetProperty("on").GetBoolean(); _cfg.Save(); PushOptions(); break;
                 case "refreshUpdate": _ = UpdateAsync(); break;
                 case "syncGet" or "syncSave" or "syncTest" or "syncNow": _ = _metamob.SyncMessage(m.Clone()); break;
@@ -505,10 +507,10 @@ public sealed class HubApp
             ["t"] = "state", ["profile"] = profile, ["profiles"] = profiles, ["chars"] = chars, ["accounts"] = accounts, ["hint"] = hint, ["profileChanged"] = _profileChanged,
         });
         _profileChanged = false;
-        string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
+        string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["chars"] = BarChars, ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
         _bar.SendRaw(floatJson);
         _radial.SendRaw(floatJson);
-        if (_barWin != null) { int bh = accounts.Count * 44 + 345; _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
+        if (_barWin != null) { int bh = 336 + (BarChars ? accounts.Count * 44 + 9 : 0); _barWin.SetDefaultSize(52, bh); _barWin.SetSizeRequest(52, bh); }
     }
 
     void OnProfileSwitched(string? deleted)

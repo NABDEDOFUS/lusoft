@@ -47,6 +47,7 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
   </div>
   <div class="card"><h2>Barre flottante</h2>
     <div class="row"><div class="grow"><div>Barre toujours au premier plan</div><div class="sub" style="margin:0">Un clic sur un perso le met au premier plan. Position gérée par KDE.</div></div><button class="sw2" id="bar"></button></div>
+    <div class="row"><div class="grow"><div>Persos dans la barre</div><div class="sub" style="margin:0">Une tête par perso connecté, un clic la met au premier plan.</div></div><button class="sw2" id="barChars"></button></div>
     <div class="row"><div class="grow"><div>Un onglet = une fenêtre</div><div class="sub" style="margin:0">Les boutons Guides, Route, Metamob et Boss de la barre ouvrent leur propre fenêtre (re-clic : la ferme). Décoché : ils ouvrent le hub sur l'onglet.</div></div><button class="sw2" id="barWin"></button></div></div>
   <div class="card"><h2>Raccourcis</h2>
     <div class="sub">Ce sont des raccourcis globaux KDE (Wayland ne laisse pas une appli en surveiller le clavier). Change-les dans Configuration du système → Raccourcis → « LuSoft ».</div>
@@ -86,6 +87,7 @@ function draw(){
   document.getElementById("foot").className="sw2"+(S.foot!==false?" on":"");
   document.getElementById("ver").textContent="LuSoft Linux v"+(S.version||"");document.getElementById("upd").textContent=S.update||"";
   document.getElementById("bar").className="sw2"+(S.bar?" on":"");
+  document.getElementById("barChars").className="sw2"+(S.barChars!==false?" on":"");
   document.getElementById("barWin").className="sw2"+(S.barWin!==false?" on":"");
   drawMouse();
 }
@@ -107,6 +109,7 @@ document.addEventListener("click",e=>{
   if(b.id==="foot")send({t:"guideFooter",on:S.foot===false});
   if(b.id==="chk")send({t:"refreshUpdate"});
   if(b.id==="bar")send({t:"bar",on:!S.bar});
+  if(b.id==="barChars")send({t:"barChars",on:S.barChars===false});
   if(b.id==="barWin")send({t:"barWin",on:S.barWin===false});
   if(b.id==="kde")send({t:"kdeKeys"});
   if(b.id==="mouseOn")send({t:"mouseOn",on:!S.mouseOn});
