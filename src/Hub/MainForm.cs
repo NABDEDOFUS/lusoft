@@ -308,7 +308,7 @@ public sealed class MainForm : Form
         _side.Visible = !_cfg.FloatBar;
         TopMost = _cfg.FloatBar; // avec la barre flottante, le hub reste au-dessus du jeu (lire un guide en jouant)
         _pinTip.SetToolTip(_nav.PinButton, PinTipText());
-        Shown +=(_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
+        Shown +=(_, _) => { if (_cfg.FloatBar) { ShowFloatBar(); BringUp(); } }; // au lancement avec la barre : le hub se colle à elle (et non au centre de l'écran)
         _side.SelectedChanged += i =>
         {
             // à chaque clic sur un onglet : sections d'Options et liste des persos refermées
@@ -1381,7 +1381,7 @@ public sealed class MainForm : Form
         var wa = Screen.FromPoint(to).WorkingArea;
         const int gap = 4;
         var used = _tabWins.Values.Select(x => x.Bounds).ToList();
-        if (Visible && WindowState == FormWindowState.Normal && _float != null && _float.Visible) used.Add(Bounds);
+        if (Visible && WindowState == FormWindowState.Normal && _dockedAt == Location) used.Add(Bounds); // le hub compte seulement s'il est collé à la barre
         // première place libre en s'éloignant de la barre : un trou laissé par une fenêtre fermée est réutilisé
         int x;
         if (dir >= 0)
@@ -1407,6 +1407,9 @@ public sealed class MainForm : Form
         }
         x = Math.Clamp(x, wa.Left, Math.Max(wa.Left, wa.Right - w.Width)); // au bout de l'écran : les fenêtres se chevauchent plutôt que de sortir
         int y = Math.Clamp(to.Y, wa.Top, Math.Max(wa.Top, wa.Bottom - w.Height));
+        // plus de place : les fenêtres se décalent en cascade au lieu de se superposer exactement
+        while (used.Any(r => Math.Abs(r.X - x) < 20 && Math.Abs(r.Y - y) < 20) && (x < wa.Right - w.Width || y < wa.Bottom - w.Height))
+        { x = Math.Min(x + 36, Math.Max(wa.Left, wa.Right - w.Width)); y = Math.Min(y + 36, Math.Max(wa.Top, wa.Bottom - w.Height)); }
         w.Location = new Point(x, y);
     }
 

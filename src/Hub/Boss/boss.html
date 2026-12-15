@@ -72,8 +72,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--golddark)}
 .wood{background:linear-gradient(var(--woodtop),var(--woodbot));border:1px solid var(--bdark);box-shadow:inset 0 1px 0 rgba(255,220,160,.25);
   color:var(--text);border-radius:6px;padding:5px 12px;cursor:pointer;font-family:var(--display);font-size:14px;white-space:nowrap}
 .wood:hover{filter:brightness(1.15)}.wood.on{color:var(--gold);border-color:var(--golddark)}
-.tools{display:flex;gap:8px;align-items:center;margin-bottom:10px}
-.tools input{flex:1}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.tools input{flex:1 1 100%;min-width:0}
+.tools .count{margin-right:auto}
 .count{color:var(--sub);font-size:12px;white-space:nowrap}
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 2px 8px var(--shadow)}
 .row{display:flex;align-items:center;gap:12px;padding:7px 12px;margin-bottom:7px;cursor:pointer}
