@@ -30,7 +30,6 @@ sealed class TabWindow : Form
         // même contour que le hub : Windows 11 arrondit lui-même ; Windows 10 : cadre lissé derrière
         Theme.RoundWindow(this, Theme.Win11 ? RoundFrame.Radius : RoundFrame.Radius + 5);
         if (!Theme.Win11) _frame = new RoundFrame(this);
-        WindowFade.Attach(this); // fondu d'ouverture : masque le flash vide avant que le WebView peigne
 
         _nav.SetTitle(icon, title);
         _nav.UpdateButton.Visible = false; // pas de mise à jour ni d'épingle ici : la barre flottante est dans le hub

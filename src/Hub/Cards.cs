@@ -160,7 +160,6 @@ public sealed class PairForm : Form
 
     public PairForm(string code, string pc)
     {
-        WindowFade.Attach(this);
         _pc = pc;
         Text = "Appairer " + pc;
         FormBorderStyle = FormBorderStyle.FixedDialog;

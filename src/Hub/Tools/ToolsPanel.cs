@@ -25,6 +25,20 @@ public sealed class ToolsPanel : WebTabPanel
     }
 
 #if !LINUX
+    // Outils et Stuff : deux pages pour le même fichier. Chacune n'écrit que ses clés, sinon l'une écrase les stuffs (ou l'XP) de l'autre.
+    static readonly HashSet<string> StuffKeys = new() { "stuffs", "cur", "stuffTab" };
+    JsonElement Merged(JsonElement st)
+    {
+        if (st.ValueKind != JsonValueKind.Object || JsonNode.Parse(_store.LoadState()) is not JsonObject disk) return st;
+        foreach (var p in st.EnumerateObject())
+            if (StuffKeys.Contains(p.Name) == (_view == "stuff")) disk[p.Name] = JsonNode.Parse(p.Value.GetRawText());
+        return JsonDocument.Parse(disk.ToJsonString()).RootElement;
+    }
+#else
+    static JsonElement Merged(JsonElement st) => st; // Linux : une seule page (Stuff dans Outils)
+#endif
+
+#if !LINUX
     // la page dit quelle vue afficher : Outils sans Stuff, ou Stuff seul
     protected override string PageHtml(string page) => base.PageHtml(page).Replace("<body>", "<body><script>window.TOOLS_VIEW='" + _view + "';</script>");
 #endif
@@ -56,7 +70,7 @@ public sealed class ToolsPanel : WebTabPanel
                 await SendData(true);
                 break;
             case "save":
-                if (m.TryGetProperty("state", out var st)) _store.SaveState(st);
+                if (m.TryGetProperty("state", out var st)) _store.SaveState(Merged(st));
                 break;
             case "stuff":
                 await SendStuff();

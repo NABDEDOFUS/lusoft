@@ -96,7 +96,6 @@ public sealed class MainForm : Form
         _applyRound = Theme.RoundWindow(this, Theme.Win11 ? RoundFrame.Radius : RoundFrame.Radius + 5, () => _resizing != Edge.None);
         _resizeTimer.Tick += (_, _) => ApplyResize();
         if (!Theme.Win11) _frame = new RoundFrame(this);
-        WindowFade.Attach(this);
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = Theme.BodyFont(9);
