@@ -569,7 +569,7 @@ public class FoldHeader : Control
     }
 }
 
-public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore, Pencil, Route, Hammer, Target }
+public enum Picto { Accounts, Keyboard, Monitor, Star, StarEmpty, Up, Down, Cross, Log, Link, Play, Egg, Refresh, Book, Back, Menu, Gear, Skull, Pin, Minimize, Maximize, Restore, Pencil, Route, Hammer, Target, Sword }
 
 /// Pictogrammes dessinés à la main.
 public static class Pictos
@@ -700,6 +700,12 @@ public static class Pictos
             }
             case Picto.Play:
                 g.FillPolygon(fill, new[] { P(8, 5.5f), P(8, 18.5f), P(18.5f, 12) });
+                break;
+            case Picto.Sword: // épée : lame en diagonale, garde, poignée et pommier
+                L(6, 11, 13, 18);
+                L(9.5f, 14.5f, 20.5f, 3.5f);
+                L(9.5f, 14.5f, 6.5f, 17.5f);
+                Dot(5.6f, 18.4f, 2.4f);
                 break;
         }
         g.SmoothingMode = oldMode;

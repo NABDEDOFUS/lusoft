@@ -20,6 +20,7 @@ public sealed class RadialMenu : Form
 
     public RadialMenu()
     {
+        WindowFade.Attach(this);
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         TopMost = true;

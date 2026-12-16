@@ -14,12 +14,37 @@ public sealed class MainForm : Form
     readonly SideBar _side = new();
     GuidesPanel _guides = null!;
     BossPanel _boss = null!;
+    ScrapPanel _scrap = null!;
+    MetamobAvisPanel _metamobAvis = null!;
     RoutePanel _route = null!;
     ToolsPanel _tools = null!;
+    ToolsPanel _stuff = null!;
     Size? _sizeBeforeBig; // taille normale, retrouvée en quittant le stuff
 
     /// Onglet Stuff ouvert : fenêtre plus grande (restée dans l'écran) ; reprise de la taille normale en le quittant.
-    void SetToolsBig(bool on)
+    void SetToolsBig(bool on) => SetBig(on, _tools);
+
+    /// Agrandit la fenêtre à la taille du stuff ; `page` est la page affichée (sa taille sert de référence).
+    bool _redock;       // collé à la barre flottante : on le recolle après le changement de taille
+
+    void SetBig(bool on, Control page, Size? bigSize = null) => SetBigCore(on, page, bigSize);
+
+    /// Fondu d'ouverture à chaque onglet : la fenêtre s'éclaircit en ~150 ms.
+    void TabFade()
+    {
+        Opacity = 0.6;
+        int i = 0;
+        var t = new System.Windows.Forms.Timer { Interval = 15 };
+        t.Tick += (_, _) =>
+        {
+            i++;
+            Opacity = Math.Min(1, 0.6 + i * 0.4 / 10.0);
+            if (i >= 10) { t.Stop(); t.Dispose(); }
+        };
+        t.Start();
+    }
+
+    void SetBigCore(bool on, Control page, Size? bigSize)
     {
         bool docked = _float != null && _float.Visible && Visible && WindowState == FormWindowState.Normal && _dockedAt == Location; // collé à la barre : on le recolle après le changement de taille
         if (on && _sizeBeforeBig == null)
@@ -27,16 +52,25 @@ public sealed class MainForm : Form
             _sizeBeforeBig = Size;
             var wa = Screen.FromControl(this).WorkingArea;
             // taille qui montre tout le stuff sans défiler (840 × 805 pour la page), plus ce qui l'entoure
-            var big = new Size(Theme.Px(840) + Width - _tools.Width, Theme.Px(805) + Height - _tools.Height);
-            Size = new Size(Math.Min(big.Width, wa.Width), Math.Min(big.Height, wa.Height));
-            Location = new Point(Math.Max(wa.Left, Math.Min(Location.X, wa.Right - Width)), Math.Max(wa.Top, Math.Min(Location.Y, wa.Bottom - Height)));
+            var b = bigSize ?? new Size(Theme.Px(840), Theme.Px(805));
+            var big = new Size(b.Width + Width - page.Width, b.Height + Height - page.Height);
+            var to = new Size(Math.Min(big.Width, wa.Width), Math.Min(big.Height, wa.Height));
+            AnimateTo(to, new Point(Math.Max(wa.Left, Math.Min(Location.X, wa.Right - to.Width)), Math.Max(wa.Top, Math.Min(Location.Y, wa.Bottom - to.Height))));
         }
         else if (!on && _sizeBeforeBig is { } normal)
         {
-            Size = normal;
             _sizeBeforeBig = null;
+            AnimateTo(normal, Location);
         }
-        if (docked) Location = (_dockedAt = DockedPlace(Size).to).Value;
+        _redock = docked;
+    }
+
+    /// Change la taille tout de suite vers `to` (sans animation), puis recolle à la barre si besoin.
+    void AnimateTo(Size to, Point toLoc)
+    {
+        Size = to; Location = toLoc;
+        if (_redock) Location = (_dockedAt = DockedPlace(Size).to).Value;
+        _redock = false;
     }
     MetamobPanel _metamob = null!;
     readonly List<Panel> _pages = new();
@@ -76,6 +110,7 @@ public sealed class MainForm : Form
         _applyRound = Theme.RoundWindow(this, Theme.Win11 ? RoundFrame.Radius : RoundFrame.Radius + 5, () => _resizing != Edge.None);
         _resizeTimer.Tick += (_, _) => ApplyResize();
         if (!Theme.Win11) _frame = new RoundFrame(this);
+        WindowFade.Attach(this);
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = Theme.BodyFont(9);
@@ -298,15 +333,17 @@ public sealed class MainForm : Form
         _side.Add(Picto.Monitor, "PC distants");
         _side.Add(Picto.Book, "Guides");
         _side.Add(Picto.Route, "Route");
-        _side.Add(Picto.Target, "Metamob");
+        _side.Add(Picto.Target, "Metamob et Avis");
+        _side.Add(Picto.Sword, "Stuff");
         _side.Add(Picto.Hammer, "Outils");
         _side.Add(Picto.Skull, "Boss");
         _nav.SetTitle(Picto.Accounts, "Comptes");
         UpdateVersionLines();
         _nav.UpdateButton.Click += async (_, _) => await CheckUpdatesNow();
         new ThemeTip().SetToolTip(_nav.UpdateButton, "Rechercher les mises à jour (hub et agent)");
-        _nav.PinButton.Click += (_, _) => SetFloatBar(!_cfg.FloatBar);
-        _nav.PinButton.Highlight = _cfg.FloatBar;
+        _cfg.FloatBar = true; // barre flottante tout le temps : l'épingle ne la coupe plus
+        _nav.PinButton.Click += (_, _) => SetFloatBar(true);
+        _nav.PinButton.Highlight = true;
         _side.Visible = !_cfg.FloatBar;
         TopMost = _cfg.FloatBar; // avec la barre flottante, le hub reste au-dessus du jeu (lire un guide en jouant)
         _pinTip.SetToolTip(_nav.PinButton, PinTipText());
@@ -322,6 +359,7 @@ public sealed class MainForm : Form
         Shown += (_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
         _side.SelectedChanged += i =>
         {
+            if (Visible) TabFade(); // fondu d'ouverture à chaque onglet
             // à chaque clic sur un onglet : sections d'Options et liste des persos refermées
             foreach (var f in _folds) f.Open = false;
             if (_charOpen || _profOpen) { _charOpen = _profOpen = false; DisarmDelete(); ShowLists(); }
@@ -329,13 +367,17 @@ public sealed class MainForm : Form
             _nav.SetTitle(_side.Items[i].Icon, _side.Items[i].Label);
             // Onglets Guides, Route et Boss : plein cadre (sans marges) et leurs boutons dans la barre du haut
             host.Padding = i >= 3 ? Padding.Empty : Theme.Pad(14, 12, 14, 12);
-            _nav.Tools = i == 3 ? _guides.Toolbar : i == 5 ? _metamob.Toolbar : i == 6 ? _tools.Toolbar : i == 7 ? _boss.Toolbar : null;
+            _nav.Tools = i == 3 ? _guides.Toolbar : i == 5 ? _metamobAvis.Toolbar : i == 6 ? _stuff.Toolbar : i == 7 ? _tools.Toolbar : i == 8 ? _boss.Toolbar : null;
             if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); } // page préparée à la première ouverture, liste rechargée ensuite
             if (i == 4) { _guides.FlushProfile(); _ = _route.EnsureStartedAsync(); _route.Activated(); } // progression des guides écrite avant de la lire
-            if (i == 5) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); }
-            if (i == 6) { _ = _tools.EnsureStartedAsync(); _tools.Activated(); }
-            else _tools.Deactivated(); // onglet Stuff : la fenêtre reprend sa taille normale en quittant Outils
-            if (i == 7) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
+            if (i == 5) _metamobAvis.Activated(); // Metamob ou Avis de recherche, selon le sous-onglet
+            if (i == 6) { _ = _stuff.EnsureStartedAsync(); _stuff.Activated(); }
+            else if (!_tabWins.ContainsKey(6)) _stuff.Deactivated(); // la fenêtre reprend sa taille normale en quittant Stuff (sauf si Stuff a sa propre fenêtre)
+            if (i == 7) { _ = _tools.EnsureStartedAsync(); _tools.Activated(); }
+            else _tools.Deactivated();
+            if (i == 8) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
+            // sortie de l'onglet : l'Avis reprend sa taille normale ; s'il est dans sa propre fenêtre, il garde sa taille
+            if (i != 5 && !_tabWins.ContainsKey(5)) _metamobAvis.Deactivated();
             SyncFloatBar();
         };
 
@@ -483,7 +525,24 @@ public sealed class MainForm : Form
         // ===== Metamob (carnet de progression + suivi de quête ; données gardées sur le PC) =====
         var pMetamob = NewPage();
         _metamob = new MetamobPanel(_cfg, _log);
-        pMetamob.Controls.Add(_metamob);
+        _scrap = new ScrapPanel(_cfg, _log);
+        _metamobAvis = new MetamobAvisPanel(_metamob, _scrap);
+        // même taille que Stuff : dans la hub, ou dans sa fenêtre détachée si l'onglet y est
+        _metamobAvis.BigChanged += on =>
+        {
+            // Metamob + Avis : plus haut que Stuff pour voir toute la liste des blocs et des pierres
+            if (_tabWins.TryGetValue(5, out var tw)) tw.SetBig(on, Theme.Sz(880, 900));
+            else SetBig(on, _metamobAvis, Theme.Sz(880, 900));
+        };
+        _metamobAvis.Changed += () => { if (_side.Selected == 5) _nav.Tools = _metamobAvis.Toolbar; };
+        pMetamob.Controls.Add(_metamobAvis);
+
+        // ===== Outils (XP de métier, liste de crafts ; données gardées sur le PC) =====
+        // ===== Stuff (onglet à part, même page que Outils, vue Stuff seule) =====
+        var pStuff = NewPage();
+        _stuff = new ToolsPanel(_log, "stuff");
+        _stuff.BigChanged += on => { if (_tabWins.TryGetValue(6, out var tw)) tw.SetBig(on, Theme.Sz(840, 805)); else SetBig(on, _stuff); };
+        pStuff.Controls.Add(_stuff);
 
         // ===== Outils (XP de métier, liste de crafts ; données gardées sur le PC) =====
         var pTools = NewPage();
@@ -495,6 +554,7 @@ public sealed class MainForm : Form
         var pBoss = NewPage();
         _boss = new BossPanel(_cfg, _log);
         pBoss.Controls.Add(_boss);
+
 
         // pastille du profil dans la page des guides : les profils se gèrent ici, dans l'onglet Comptes
         _guides.OpenAccounts += () => _side.Selected = 0;
@@ -662,6 +722,7 @@ public sealed class MainForm : Form
         }
         else { _boss.ProfileChanged(); _metamob.ProfileChanged(); }
         _route.ProfileChanged();
+        _scrap.ProfileChanged();
         UpdateProfileCard();
         _accountSig = null;
         RefreshView();
@@ -1386,7 +1447,7 @@ public sealed class MainForm : Form
     /// Panneau et libellé d'un onglet qui peut avoir sa propre fenêtre (Outils reste dans le hub : il agrandit sa fenêtre).
     (Control panel, string label)? TabWindowTarget(int i) => i switch
     {
-        3 => (_guides, "Guides"), 4 => (_route, "Route"), 5 => (_metamob, "Metamob"), 7 => (_boss, "Boss"), _ => null
+        3 => (_guides, "Guides"), 4 => (_route, "Route"), 5 => (_metamobAvis, "Metamob et Avis"), 6 => (_stuff, "Stuff"), 8 => (_boss, "Boss"), _ => null
     };
 
     /// Ouvre l'onglet dans sa fenêtre, ou la ferme s'il y est déjà.
@@ -1397,11 +1458,13 @@ public sealed class MainForm : Form
         PlaceTabWindow(w);
         w.FormClosed += (_, _) => { _tabWins.Remove(i); SyncFloatBar(); };
         _tabWins[i] = w;
+        // taille de la grande vue fixée AVANT l'affichage : la fenêtre s'ouvre déjà à la bonne taille, sans saut
+        if (i == 5) _metamobAvis.Activated();
+        if (i == 6) { _ = _stuff.EnsureStartedAsync(); _stuff.Activated(); }
         w.Show();
         if (i == 3) { _ = _guides.EnsureStartedAsync(); _guides.Activated(); }
         if (i == 4) { _guides.FlushProfile(); _ = _route.EnsureStartedAsync(); _route.Activated(); }
-        if (i == 5) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); }
-        if (i == 7) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
+        if (i == 8) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
         SyncFloatBar();
     }
 

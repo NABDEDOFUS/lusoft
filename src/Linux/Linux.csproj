@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -8,14 +8,14 @@
     <AssemblyName>LuSoft-Linux</AssemblyName><Product>LuSoft</Product>
     <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
     <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
-    <!-- même version que le Hub Windows (la CI la recopie depuis Hub.csproj à chaque release amont) -->
-    <Version>1.0.62</Version>
+    <!-- mÃªme version que le Hub Windows (la CI la recopie depuis Hub.csproj Ã  chaque release amont) -->
+    <Version>1.0.63</Version>
     <NoWarn>$(NoWarn);CA1416;CS0108;CS0618</NoWarn>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
   </PropertyGroup>
 
-  <!-- Fichiers du Hub Windows qui ne dépendent pas de WinForms : liés tels quels, jamais copiés (les merges amont restent propres). -->
+  <!-- Fichiers du Hub Windows qui ne dÃ©pendent pas de WinForms : liÃ©s tels quels, jamais copiÃ©s (les merges amont restent propres). -->
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="..\Hub\Guides\GuidesPanel.cs;..\Hub\Guides\GuideStore.cs;..\Hub\Guides\GuideIcons.cs" />

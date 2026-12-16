@@ -23,6 +23,7 @@ sealed class DofusBookForm : Form
 
     public DofusBookForm()
     {
+        WindowFade.Attach(this);
         Text = "DofusBook";
         BackColor = Theme.Bg;
         ClientSize = Theme.Sz(1000, 720);

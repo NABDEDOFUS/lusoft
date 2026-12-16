@@ -13,13 +13,19 @@ public sealed class ToolsPanel : WebTabPanel
     readonly ToolsStore _store = new();
     readonly TreasureStore _treasure = new();
 
-    public ToolsPanel(FileLog log) : base(log, "tools.html", "Outils", "Chargement des outils…")
+    readonly string _view; // "tools" = Outils ; "stuff" = onglet Stuff à part (même page, autre vue)
+
+    public ToolsPanel(FileLog log, string view = "tools") : base(log, "tools.html", view == "stuff" ? "Stuff" : "Outils", "Chargement des outils…")
     {
+        _view = view;
         _store.AllProgress += (n, total) => Post(new JsonObject { ["t"] = "allProgress", ["n"] = n, ["total"] = total });
         _store.Progress += (n, total) => Post(new JsonObject { ["t"] = "progress", ["n"] = n, ["total"] = total });
         AddTool(Picto.Refresh, "Retélécharger les données des métiers", "reload");
-        _ = Task.Run(PrefetchAsync); // dès le lancement du hub : données et images prêtes sur le PC
+        if (view == "tools") _ = Task.Run(PrefetchAsync); // dès le lancement du hub : données et images prêtes sur le PC (une seule fois)
     }
+
+    // la page dit quelle vue afficher : Outils sans Stuff, ou Stuff seul
+    protected override string PageHtml(string page) => base.PageHtml(page).Replace("<body>", "<body><script>window.TOOLS_VIEW='" + _view + "';</script>");
 
     async Task PrefetchAsync()
     {

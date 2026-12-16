@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,10 +8,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LuSoft-Hub</AssemblyName><Product>LuSoft</Product><ApplicationIcon>..\Shared\lusoft.ico</ApplicationIcon>
     <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
-    <Version>1.0.62</Version>
-    <!-- WebView2 (onglets Guides et Boss) : sa DLL native doit être embarquée dans l'exe unique -->
+    <Version>1.0.63</Version>
+    <!-- WebView2 (onglets Guides et Boss) : sa DLL native doit Ãªtre embarquÃ©e dans l'exe unique -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <!-- suit l'échelle Windows (125 %, 150 %…) : sans ça, l'appli est étirée par Windows -->
+    <!-- suit l'Ã©chelle Windows (125 %, 150 %â€¦) : sans Ã§a, l'appli est Ã©tirÃ©e par Windows -->
     <EnableWindowsFormsHighDpi>true</EnableWindowsFormsHighDpi>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
@@ -27,9 +27,12 @@
     <EmbeddedResource Include="Metamob\metamob.html" LogicalName="metamob.html" />
     <EmbeddedResource Include="Metamob\bworkshop.json" LogicalName="bworkshop.json" />
     <EmbeddedResource Include="Route\route.json" LogicalName="route.json" />
+    <EmbeddedResource Include="Scrap\avis-scrap.html" LogicalName="avis-scrap.html" />
+    <EmbeddedResource Include="Scrap\img\*.png" LogicalName="avis-img/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Scrap\img\index.tsv" LogicalName="avis-index.tsv" />
   </ItemGroup>
 
-  <!-- Têtes de classe (images Ankama, hors Git) : intégrées à l'exe si le dossier existe. -->
+  <!-- TÃªtes de classe (images Ankama, hors Git) : intÃ©grÃ©es Ã  l'exe si le dossier existe. -->
   <ItemGroup>
     <EmbeddedResource Include="skins\*.png" />
   </ItemGroup>

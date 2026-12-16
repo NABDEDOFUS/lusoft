@@ -88,9 +88,7 @@ public abstract class WebTabPanel : Panel
                 finally { deferral.Complete(); }
             };
             // thème posé dès le chargement (pas de flash), puis suivi en direct
-            core.NavigateToString(ReadResource(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{Theme.P.Name}\">")
-                .Replace("{{DOFUS_OCRE}}", GameIcon("dofus-ocre.png", "https://api.dofusdb.fr/img/items/23012.png"))
-                .Replace("{{DOFUS_EMERAUDE}}", GameIcon("dofus-emeraude.png", "https://api.dofusdb.fr/img/items/23002.png")));
+            LoadPage(core);
             Theme.Changed += ApplyTheme;
             Disposed += (_, _) => Theme.Changed -= ApplyTheme;
         }
@@ -104,6 +102,25 @@ public abstract class WebTabPanel : Panel
             _started = false;
             _status.Text = $"Impossible d'afficher l'onglet {_name} : {ex.Message}";
         }
+    }
+
+    /// Page écrite dans l'exe (ou lue ailleurs par PageHtml) : thème et icônes posés au chargement.
+    void LoadPage(Microsoft.Web.WebView2.Core.CoreWebView2 core)
+    {
+        core.NavigateToString(PageHtml(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{Theme.P.Name}\">")
+            .Replace("{{DOFUS_OCRE}}", GameIcon("dofus-ocre.png", "https://api.dofusdb.fr/img/items/23012.png"))
+            .Replace("{{DOFUS_EMERAUDE}}", GameIcon("dofus-emeraude.png", "https://api.dofusdb.fr/img/items/23002.png")));
+    }
+
+    /// Source HTML de la page. Un onglet peut la lire ailleurs (fichier du dépôt, pour modifier en direct).
+    protected virtual string PageHtml(string page) => ReadResource(page);
+
+    /// Recharge la page (source relue) sans relancer le composant.
+    protected void Reload()
+    {
+        if (_web.CoreWebView2 == null) return;
+        _pageLoaded = false;
+        LoadPage(_web.CoreWebView2);
     }
 
     void PageReady()

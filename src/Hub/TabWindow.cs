@@ -6,6 +6,7 @@ namespace DofusTurnFocus.Hub;
 sealed class TabWindow : Form
 {
     static readonly int Grip = Theme.Px(8);
+    RoundFrame? _frame; // cadre arrondi de Windows 10, comme le hub
     readonly Control _content;
     readonly Control _home;
     readonly NavBar _nav = new();
@@ -26,7 +27,10 @@ sealed class TabWindow : Form
         ShowInTaskbar = false; // seul le hub garde son icône
         TopMost = true; // comme le hub avec la barre flottante : visible au-dessus du jeu
         Padding = new Padding(Grip);
-        Theme.RoundWindow(this, RoundFrame.Radius);
+        // même contour que le hub : Windows 11 arrondit lui-même ; Windows 10 : cadre lissé derrière
+        Theme.RoundWindow(this, Theme.Win11 ? RoundFrame.Radius : RoundFrame.Radius + 5);
+        if (!Theme.Win11) _frame = new RoundFrame(this);
+        WindowFade.Attach(this); // fondu d'ouverture : masque le flash vide avant que le WebView peigne
 
         _nav.SetTitle(icon, title);
         _nav.UpdateButton.Visible = false; // pas de mise à jour ni d'épingle ici : la barre flottante est dans le hub
@@ -97,6 +101,30 @@ sealed class TabWindow : Form
             return;
         }
         base.WndProc(ref m);
+    }
+
+    Size? _normal; // taille d'avant l'agrandissement
+
+    /// Agrandit la fenêtre à la taille du stuff (true), ou la rend à sa taille d'avant (false). Animé.
+    public void SetBig(bool on, Size big)
+    {
+        if (on && _normal == null)
+        {
+            _normal = Size;
+            // jamais plus grand que l'écran : sinon les bords sortent de l'écran et la fenêtre ne se redimensionne plus
+            var wa = Screen.FromControl(this).WorkingArea;
+            var to = new Size(Math.Min(big.Width, wa.Width), Math.Min(big.Height, wa.Height));
+            var loc = new Point(Math.Max(wa.Left, Math.Min(Location.X, wa.Right - to.Width)), Math.Max(wa.Top, Math.Min(Location.Y, wa.Bottom - to.Height)));
+            Animate(to, loc);
+        }
+        else if (!on && _normal is { } n) { _normal = null; Animate(n, Location); }
+    }
+
+    /// Change la taille tout de suite (sans animation).
+    void Animate(Size to, Point toLoc)
+    {
+        Size = to; Location = toLoc;
+        _content.Visible = true; // dans sa fenêtre, le contenu doit toujours être visible
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]

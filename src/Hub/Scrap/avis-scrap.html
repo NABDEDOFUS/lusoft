@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avis de recherche</title>
+<style>
+:root,html.t-calm{
+  --bg:#EFE9E1; --card:#F8F4EE; --hover:#E9E2D8; --bdark:#D6CCBF; --border:#E0D8CC; --blight:#C9BDAF;
+  --gold:#687F6E; --golddark:#8C9C90; --lime:#7E857F; --text:#2F3A33; --sub:#7E847F; --green:#5E9563; --red:#C0604C;
+  --input:#FBF9F5; --head:#F4EFE8; --onacc:#fff; --shadow:rgba(165,148,126,.30); --accsh:rgba(86,105,91,.35);
+  --pos:#56695B; --posbg:#E3EBE3; --posbd:#A7B8A7; --h2:#9C7B5B; --tagbg:#EDE6DC; --tagfg:#6E5E45; --line:#E2DBD1;
+  --sh:6px 6px 16px rgba(165,148,126,.28),-6px -6px 14px rgba(255,255,255,.85); --shs:3px 3px 8px rgba(165,148,126,.30),-3px -3px 7px rgba(255,255,255,.9);
+  --shin:inset 3px 3px 7px rgba(165,148,126,.28),inset -3px -3px 7px rgba(255,255,255,.9);
+}
+html.t-gold{
+  --bg:#19171B; --card:#252628; --hover:#2E2F33; --bdark:#0F0E10; --border:#3A3B40; --blight:#55565C;
+  --gold:#D29F22; --golddark:#9C7A26; --lime:#B8923A; --text:#EEE6D3; --sub:#958E83; --green:#8FBF6A; --red:#D9566E;
+  --input:#1D1D20; --head:#1D1C20; --onacc:#19171B; --shadow:rgba(0,0,0,.45); --accsh:rgba(210,159,34,.28);
+  --pos:#E2B445; --posbg:rgba(210,159,34,.12); --posbd:rgba(210,159,34,.4); --h2:#E2B445; --tagbg:rgba(93,0,24,.45); --tagfg:#EEE6D3; --line:#2e2f34;
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(255,255,255,.035); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(255,255,255,.03);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.6),inset -2px -2px 6px rgba(255,255,255,.04);
+}
+html.t-galaxy{
+  --bg:#0A1026; --card:#142B52; --hover:#1B3766; --bdark:#070B1C; --border:#254A7A; --blight:#5D7EA8;
+  --gold:#D4B06A; --golddark:#A88A4E; --lime:#7F9BC2; --text:#F8F6EE; --sub:#9FB0C8; --green:#8FCB9B; --red:#E07A7A;
+  --input:#101C3C; --head:#0D1530; --onacc:#0A1026; --shadow:rgba(0,0,0,.5); --accsh:rgba(212,176,106,.3);
+  --pos:#F0D79A; --posbg:rgba(212,176,106,.12); --posbd:rgba(212,176,106,.4); --h2:#F0D79A; --tagbg:rgba(37,74,122,.6); --tagfg:#F8F6EE; --line:#1E3560;
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(93,126,168,.08); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(93,126,168,.07);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.55),inset -2px -2px 6px rgba(93,126,168,.08);
+}
+html.t-monochrome{
+  --bg:#1E1E20; --card:#2A2A2D; --hover:#323235; --bdark:#141416; --border:#3C3C3F; --blight:#505052;
+  --gold:#A8A8AB; --golddark:#727274; --lime:#8E8E91; --text:#DADADC; --sub:#7F8C8D; --green:#8FBF6A; --red:#D9566E;
+  --input:#1A1A1C; --head:#1C1C1E; --onacc:#1E1E20; --shadow:rgba(0,0,0,.45); --accsh:rgba(168,168,171,.28);
+  --pos:#B8B8BB; --posbg:rgba(168,168,171,.12); --posbd:rgba(168,168,171,.4); --h2:#B8B8BB; --tagbg:rgba(80,80,82,.5); --tagfg:#DADADC; --line:#2e2f34;
+  --sh:6px 6px 14px rgba(0,0,0,.55),-3px -3px 10px rgba(255,255,255,.035); --shs:3px 3px 8px rgba(0,0,0,.5),-2px -2px 6px rgba(255,255,255,.03);
+  --shin:inset 3px 3px 7px rgba(0,0,0,.6),inset -2px -2px 6px rgba(255,255,255,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",sans-serif}
+html{overflow-y:scroll} /* barre de défilement toujours là : pas de saut de largeur quand la liste change */
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--bdark)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;border:2px solid var(--bdark)}
+input,select{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font:13px "Segoe UI",sans-serif;outline:none}
+input:focus,select:focus{border-color:var(--golddark)}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 16px 22px;min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column}
+.hero h1{font-family:"Segoe UI Semibold","Segoe UI",sans-serif;font-size:20px;margin:0;color:var(--gold);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 6px}
+.bar input[type=search]{flex:1 1 220px}
+.count{margin-left:auto;color:var(--sub);font-size:12.5px}
+.chip{background:var(--card);border:none;color:var(--text);border-radius:999px;padding:5px 12px;cursor:pointer;box-shadow:var(--shs);font:13px "Segoe UI",sans-serif}
+.chip.on{color:var(--gold)}
+.zone{font-family:"Segoe UI Semibold","Segoe UI",sans-serif;font-size:15px;color:var(--h2);margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{position:relative;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:12px 12px 10px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.card.done{opacity:.55}
+.card{cursor:pointer}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin:auto auto 0;padding:10px 16px;width:max-content;max-width:100%;position:sticky;bottom:12px;z-index:5;background:var(--card);border-radius:999px;box-shadow:var(--sh);border:1px solid var(--border)}
+.pager button{width:34px;height:34px;display:grid;place-items:center;background:var(--hover);color:var(--gold);border:1px solid var(--border);border-radius:50%;box-shadow:var(--shs);cursor:pointer;font:inherit;font-size:18px;line-height:1;padding:0;transition:transform .12s,background .12s}
+.pager button:hover:not(:disabled){background:var(--card);transform:scale(1.06);border-color:var(--gold)}
+.pager button:active:not(:disabled){transform:scale(.96)}
+.pager button:disabled{opacity:.3;cursor:default}
+.pager .sub{color:var(--text);font-size:13px;font-weight:600;letter-spacing:.02em;white-space:nowrap;min-width:180px;text-align:center}
+.pager .sub em{color:var(--gold);font-style:normal}
+.card .name{cursor:pointer}
+.check{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:7px;background:var(--input);box-shadow:var(--shin);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--onacc);font-size:14px;font-weight:700}
+.card.done .check{background:var(--gold)}
+.portrait{width:90px;height:90px;object-fit:contain;margin:2px 0 4px}
+.name{font-family:"Segoe UI Semibold","Segoe UI",sans-serif;font-size:14px;color:var(--text);text-decoration:none}
+.name:hover{color:var(--gold);text-decoration:underline}
+.zone-line{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px;margin-top:3px}
+.zone-line img{width:14px;height:14px}
+.meta{margin-top:auto;padding-top:10px;width:100%;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.pill{background:var(--input);box-shadow:var(--shs);border-radius:999px;padding:3px 9px;color:var(--sub)}
+.rew{display:flex;align-items:center;gap:4px;color:var(--gold);font-weight:600}
+.rew img{width:16px;height:16px}
+.empty{color:var(--sub);text-align:center;padding:30px 16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero"><h1>Avis de recherche</h1></header>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Rechercher par nom…">
+    <select id="zone"><option value="">Toutes les zones</option></select>
+    <select id="type">
+      <option value="">Niveau et ordre</option>
+      <option value="niveau">Niveau</option>
+      <option value="ordre">Ordre</option>
+      <option value="alignement">Alignement</option>
+    </select>
+    <select id="sort">
+      <option value="zone">Trier : zone</option>
+      <option value="reward-desc">Récompense ↓</option>
+      <option value="reward-asc">Récompense ↑</option>
+      <option value="level-asc">Niveau ↑</option>
+      <option value="level-desc">Niveau ↓</option>
+      <option value="name">Nom</option>
+    </select>
+    <button class="chip" id="hideDone">Masquer les capturés</button>
+    <span class="count" id="count"></span>
+  </div>
+  <main id="list"></main>
+  <div id="pager" class="pager"></div>
+</div>
+<script>
+window.setTheme = name => { document.documentElement.className = "t-" + name; };
+
+const DATA = [
+    {
+        "nom":  "Fouduglen l\u0027Écureuil",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  9,
+        "niveau":  "Niv. \u003e 9",
+        "recompense":  120,
+        "lien":  "https://duffus.fr/avis-de-recherche/fouduglen-lecureuil",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/fouduglen-lecureuil/1771408940299-fouduglen.png"
+    },
+    {
+        "nom":  "Frakacia Leukocytine",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  19,
+        "niveau":  "Niv. \u003e 19",
+        "recompense":  180,
+        "lien":  "https://duffus.fr/avis-de-recherche/frakacia-leukocytine",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/frakacia-leukocytine/1771408279391-frakacia.png"
+    },
+    {
+        "nom":  "Brumen Tinctorias",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  39,
+        "niveau":  "Niv. \u003e 39",
+        "recompense":  360,
+        "lien":  "https://duffus.fr/avis-de-recherche/brumen-tinctorias",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/brumen-tinctorias/1771409729052-brumen.png"
+    },
+    {
+        "nom":  "Marzwel le Gobelin",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  39,
+        "niveau":  "Niv \u003e 39",
+        "recompense":  360,
+        "lien":  "https://duffus.fr/avis-de-recherche/marzwel-le-gobelin",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/marzwel-le-gobelin/1771409985009-marzwel.png"
+    },
+    {
+        "nom":  "Ogivol Scalarcin",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  40,
+        "niveau":  "Niv. \u003e 40",
+        "recompense":  300,
+        "lien":  "https://duffus.fr/avis-de-recherche/ogivol-scalarcin",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/ogivol-scalarcin/1771410626393-ogivol.png"
+    },
+    {
+        "nom":  "Qil Bil",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  49,
+        "niveau":  "Niv. \u003e 49",
+        "recompense":  420,
+        "lien":  "https://duffus.fr/avis-de-recherche/qil-bil",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/qil-bil/1771410671891-qilbil.png"
+    },
+    {
+        "nom":  "Aermyne \u0027Braco\u0027 Scalptaras",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  59,
+        "niveau":  "Niv. \u003e 59",
+        "recompense":  480,
+        "lien":  "https://duffus.fr/avis-de-recherche/aermyne-braco-scalptaras",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/aermyne-braco-scalptaras/1771410807371-aermyne.png"
+    },
+    {
+        "nom":  "Musha l\u0027Oni",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  59,
+        "niveau":  "Niv. \u003e 59",
+        "recompense":  480,
+        "lien":  "https://duffus.fr/avis-de-recherche/musha-loni",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/musha-loni/1771410996823-musha.png"
+    },
+    {
+        "nom":  "Rok Gnorok",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  69,
+        "niveau":  "Niv. \u003e 69",
+        "recompense":  600,
+        "lien":  "https://duffus.fr/avis-de-recherche/rok-gnorok",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/rok-gnorok/1771411068965-rokgnorok.png"
+    },
+    {
+        "nom":  "Padgref Demoël",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  109,
+        "niveau":  "Niv. \u003e 109",
+        "recompense":  1080,
+        "lien":  "https://duffus.fr/avis-de-recherche/padgref-demoel",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/padgref-demoel/1771411180711-padgref.png"
+    },
+    {
+        "nom":  "Zatoïshwan",
+        "zone":  "Astrub",
+        "type":  "niveau",
+        "min":  129,
+        "niveau":  "Niv. \u003e 129",
+        "recompense":  1320,
+        "lien":  "https://duffus.fr/avis-de-recherche/zatoishwan",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/zatoishwan/1771411250684-zato.png"
+    },
+    {
+        "nom":  "Ambi Guman",
+        "zone":  "Base des Justiciers",
+        "type":  "niveau",
+        "min":  9,
+        "niveau":  "Niv. \u003e 9",
+        "recompense":  180,
+        "lien":  "https://duffus.fr/avis-de-recherche/ambi-guman",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/ambi-guman/1771409540247-ambi.png"
+    },
+    {
+        "nom":  "Gadoo",
+        "zone":  "Base des Justiciers",
+        "type":  "niveau",
+        "min":  39,
+        "niveau":  "Niv. \u003e 39",
+        "recompense":  360,
+        "lien":  "https://duffus.fr/avis-de-recherche/gadoo",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/gadoo/1771421618373-gadoo.png"
+    },
+    {
+        "nom":  "Amy l\u0027Empoisonneuse",
+        "zone":  "Base des Justiciers",
+        "type":  "niveau",
+        "min":  119,
+        "niveau":  "Niv. \u003e 119",
+        "recompense":  1200,
+        "lien":  "https://duffus.fr/avis-de-recherche/amy-lempoisonneuse",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/amy-lempoisonneuse/1771421749414-amy.png"
+    },
+    {
+        "nom":  "Hyperscampe",
+        "zone":  "Base des Justiciers",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/hyperscampe",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/hyperscampe/1771421869941-hyperscampe.png"
+    },
+    {
+        "nom":  "Maître Boulet",
+        "zone":  "Bonta/Brak",
+        "type":  "alignement",
+        "min":  0,
+        "niveau":  "Ali. \u003e 0",
+        "recompense":  3,
+        "lien":  "https://duffus.fr/avis-de-recherche/maitre-boulet",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/maitre-boulet/1771450709734-boulet.png"
+    },
+    {
+        "nom":  "Sam Sagaz",
+        "zone":  "Bonta/Brak",
+        "type":  "alignement",
+        "min":  0,
+        "niveau":  "Ali. \u003e 0",
+        "recompense":  2,
+        "lien":  "https://duffus.fr/avis-de-recherche/sam-sagaz",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/sam-sagaz/1771450435097-sam.png"
+    },
+    {
+        "nom":  "Bouss Baybe",
+        "zone":  "Bonta/Brak",
+        "type":  "alignement",
+        "min":  9,
+        "niveau":  "Ali. \u003e 9",
+        "recompense":  5,
+        "lien":  "https://duffus.fr/avis-de-recherche/bouss-baybe",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/bouss-baybe/1771492787304-bouss.png"
+    },
+    {
+        "nom":  "Roub\u0027 Ignolles",
+        "zone":  "Bonta/Brak",
+        "type":  "alignement",
+        "min":  9,
+        "niveau":  "Ali. \u003e 9",
+        "recompense":  4,
+        "lien":  "https://duffus.fr/avis-de-recherche/roub-ignolles",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/roub-ignolles/1771493764712-roub.png"
+    },
+    {
+        "nom":  "Armada l’invincible",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  1,
+        "niveau":  "Ordre 1",
+        "recompense":  7,
+        "lien":  "https://duffus.fr/avis-de-recherche/armada-l-invincible",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/armada-l-invincible/1771455578569-armada.png"
+    },
+    {
+        "nom":  "Dragodingo",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  1,
+        "niveau":  "Ordre 1",
+        "recompense":  8,
+        "lien":  "https://duffus.fr/avis-de-recherche/dragodingo",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/dragodingo/1771456195395-drago.png"
+    },
+    {
+        "nom":  "Nono le Wobot",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  1,
+        "niveau":  "Ordre 1",
+        "recompense":  5,
+        "lien":  "https://duffus.fr/avis-de-recherche/nono-le-wobot",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/nono-le-wobot/1771452031496-nono.png"
+    },
+    {
+        "nom":  "Degolas",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  2,
+        "niveau":  "Ordre 2",
+        "recompense":  9,
+        "lien":  "https://duffus.fr/avis-de-recherche/degolas",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/degolas/1771490554156-degolas.png"
+    },
+    {
+        "nom":  "Gobrechaun",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  2,
+        "niveau":  "Ordre 2",
+        "recompense":  11,
+        "lien":  "https://duffus.fr/avis-de-recherche/gobrechaun",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/gobrechaun/1771491583416-gobrechaun.png"
+    },
+    {
+        "nom":  "Jérart Dupaindur",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  2,
+        "niveau":  "Ordre 2",
+        "recompense":  13,
+        "lien":  "https://duffus.fr/avis-de-recherche/jerart-dupaindur",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/jerart-dupaindur/1771456721996-jerart.png"
+    },
+    {
+        "nom":  "Prince Marchand",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  2,
+        "niveau":  "Ordre 2",
+        "recompense":  9,
+        "lien":  "https://duffus.fr/avis-de-recherche/prince-marchand",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/prince-marchand/1771491011146-prince.png"
+    },
+    {
+        "nom":  "Vashkiwi",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  2,
+        "niveau":  "Ordre 2",
+        "recompense":  12,
+        "lien":  "https://duffus.fr/avis-de-recherche/vashkiwi",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/vashkiwi/1771491639058-vashkiwi.png"
+    },
+    {
+        "nom":  "Darma",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  3,
+        "niveau":  "Ordre 3",
+        "recompense":  14,
+        "lien":  "https://duffus.fr/avis-de-recherche/darma",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/darma/1771491680592-darma.png"
+    },
+    {
+        "nom":  "Glandaf L\u0027aigri",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  3,
+        "niveau":  "Ordre 3",
+        "recompense":  16,
+        "lien":  "https://duffus.fr/avis-de-recherche/glandaf-laigri",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/glandaf-laigri/1771492841942-glandalf.png"
+    },
+    {
+        "nom":  "Mogligli",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  3,
+        "niveau":  "Ordre 3",
+        "recompense":  15,
+        "lien":  "https://duffus.fr/avis-de-recherche/mogligli",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/mogligli/1771491755454-mogli.png"
+    },
+    {
+        "nom":  "Carter le Pillard",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  4,
+        "niveau":  "Ordre 4",
+        "recompense":  18,
+        "lien":  "https://duffus.fr/avis-de-recherche/carter-le-pillard",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/carter-le-pillard/1771492957886-carter.png"
+    },
+    {
+        "nom":  "Crasper",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  4,
+        "niveau":  "Ordre 4",
+        "recompense":  17,
+        "lien":  "https://duffus.fr/avis-de-recherche/crasper",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/crasper/1771492897904-crasper.png"
+    },
+    {
+        "nom":  "Sans Visage",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  4,
+        "niveau":  "Ordre 4",
+        "recompense":  19,
+        "lien":  "https://duffus.fr/avis-de-recherche/sans-visage",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/sans-visage/1771493591920-sans.png"
+    },
+    {
+        "nom":  "Le Fantôme Braïdeur",
+        "zone":  "Bonta/Brak",
+        "type":  "ordre",
+        "min":  5,
+        "niveau":  "Ordre 5",
+        "recompense":  20,
+        "lien":  "https://duffus.fr/avis-de-recherche/le-fantome-braideur",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/le-fantome-braideur/1771493672386-braideur.png"
+    },
+    {
+        "nom":  "Tyranne la Terrible",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  59,
+        "niveau":  "Niv. \u003e 59",
+        "recompense":  480,
+        "lien":  "https://duffus.fr/avis-de-recherche/tyranne-la-terrible",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/tyranne-la-terrible/1771425663645-tyranne.png"
+    },
+    {
+        "nom":  "Simbadas",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  69,
+        "niveau":  "Niv. \u003e 69",
+        "recompense":  600,
+        "lien":  "https://duffus.fr/avis-de-recherche/simbadas",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/simbadas/1771430525766-simabas.png"
+    },
+    {
+        "nom":  "Carlita de l\u0027Aguerfelde",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  79,
+        "niveau":  "Niv. \u003e 79",
+        "recompense":  720,
+        "lien":  "https://duffus.fr/avis-de-recherche/carlita-de-laguerfelde",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/carlita-de-laguerfelde/1771430592759-carlita.png"
+    },
+    {
+        "nom":  "Naganita",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  79,
+        "niveau":  "Niv. \u003e 79",
+        "recompense":  720,
+        "lien":  "https://duffus.fr/avis-de-recherche/naganita",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/naganita/1771430711370-naganita.png"
+    },
+    {
+        "nom":  "Trukipik",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  79,
+        "niveau":  "Niv. \u003e 79",
+        "recompense":  720,
+        "lien":  "https://duffus.fr/avis-de-recherche/trukipik",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/trukipik/1771430644131-trukipik.png"
+    },
+    {
+        "nom":  "Nenufor Tilotus",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  99,
+        "niveau":  "Niv. \u003e 99",
+        "recompense":  960,
+        "lien":  "https://duffus.fr/avis-de-recherche/nenufor-tilotus",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/nenufor-tilotus/1771430776184-nenufor.png"
+    },
+    {
+        "nom":  "Ali Grothor",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  109,
+        "niveau":  "Niv. \u003e 109",
+        "recompense":  1080,
+        "lien":  "https://duffus.fr/avis-de-recherche/ali-grothor",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/ali-grothor/1771430839616-ali.png"
+    },
+    {
+        "nom":  "Fojumo",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  119,
+        "niveau":  "Niv. \u003e 119",
+        "recompense":  1200,
+        "lien":  "https://duffus.fr/avis-de-recherche/fojumo",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/fojumo/1771430923077-fojumo.png"
+    },
+    {
+        "nom":  "Anatak Diskedor",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  139,
+        "niveau":  "Niv. \u003e 139",
+        "recompense":  1440,
+        "lien":  "https://duffus.fr/avis-de-recherche/anatak-diskedor",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/anatak-diskedor/1771431019825-anatak.png"
+    },
+    {
+        "nom":  "Guerrier du K.O.",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  159,
+        "niveau":  "Niv. \u003e 159",
+        "recompense":  1680,
+        "lien":  "https://duffus.fr/avis-de-recherche/guerrier-du-k-o",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/guerrier-du-k-o/1771431114787-guerrier.png"
+    },
+    {
+        "nom":  "Shushu Debruk\u0027Sayl",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  159,
+        "niveau":  "Niv. \u003e 159",
+        "recompense":  1680,
+        "lien":  "https://duffus.fr/avis-de-recherche/shushu-debruksayl",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/shushu-debruksayl/1771431177671-shushu.png"
+    },
+    {
+        "nom":  "Predagob",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  169,
+        "niveau":  "Niv. \u003e 169",
+        "recompense":  1860,
+        "lien":  "https://duffus.fr/avis-de-recherche/predagob",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/predagob/1771431247515-predagob.png"
+    },
+    {
+        "nom":  "Grand Kongoku",
+        "zone":  "Château d\u0027Amakna",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/grand-kongoku",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/grand-kongoku/1771431319417-kongoku.png"
+    },
+    {
+        "nom":  "Atcham (Fou)",
+        "zone":  "Ecaflipus",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/atcham",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/atcham/1771439886289-atcham.png"
+    },
+    {
+        "nom":  "Maxi-Malle",
+        "zone":  "Enutrosor",
+        "type":  "niveau",
+        "min":  79,
+        "niveau":  "Niv. \u003e 79",
+        "recompense":  720,
+        "lien":  "https://duffus.fr/avis-de-recherche/maxi-malle",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/maxi-malle/1771439431461-maxi.png"
+    },
+    {
+        "nom":  "Aigripoil",
+        "zone":  "Enutrosor",
+        "type":  "niveau",
+        "min":  129,
+        "niveau":  "Niv. \u003e 129",
+        "recompense":  1320,
+        "lien":  "https://duffus.fr/avis-de-recherche/aigripoil",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/aigripoil/1771439498729-aigri.png"
+    },
+    {
+        "nom":  "Voldelor",
+        "zone":  "Enutrosor",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/voldelor",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/voldelor/1771439555320-voldelor.png"
+    },
+    {
+        "nom":  "Bouflouth",
+        "zone":  "Frigost I",
+        "type":  "niveau",
+        "min":  99,
+        "niveau":  "Niv. \u003e 99",
+        "recompense":  960,
+        "lien":  "https://duffus.fr/avis-de-recherche/bouflouth",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/bouflouth/1771433553113-bouflouth.png"
+    },
+    {
+        "nom":  "Monsieur Pingouin",
+        "zone":  "Frigost I",
+        "type":  "niveau",
+        "min":  109,
+        "niveau":  "Niv. \u003e 109",
+        "recompense":  1080,
+        "lien":  "https://duffus.fr/avis-de-recherche/monsieur-pingouin",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/monsieur-pingouin/1771433854428-pingouin.png"
+    },
+    {
+        "nom":  "Katigrou",
+        "zone":  "Frigost I",
+        "type":  "niveau",
+        "min":  119,
+        "niveau":  "Niv. \u003e 119",
+        "recompense":  1200,
+        "lien":  "https://duffus.fr/avis-de-recherche/katigrou",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/katigrou/1771433902439-katigrou.png"
+    },
+    {
+        "nom":  "Fantômayte",
+        "zone":  "Frigost I",
+        "type":  "niveau",
+        "min":  129,
+        "niveau":  "Niv. \u003e 129",
+        "recompense":  1320,
+        "lien":  "https://duffus.fr/avis-de-recherche/fantomayte",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/fantomayte/1771433984641-fanto.png"
+    },
+    {
+        "nom":  "Vengeuse Masquée",
+        "zone":  "Frigost I",
+        "type":  "niveau",
+        "min":  139,
+        "niveau":  "Niv. \u003e 139",
+        "recompense":  1440,
+        "lien":  "https://duffus.fr/avis-de-recherche/vengeuse-masquee",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/vengeuse-masquee/1771434048139-vengeuse.png"
+    },
+    {
+        "nom":  "YeCh\u0027Ti",
+        "zone":  "Frigost I",
+        "type":  "niveau",
+        "min":  149,
+        "niveau":  "Niv. \u003e 149",
+        "recompense":  1560,
+        "lien":  "https://duffus.fr/avis-de-recherche/yechti",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/yechti/1771434124469-yechti.png"
+    },
+    {
+        "nom":  "Docteur Eggob",
+        "zone":  "Frigost I",
+        "type":  "niveau",
+        "min":  169,
+        "niveau":  "Niv. \u003e 169",
+        "recompense":  1860,
+        "lien":  "https://duffus.fr/avis-de-recherche/docteur-eggob",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/docteur-eggob/1771434170909-eggob.png"
+    },
+    {
+        "nom":  "Fuji Givrefoux",
+        "zone":  "Frigost II",
+        "type":  "niveau",
+        "min":  149,
+        "niveau":  "Niv. \u003e 149",
+        "recompense":  1560,
+        "lien":  "https://duffus.fr/avis-de-recherche/fuji-givrefoux",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/fuji-givrefoux/1771435368506-fuji.png"
+    },
+    {
+        "nom":  "Dremoan",
+        "zone":  "Frigost II",
+        "type":  "niveau",
+        "min":  159,
+        "niveau":  "Niv. \u003e 159",
+        "recompense":  1680,
+        "lien":  "https://duffus.fr/avis-de-recherche/dremoan",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/dremoan/1771435466847-dremoan.png"
+    },
+    {
+        "nom":  "Flasho",
+        "zone":  "Frigost II",
+        "type":  "niveau",
+        "min":  169,
+        "niveau":  "Niv. \u003e 169",
+        "recompense":  1860,
+        "lien":  "https://duffus.fr/avis-de-recherche/flasho",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/flasho/1771435600676-flasho.png"
+    },
+    {
+        "nom":  "Viti Glourson",
+        "zone":  "Frigost II",
+        "type":  "niveau",
+        "min":  169,
+        "niveau":  "Niv. \u003e 169",
+        "recompense":  1860,
+        "lien":  "https://duffus.fr/avis-de-recherche/viti-glourson",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/viti-glourson/1771435532803-viti.png"
+    },
+    {
+        "nom":  "Chevalier de Glace",
+        "zone":  "Frigost III",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/chevalier-de-glace",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/chevalier-de-glace/1771437452886-chevalier.png"
+    },
+    {
+        "nom":  "Glourdorak",
+        "zone":  "Frigost III",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/glourdorak",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/glourdorak/1771437139181-glourdo.png"
+    },
+    {
+        "nom":  "Mekamouth",
+        "zone":  "Frigost III",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/mekamouth",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/mekamouth/1771437309902-meka.png"
+    },
+    {
+        "nom":  "Psikopompe",
+        "zone":  "Frigost III",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/psikopompe",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/psikopompe/1771437387656-psiko.png"
+    },
+    {
+        "nom":  "Comte Harebourg",
+        "zone":  "Frigost III",
+        "type":  "niveau",
+        "min":  189,
+        "niveau":  "Niv. \u003e 189",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/comte-harebourg",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/comte-harebourg/1771437820191-comte.png"
+    },
+    {
+        "nom":  "Culbutoeuf",
+        "zone":  "Frigost III",
+        "type":  "niveau",
+        "min":  189,
+        "niveau":  "Niv. \u003e 189",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/culbutoeuf",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/culbutoeuf/1771437730457-culbu.png"
+    },
+    {
+        "nom":  "Ganos",
+        "zone":  "Osavora",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/ganos",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/ganos/1771441102068-ganos.png"
+    },
+    {
+        "nom":  "Tournade",
+        "zone":  "Saharach",
+        "type":  "niveau",
+        "min":  59,
+        "niveau":  "Niv. \u003e 59",
+        "recompense":  480,
+        "lien":  "https://duffus.fr/avis-de-recherche/tournade",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/tournade/1771422459256-tournade.png"
+    },
+    {
+        "nom":  "Roi Camole",
+        "zone":  "Saharach",
+        "type":  "niveau",
+        "min":  109,
+        "niveau":  "Niv. \u003e 109",
+        "recompense":  1080,
+        "lien":  "https://duffus.fr/avis-de-recherche/roi-camole",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/roi-camole/1771422516710-camole.png"
+    },
+    {
+        "nom":  "Ka’Youloud",
+        "zone":  "Saharach",
+        "type":  "niveau",
+        "min":  149,
+        "niveau":  "Niv. \u003e 149",
+        "recompense":  1560,
+        "lien":  "https://duffus.fr/avis-de-recherche/ka-youloud",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/ka-youloud/1771422574039-kayouloud.png"
+    },
+    {
+        "nom":  "Kheprikorne",
+        "zone":  "Saharach",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/kheprikorne",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/kheprikorne/1771422617633-kheprikorne.png"
+    },
+    {
+        "nom":  "Pantéroz",
+        "zone":  "Srambad",
+        "type":  "niveau",
+        "min":  109,
+        "niveau":  "Niv. \u003e 109",
+        "recompense":  1080,
+        "lien":  "https://duffus.fr/avis-de-recherche/panteroz",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/panteroz/1771438301877-panteroz.png"
+    },
+    {
+        "nom":  "Mouchâme",
+        "zone":  "Srambad",
+        "type":  "niveau",
+        "min":  159,
+        "niveau":  "Niv. \u003e 159",
+        "recompense":  1680,
+        "lien":  "https://duffus.fr/avis-de-recherche/mouchame",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/mouchame/1771438383918-mouchame.png"
+    },
+    {
+        "nom":  "Gein",
+        "zone":  "Srambad",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/gein",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/gein/1771438479768-gein.png"
+    },
+    {
+        "nom":  "Buldalazred",
+        "zone":  "Sufokia",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/buldalazred",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/buldalazred/1771441681867-bulda.png"
+    },
+    {
+        "nom":  "Homard Medali",
+        "zone":  "Sufokia",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/homard-medali",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/homard-medali/1771441738835-homard.png"
+    },
+    {
+        "nom":  "Takomako",
+        "zone":  "Sufokia",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/takomako",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/takomako/1771441791716-tako.png"
+    },
+    {
+        "nom":  "Morblok",
+        "zone":  "Xelorium",
+        "type":  "niveau",
+        "min":  99,
+        "niveau":  "Niv. \u003e 99",
+        "recompense":  960,
+        "lien":  "https://duffus.fr/avis-de-recherche/morblok",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/morblok/1771440673023-morblok.png"
+    },
+    {
+        "nom":  "Hin",
+        "zone":  "Xelorium",
+        "type":  "niveau",
+        "min":  149,
+        "niveau":  "Niv. \u003e 149",
+        "recompense":  1560,
+        "lien":  "https://duffus.fr/avis-de-recherche/hin",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/hin/1771440731687-hin.png"
+    },
+    {
+        "nom":  "Sicogne",
+        "zone":  "Xelorium",
+        "type":  "niveau",
+        "min":  179,
+        "niveau":  "Niv. \u003e 179",
+        "recompense":  2040,
+        "lien":  "https://duffus.fr/avis-de-recherche/sicogne",
+        "image":  "https://nprujxwstlfevahfnytz.supabase.co/storage/v1/object/public/quest-assets/sicogne/1771440783118-sicogne.png"
+    }
+];
+const ICON_ZONE = 'https://duffus.fr/icons/milice2.png';
+const ICON_REW = 'https://duffus.fr/icons/aviton.png';
+const ICON_REW_ALI = 'https://duffus.fr/icons/aliton.png';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString('fr-FR');
+let captured = new Set();
+let hideDone = false;
+let page = 0;               // page affichée
+const PER = 12;             // avis par page
+
+// le hub envoie les captures sauvegardées ; la page renvoie chaque changement
+const post = msg => window.chrome?.webview?.postMessage(msg);
+window.chrome?.webview?.addEventListener('message', e => {
+  const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+  if (m && m.t === 'caps') { captured = new Set(m.list || []); render(); }
+});
+
+[...new Set(DATA.map(d => d.zone))].sort((a,b)=>a.localeCompare(b,'fr')).forEach(z => {
+  const o = document.createElement('option'); o.value = z; o.textContent = z; $('zone').append(o);
+});
+
+function sortFn(mode) {
+  switch (mode) {
+    case 'reward-desc': return (a,b) => b.recompense - a.recompense || a.nom.localeCompare(b.nom,'fr');
+    case 'reward-asc':  return (a,b) => a.recompense - b.recompense || a.nom.localeCompare(b.nom,'fr');
+    case 'level-asc':   return (a,b) => a.min - b.min || a.nom.localeCompare(b.nom,'fr');
+    case 'level-desc':  return (a,b) => b.min - a.min || a.nom.localeCompare(b.nom,'fr');
+    case 'name':        return (a,b) => a.nom.localeCompare(b.nom,'fr');
+    default:            return (a,b) => a.zone.localeCompare(b.zone,'fr') || a.min - b.min || a.nom.localeCompare(b.nom,'fr');
+  }
+}
+
+function card(d) {
+  const done = captured.has(d.lien);
+  const rewIcon = d.type === 'alignement' ? ICON_REW_ALI : ICON_REW;
+  return `
+    <div class="card${done ? ' done' : ''}" data-lien="${esc(d.lien)}">
+      <span class="check" role="checkbox" aria-checked="${done}" title="Capturé">${done ? '✓' : ''}</span>
+      <img class="portrait" loading="lazy" alt="${esc(d.nom)}" src="${esc(d.image)}">
+      <a class="name" href="${esc(d.lien)}" target="_blank" rel="noopener">${esc(d.nom)}</a>
+      <div class="zone-line"><img src="${ICON_ZONE}" alt="">${esc(d.zone)}</div>
+      <div class="meta">
+        <span class="pill">${esc(d.niveau)}</span>
+        <span class="rew"><img src="${rewIcon}" alt="">${fmt(d.recompense)}</span>
+      </div>
+    </div>`;
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const zone = $('zone').value, type = $('type').value, mode = $('sort').value;
+  const rows = DATA.filter(d =>
+    (!q || d.nom.toLowerCase().includes(q)) &&
+    (!zone || d.zone === zone) &&
+    (!type || d.type === type) &&
+    (!hideDone || !captured.has(d.lien))
+  ).sort(sortFn(mode));
+
+  $('count').textContent = rows.length + ' / ' + DATA.length + ' · capturés : ' + captured.size;
+  if (!rows.length) { $('list').innerHTML = '<div class="empty">Aucun avis ne correspond.</div>'; $('pager').innerHTML = ''; return; }
+
+  // une page = une catégorie (zone) : seuls ses avis sont dessinés
+  const zones = [...new Set(rows.map(d => d.zone))];
+  const pages = zones.length;
+  if (page >= pages) page = pages - 1;
+  const curZone = zones[page];
+  const shown = rows.filter(d => d.zone === curZone);
+  $('pager').innerHTML = pages <= 1 ? '' :
+    `<button class="chip" data-p="-1" ${page === 0 ? 'disabled' : ''}>‹</button>` +
+    `<span class="sub"><em>${page + 1}</em> / ${pages} · ${esc(curZone)} (${shown.length})</span>` +
+    `<button class="chip" data-p="1" ${page >= pages - 1 ? 'disabled' : ''}>›</button>`;
+
+  const groups = mode === 'zone' ? { [curZone]: shown } : { '': shown };
+  let html = '';
+  for (const [g, items] of Object.entries(groups)) {
+    if (g) html += `<div class="zone">${esc(g)} · ${items.length}</div>`;
+    html += '<div class="grid">' + items.map(card).join('') + '</div>';
+  }
+  $('list').innerHTML = html;
+}
+
+$('list').addEventListener('click', e => {
+  // coche en cliquant n'importe où sur la carte, sauf le lien vers le site
+  if (e.target.closest('a')) return;
+  const card = e.target.closest('.card');
+  if (!card) return;
+  e.preventDefault();
+  const lien = card.dataset.lien;
+  captured.has(lien) ? captured.delete(lien) : captured.add(lien);
+  post({ t: 'save', list: [...captured] });
+  render();
+});
+$('hideDone').addEventListener('click', e => { hideDone = !hideDone; page = 0; e.target.classList.toggle('on', hideDone); render(); });
+['zone','type','sort'].forEach(id => $(id).addEventListener('input', () => { page = 0; render(); }));
+$('q').addEventListener('input', () => { page = 0; render(); });
+$('pager').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]');
+  if (!b || b.disabled) return;
+  page += Number(b.dataset.p);
+  render();
+  $('list').scrollTop = 0;
+});
+render();
+post({ t: 'ready' });
+</script>
+</body>
+</html>
