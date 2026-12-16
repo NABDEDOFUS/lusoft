@@ -56,7 +56,7 @@ public sealed class RoundFrame : Form
     /// Suit le hub : même place (plus la marge de l'ombre), juste derrière lui ; caché s'il est réduit, agrandi ou caché.
     public void Sync()
     {
-        if (IsDisposed) return;
+        if (IsDisposed || _host.IsDisposed || _host.Disposing) return; // fenêtre suivie en cours de destruction (fenêtre d'onglet fermée)
         if (Paused || !_host.Visible || _host.WindowState != FormWindowState.Normal || !_host.IsHandleCreated)
         {
             if (Visible) Hide();
