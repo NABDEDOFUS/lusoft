@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Route</title>
 <style>
 :root,html.t-calm{
@@ -134,7 +134,8 @@ select{max-width:190px;flex:1 1 0;min-width:0;text-overflow:ellipsis}
 .ql .sp{grid-column:1/-1;height:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border-radius:999px;padding:2px 10px;background:var(--input);box-shadow:var(--shs);font-size:12.5px;font-weight:600}
-.chip.dj{color:var(--dungeon)}.chip.su{color:var(--glossary)}
+.chip.dj{color:var(--dungeon)}
+.cap{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px;font-weight:600}.cap .capic{flex:none;width:26px;height:26px;object-fit:contain}.cap.on .ct{color:var(--green)}.chip.su{color:var(--glossary)}
 .chip.lnk{color:var(--glossary)}
 .empty{color:var(--sub);text-align:center;padding:40px 20px}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--toast);color:var(--toastfg);box-shadow:var(--sh);
@@ -181,6 +182,17 @@ function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("show");
 window.setTheme = name => { document.documentElement.className = "t-" + name; };
 
 let steps = [], done = new Set(), quests = new Set(), open = new Set();
+// captures Bworkshop (Ocre / Émeraude) : case par donjon d'étape qui en a une, partagée avec Guides, Boss et Metamob
+let caps = [], captured = new Set();
+const EGG = {ocre:"{{DOFUS_OCRE}}", emeraude:"{{DOFUS_EMERAUDE}}"};
+const zk = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+function capRow(c){
+  const on = captured.has(c.id), row = el("div","cap" + (on ? " on" : "")), ck = check(on), im = el("img","capic");
+  im.src = c.d === "ocre" ? EGG.ocre : EGG.emeraude; im.alt = c.d === "ocre" ? "Dofus Ocre" : "Dofus Émeraude";
+  ck.onclick = () => { const v = !captured.has(c.id); if(v) captured.add(c.id); else captured.delete(c.id); send({t:"capture", id:c.id, on:v}); draw(); };
+  row.append(ck, im, el("span","ct", (c.d === "ocre" ? "Capture Ocre : " : "Capture Émeraude : ") + c.n));
+  return row;
+}
 const norm = s => (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const plain = p => typeof p === "string" ? p : (p||[]).map(r => r.t).join("");
 const isQuest = q => q.t.trim() && !q.label && !(!q.u && q.t.trim().endsWith(":"));
@@ -297,7 +309,9 @@ function body(s){
     const blk = el("div","blk"); const h = el("h4"); h.append(ico("door"), "Donjons"); blk.append(h);
     for(const g of s.donjons){
       if(g.label) blk.append(el("div","lb", g.label));
-      const ch = el("div","chips"); g.items.forEach(t => ch.append(el("span","chip dj", t))); blk.append(ch);
+      const ch = el("div","chips"), rows = [];
+      for(const t of g.items){ ch.append(el("span","chip dj", t)); const c = caps.find(x => x.z && zk(x.z) === zk(t)); if(c) rows.push(capRow(c)); }
+      blk.append(ch, ...rows);
     }
     b.append(blk);
   }
@@ -331,9 +345,10 @@ window.chrome.webview.addEventListener("message", ev => {
   const m = ev.data;
   switch(m.t){
     case "show": if(open.size){ open.clear(); draw(); } break;
-    case "init": prepare(m.route.steps); // fallthrough
+    case "captured": captured = new Set(m.ids || []); draw(); break;
+    case "init": caps = m.captures || []; prepare(m.route.steps); // fallthrough
     case "done":
-      done = new Set(m.done || []); quests = new Set(m.quests || []);
+      done = new Set(m.done || []); quests = new Set(m.quests || []); captured = new Set(m.captured || []);
       open = new Set();
       draw(); break;
   }

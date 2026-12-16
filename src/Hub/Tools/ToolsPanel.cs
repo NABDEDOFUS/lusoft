@@ -24,8 +24,10 @@ public sealed class ToolsPanel : WebTabPanel
         if (view == "tools") _ = Task.Run(PrefetchAsync); // dès le lancement du hub : données et images prêtes sur le PC (une seule fois)
     }
 
+#if !LINUX
     // la page dit quelle vue afficher : Outils sans Stuff, ou Stuff seul
     protected override string PageHtml(string page) => base.PageHtml(page).Replace("<body>", "<body><script>window.TOOLS_VIEW='" + _view + "';</script>");
+#endif
 
     async Task PrefetchAsync()
     {

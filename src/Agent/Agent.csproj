@@ -9,6 +9,7 @@
     <AssemblyName>LuSoft-Agent</AssemblyName><Product>LuSoft</Product><ApplicationIcon>..\Shared\lusoft.ico</ApplicationIcon>
     <RootNamespace>DofusTurnFocus.Agent</RootNamespace>
     <Version>1.0.63</Version>
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)'=='true'">true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
   <ItemGroup>

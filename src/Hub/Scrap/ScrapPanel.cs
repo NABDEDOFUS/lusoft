@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -18,31 +17,6 @@ public sealed class ScrapPanel : WebTabPanel
     public ScrapPanel(HubConfig cfg, FileLog log) : base(log, "avis-scrap.html", "Avis de recherche", "Chargement de l’onglet…")
     {
         _cfg = cfg;
-        _ = Task.Run(SeedImages);
-    }
-
-    /// Portraits et icônes embarqués à l'exe : rangés dans le cache d'images, donc la page n'a pas besoin du site.
-    static void SeedImages()
-    {
-        try
-        {
-            var asm = Assembly.GetExecutingAssembly();
-            using var idx = asm.GetManifestResourceStream("avis-index.tsv");
-            if (idx == null) return;
-            using var r = new StreamReader(idx);
-            string? line;
-            while ((line = r.ReadLine()) != null)
-            {
-                var p = line.Split('\t');
-                if (p.Length != 2 || ImageCache.Has(p[0])) continue;
-                using var s = asm.GetManifestResourceStream("avis-img/" + p[1]);
-                if (s == null) continue;
-                using var ms = new MemoryStream();
-                s.CopyTo(ms);
-                ImageCache.Store(p[0], ms.ToArray());
-            }
-        }
-        catch { }
     }
 
     /// Agrandissement comme l'onglet Stuff (true) ou taille normale (false).

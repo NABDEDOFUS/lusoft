@@ -28,14 +28,6 @@ public static class ImageCache
 
     public static bool Has(string url) => File.Exists(PathOf(url));
 
-    /// Range une image déjà en main (embarquée à l'exe) à l'adresse où le cache la cherche.
-    public static void Store(string url, byte[] data)
-    {
-        string path = PathOf(url);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, data);
-    }
-
     /// Type d'image reconnu à ses premiers octets (rien d'autre n'est gardé ni servi).
     public static string? TypeOf(byte[] b)
     {

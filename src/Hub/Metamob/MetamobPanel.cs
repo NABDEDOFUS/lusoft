@@ -30,6 +30,9 @@ public sealed class MetamobPanel : WebTabPanel
         _ = PrefetchAsync(); // après le lancement du hub, sans se mêler aux autres téléchargements
     }
 
+    /// Clé API Metamob renseignée : le hub prépare l'onglet dès le lancement (synchro prête).
+    public bool HasSyncKey => _sync.Key.Length > 0;
+
     async Task PrefetchAsync()
     {
         try

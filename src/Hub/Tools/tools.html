@@ -641,7 +641,7 @@ window.setTheme=name=>{ document.documentElement.className="t-"+name; };
 // ---------- données (envoyées par le hub, gardées sur le PC) ----------
 let D=null;            // {jobs, types, items, recipes}
 let byResult=new Map(); // objet -> recette
-const VIEW=window.TOOLS_VIEW||"tools"; // "tools" (Outils) ou "stuff" (onglet Stuff à part)
+const VIEW=window.TOOLS_VIEW||"all"; // "tools" (Outils sans Stuff), "stuff" (onglet Stuff à part) ou "all" (Linux : Stuff reste dans Outils)
 let S={mode:"xp", job:0, xp:0, coef:100, epic:false, plan:[], list:[], owned:{}, stuffs:[], cur:0, stuffTab:"eq"}; // état sauvegardé
 let T={x:0,y:0,dir:"",mapId:null,hints:null,err:"",loading:false,sel:null,pending:null,names:null,web:false}; // chasse au trésor : pas sauvegardé ; web = indices demandés à dofus-map
 let filterXp="", sentIcons=new Set(), xpPage=0; const XP_PAGE=10;
@@ -1420,7 +1420,7 @@ function drawSearch(b,st){
   mx.onchange=()=>{ rMax=Math.min(200,Math.max(1,parseInt(mx.value)||200)); fill(); };
   box.append(list); b.append(box); fill();
 }function setMode(m){
-  if(VIEW==="stuff") m="stuff"; else if(m==="stuff") m="xp";
+  if(VIEW==="stuff") m="stuff"; else if(VIEW==="tools" && m==="stuff") m="xp";
   const was=S.mode; S.mode=m; save(); draw();
   if(was!==m && (was==="stuff" || m==="stuff")) send({t:"big", on:m==="stuff"});
 }
@@ -1428,7 +1428,7 @@ function drawSearch(b,st){
 // ---------- affichage ----------
 function draw(){
   hideTip();
-  document.querySelectorAll(".modes button").forEach(b=>b.hidden = VIEW==="stuff" ? b.id!=="mStuff" : b.id==="mStuff");
+  document.querySelectorAll(".modes button").forEach(b=>b.hidden = VIEW==="stuff" ? b.id!=="mStuff" : VIEW==="tools" && b.id==="mStuff");
   $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list"); $("mStuff").classList.toggle("on",S.mode==="stuff"); $("mTre").classList.toggle("on",S.mode==="treasure");
   const b=$("body"), sc=$("view"), key=S.mode+"|"+S.stuffTab+"|"+stOpen+"|"+S.cur+"|"+pickSlot, keep=key===drawKey?sc.scrollTop:0; drawKey=key; b.textContent="";
   // même vue redessinée (une stat modifiée…) : on garde la position de défilement
@@ -1734,7 +1734,7 @@ window.chrome.webview.addEventListener("message",ev=>{
     case "init":{
       const s=m.state||{};
       if(s.mode==="xp"||s.mode==="list"||s.mode==="stuff"||s.mode==="treasure") S.mode=s.mode;
-      if(VIEW==="stuff") S.mode="stuff"; else if(S.mode==="stuff") S.mode="xp";
+      if(VIEW==="stuff") S.mode="stuff"; else if(VIEW==="tools" && S.mode==="stuff") S.mode="xp";
       if(Array.isArray(s.stuffs)) S.stuffs=s.stuffs.filter(x=>x&&typeof x.n==="string"&&x.eq&&typeof x.eq==="object").slice(0,50).map(x=>({n:x.n.slice(0,40), lv:Math.min(200,Math.max(1,+x.lv||200)), eq:x.eq, link:typeof x.link==="string"&&DBK.test(x.link)?x.link:undefined, breed:Number.isInteger(x.breed)?x.breed:undefined, f:x.f===true, base:x.base&&typeof x.base==="object"?x.base:{}, parcho:x.parcho&&typeof x.parcho==="object"?x.parcho:{}, exo:cleanPm(x.exo,1), autre:cleanPm(x.autre,9), exoC:cleanExoC(x.exoC), armeEl:["Terre","Feu","Eau","Air"].includes(x.armeEl)?x.armeEl:undefined, armeVol:["Terre","Feu","Eau","Air"].includes(x.armeVol)?x.armeVol:undefined, fm:cleanFm(x.fm)}));
       if(Number.isInteger(s.cur)) S.cur=s.cur;
       if(["eq","sorts","rech"].includes(s.stuffTab)) S.stuffTab=s.stuffTab;

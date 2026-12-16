@@ -11,6 +11,8 @@
     <Version>1.0.63</Version>
     <!-- WebView2 (onglets Guides et Boss) : sa DLL native doit Ãªtre embarquÃ©e dans l'exe unique -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- autonome compressé quel que soit le PC qui publie : l'updater télécharge l'exe entier -->
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)'=='true'">true</EnableCompressionInSingleFile>
     <!-- suit l'Ã©chelle Windows (125 %, 150 %â€¦) : sans Ã§a, l'appli est Ã©tirÃ©e par Windows -->
     <EnableWindowsFormsHighDpi>true</EnableWindowsFormsHighDpi>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
@@ -28,8 +30,6 @@
     <EmbeddedResource Include="Metamob\bworkshop.json" LogicalName="bworkshop.json" />
     <EmbeddedResource Include="Route\route.json" LogicalName="route.json" />
     <EmbeddedResource Include="Scrap\avis-scrap.html" LogicalName="avis-scrap.html" />
-    <EmbeddedResource Include="Scrap\img\*.png" LogicalName="avis-img/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Scrap\img\index.tsv" LogicalName="avis-index.tsv" />
   </ItemGroup>
 
   <!-- TÃªtes de classe (images Ankama, hors Git) : intÃ©grÃ©es Ã  l'exe si le dossier existe. -->

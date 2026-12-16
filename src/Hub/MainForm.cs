@@ -29,27 +29,13 @@ public sealed class MainForm : Form
 
     void SetBig(bool on, Control page, Size? bigSize = null) => SetBigCore(on, page, bigSize);
 
-    /// Fondu d'ouverture à chaque onglet : la fenêtre s'éclaircit en ~150 ms.
-    void TabFade()
-    {
-        Opacity = 0.6;
-        int i = 0;
-        var t = new System.Windows.Forms.Timer { Interval = 15 };
-        t.Tick += (_, _) =>
-        {
-            i++;
-            Opacity = Math.Min(1, 0.6 + i * 0.4 / 10.0);
-            if (i >= 10) { t.Stop(); t.Dispose(); }
-        };
-        t.Start();
-    }
-
     void SetBigCore(bool on, Control page, Size? bigSize)
     {
         bool docked = _float != null && _float.Visible && Visible && WindowState == FormWindowState.Normal && _dockedAt == Location; // collé à la barre : on le recolle après le changement de taille
-        if (on && _sizeBeforeBig == null)
+        _redock = docked; // lu par AnimateTo
+        if (on)
         {
-            _sizeBeforeBig = Size;
+            _sizeBeforeBig ??= Size; // déjà agrandi (Stuff ↔ Metamob) : on passe direct à la nouvelle taille
             var wa = Screen.FromControl(this).WorkingArea;
             // taille qui montre tout le stuff sans défiler (840 × 805 pour la page), plus ce qui l'entoure
             var b = bigSize ?? new Size(Theme.Px(840), Theme.Px(805));
@@ -62,7 +48,7 @@ public sealed class MainForm : Form
             _sizeBeforeBig = null;
             AnimateTo(normal, Location);
         }
-        _redock = docked;
+        _redock = false;
     }
 
     /// Change la taille tout de suite vers `to` (sans animation), puis recolle à la barre si besoin.
@@ -359,7 +345,6 @@ public sealed class MainForm : Form
         Shown += (_, _) => { if (_cfg.FloatBar) ShowFloatBar(); };
         _side.SelectedChanged += i =>
         {
-            if (Visible) TabFade(); // fondu d'ouverture à chaque onglet
             // à chaque clic sur un onglet : sections d'Options et liste des persos refermées
             foreach (var f in _folds) f.Open = false;
             if (_charOpen || _profOpen) { _charOpen = _profOpen = false; DisarmDelete(); ShowLists(); }
@@ -372,12 +357,12 @@ public sealed class MainForm : Form
             if (i == 4) { _guides.FlushProfile(); _ = _route.EnsureStartedAsync(); _route.Activated(); } // progression des guides écrite avant de la lire
             if (i == 5) _metamobAvis.Activated(); // Metamob ou Avis de recherche, selon le sous-onglet
             if (i == 6) { _ = _stuff.EnsureStartedAsync(); _stuff.Activated(); }
-            else if (!_tabWins.ContainsKey(6)) _stuff.Deactivated(); // la fenêtre reprend sa taille normale en quittant Stuff (sauf si Stuff a sa propre fenêtre)
+            else if (i != 5 && !_tabWins.ContainsKey(6)) _stuff.Deactivated(); // la fenêtre reprend sa taille normale en quittant Stuff (sauf si Stuff a sa propre fenêtre)
             if (i == 7) { _ = _tools.EnsureStartedAsync(); _tools.Activated(); }
             else _tools.Deactivated();
             if (i == 8) { _ = _boss.EnsureStartedAsync(); _boss.Activated(); }
             // sortie de l'onglet : l'Avis reprend sa taille normale ; s'il est dans sa propre fenêtre, il garde sa taille
-            if (i != 5 && !_tabWins.ContainsKey(5)) _metamobAvis.Deactivated();
+            if (i != 5 && i != 6 && !_tabWins.ContainsKey(5)) _metamobAvis.Deactivated();
             SyncFloatBar();
         };
 
@@ -536,6 +521,7 @@ public sealed class MainForm : Form
         };
         _metamobAvis.Changed += () => { if (_side.Selected == 5) _nav.Tools = _metamobAvis.Toolbar; };
         pMetamob.Controls.Add(_metamobAvis);
+        if (_metamob.HasSyncKey) { _ = _metamob.EnsureStartedAsync(); _metamob.Activated(); } // sans clé : démarré à la première ouverture
 
         // ===== Outils (XP de métier, liste de crafts ; données gardées sur le PC) =====
         // ===== Stuff (onglet à part, même page que Outils, vue Stuff seule) =====

@@ -26,7 +26,7 @@ public sealed class MetamobAvisPanel : Panel
         Controls.Add(metamob);
         Controls.Add(avis);
         Controls.Add(_tabs);
-        Show(0);
+        avis.Visible = false; // sous-onglet Metamob choisi, sans démarrer sa page : elle démarre à l'ouverture (ou au lancement si une clé API est renseignée)
     }
 
     /// Barre d'outils du sous-onglet affiché (Metamob a son bouton de rechargement).

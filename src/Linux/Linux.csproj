@@ -22,6 +22,7 @@
     <Compile Include="..\Hub\Boss\*.cs" />
     <Compile Include="..\Hub\Route\*.cs" />
     <Compile Include="..\Hub\Metamob\*.cs" />
+    <Compile Remove="..\Hub\Metamob\MetamobAvisPanel.cs" /><!-- WinForms (sous-onglets Metamob / Avis), Windows seulement -->
     <Compile Include="..\Hub\Tools\ToolsPanel.cs;..\Hub\Tools\ToolsStore.cs;..\Hub\Tools\TreasureStore.cs" />
     <Compile Include="..\Hub\HubConfig.cs;..\Hub\ImageCache.cs" />
     <Compile Include="..\Shared\Protocol.cs;..\Shared\Secure.cs;..\Shared\DofusWindows.cs" />

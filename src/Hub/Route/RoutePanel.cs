@@ -14,6 +14,7 @@ public sealed class RoutePanel : WebTabPanel
     readonly string _dir = Path.Combine(AppPaths.Dir, "route");
     string _profile = "";
     Progress _prog = new();
+    readonly MetamobStore _meta = new(); // captures cochées (partagées avec Guides, Boss et Metamob)
 
     /// Demande d'ouverture d'un guide GP (son id) depuis une étape.
     public event Action<int>? OpenGuide;
@@ -28,6 +29,8 @@ public sealed class RoutePanel : WebTabPanel
     public RoutePanel(HubConfig cfg, FileLog log) : base(log, "route.html", "Route", "Chargement de la route…")
     {
         _cfg = cfg;
+        // capture cochée ailleurs (ou ici) : les cases des étapes suivent, sans replier la page
+        MetamobStore.CaptureChanged += p => { if (_profile.Length > 0 && p == _profile) Post(new JsonObject { ["t"] = "captured", ["ids"] = Arr(_meta.CapturedIds(p)) }); };
     }
 
     /// Retour sur l'onglet : la page replie tout (visibilitychange ne se déclenche pas sous WebView2).
@@ -64,7 +67,7 @@ public sealed class RoutePanel : WebTabPanel
                 _profile = GuideStore.ActiveProfile(_cfg);
                 _prog = Load(_profile);
                 SyncFromGuides();
-                PostRaw("{\"t\":\"init\",\"route\":" + ReadResource("route.json") + State()["{\"t\":\"done\"".Length..]);
+                PostRaw("{\"t\":\"init\",\"captures\":" + MetamobStore.CaptureList().ToJsonString() + ",\"route\":" + ReadResource("route.json") + State()["{\"t\":\"done\"".Length..]);
                 break;
             case "step":
             {
@@ -87,6 +90,13 @@ public sealed class RoutePanel : WebTabPanel
                 Save();
                 break;
             }
+            case "capture":
+            {
+                string id = S(m, "id");
+                if (id.Length is 0 or > 80) break;
+                _meta.SetCaptured(_profile, id, B(m, "on"));
+                break;
+            }
             case "gp":
             {
                 int id = I(m, "id");
@@ -98,7 +108,7 @@ public sealed class RoutePanel : WebTabPanel
     }
 
     /// Progression du profil, en JSON. Le début de l'objet ({"t":"done") est remplacé pour le message d'ouverture.
-    string State() => new JsonObject { ["t"] = "done", ["done"] = Arr(_prog.Steps), ["quests"] = Arr(_prog.Quests), ["profile"] = _profile }.ToJsonString();
+    string State() => new JsonObject { ["t"] = "done", ["done"] = Arr(_prog.Steps), ["quests"] = Arr(_prog.Quests), ["captured"] = Arr(_meta.CapturedIds(_profile)), ["profile"] = _profile }.ToJsonString();
 
     /// Profil actif changé (onglet Comptes) : progression de ce profil.
     public void ProfileChanged()
