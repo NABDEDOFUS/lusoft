@@ -282,7 +282,12 @@ public sealed class HubApp
                 case "navToggle":
                     WebHost.Run(() => { _navCompact = !_navCompact; WebHost.SetPref("navCompact", _navCompact); _navHost!.SetSizeRequest(_navCompact ? NavNarrow : NavWide, -1); PushNav(); });
                     break;
-                case "tab": Select(m.GetProperty("id").GetString() ?? "accounts"); break;
+                case "tab":
+                {   // onglet déjà dans sa propre fenêtre : re-clic = la ferme (comme la barre flottante)
+                    string id = m.GetProperty("id").GetString() ?? "accounts";
+                    if (_detached.TryGetValue(id, out var dw)) dw.Close(); else Select(id);
+                    break;
+                }
                 case "tool":
                     if (_tabs.TryGetValue(_active, out var p) && m.GetProperty("i").TryGetInt32(out int i))
                     {
