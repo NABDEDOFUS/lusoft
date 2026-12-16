@@ -112,7 +112,8 @@ sealed class TabWindow : Form
             _normal = Size;
             // jamais plus grand que l'écran : sinon les bords sortent de l'écran et la fenêtre ne se redimensionne plus
             var wa = Screen.FromControl(this).WorkingArea;
-            var to = new Size(Math.Min(big.Width, wa.Width), Math.Min(big.Height, wa.Height));
+            // `big` = taille de la page (comme dans le hub) : on ajoute la barre du haut et les bords de la fenêtre
+            var to = new Size(Math.Min(big.Width + Padding.Horizontal, wa.Width), Math.Min(big.Height + Padding.Vertical + _nav.Height, wa.Height));
             var loc = new Point(Math.Max(wa.Left, Math.Min(Location.X, wa.Right - to.Width)), Math.Max(wa.Top, Math.Min(Location.Y, wa.Bottom - to.Height)));
             Animate(to, loc);
         }

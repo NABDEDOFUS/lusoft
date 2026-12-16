@@ -1440,6 +1440,9 @@ public sealed class MainForm : Form
     {
         if (_tabWins.TryGetValue(i, out var open)) { open.Close(); return; }
         var w = new TabWindow(_side.Items[i].Icon, label, panel);
+        // grande vue dès la création : la fenêtre est placée à côté de la barre avec sa vraie taille (sinon elle grandit par-dessus)
+        if (i == 5) w.SetBig(true, Theme.Sz(880, 900));
+        if (i == 6) w.SetBig(true, Theme.Sz(840, 805));
         PlaceTabWindow(w);
         w.FormClosed += (_, _) => { _tabWins.Remove(i); SyncFloatBar(); };
         _tabWins[i] = w;
