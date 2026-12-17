@@ -143,11 +143,13 @@ public sealed class HubCore : IDisposable
     /// Demande d'appairage d'un agent : clé publique + preuve qu'il connaît le code.
     void HandlePair(Msg m, IPAddress from)
     {
-        if (_pairCode == null) return;
-        if (DateTime.Now > _pairUntil) { _log.Write("Appairage : code expiré, recommence."); StopPairing(); return; }
         string pc = Cap(m.Pc, MaxName) ?? "";
         string agentPub = m.Text ?? "";
         if (pc.Length == 0 || agentPub.Length is 0 or > 400) return;
+        // appairage en un clic : l'agent n'a pas de code (preuve sur un code vide), on demande ici
+        if (Secure.ProofOk(m.Char, "", "pair1", pc, agentPub, m.Id)) { AskAccept(m, from, pc, agentPub); return; }
+        if (_pairCode == null) return;
+        if (DateTime.Now > _pairUntil) { _log.Write("Appairage : code expiré, recommence."); StopPairing(); return; }
         string code = _pairCode;
         if (!Secure.ProofOk(m.Char, code, "pair1", pc, agentPub, m.Id))
         {
@@ -156,6 +158,34 @@ public sealed class HubCore : IDisposable
             if (++_pairFails >= 3) { _log.Write("Appairage annulé après 3 codes faux."); StopPairing(); }
             return;
         }
+        CompletePair(m, from, pc, agentPub, code);
+    }
+
+    bool _asking;
+    readonly Dictionary<string, DateTime> _refusedUntil = new();
+
+    /// Demande sans code : c'est l'utilisateur, ici, qui accepte ou refuse le PC (nom + adresse affichés).
+    void AskAccept(Msg m, IPAddress from, string pc, string agentPub)
+    {
+        if (_asking || (_refusedUntil.TryGetValue(pc, out var until) && DateTime.Now < until)) return;
+        _asking = true;
+        try
+        {
+            var asked = DateTime.Now;
+            if (_ui.FindForm() is { } f) { if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; Native.ForceForeground(f.Handle); }
+            var r = MessageBox.Show(_ui.FindForm(),
+                $"« {pc} » ({from}) demande à s'appairer avec ce hub.\n\nAccepte seulement si tu viens de cliquer « Appairer avec le hub » sur ce PC.",
+                "LuSoft - Appairage", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (r != DialogResult.Yes) { _refusedUntil[pc] = DateTime.Now.AddMinutes(1); _log.Write($"Appairage refusé : {pc} ({from})."); return; }
+            // l'agent n'attend la réponse que 60 s
+            if (DateTime.Now - asked > TimeSpan.FromSeconds(55)) { _log.Write($"Appairage avec {pc} : trop tard, recommence depuis ce PC."); return; }
+            CompletePair(m, from, pc, agentPub, "");
+        }
+        finally { _asking = false; }
+    }
+
+    void CompletePair(Msg m, IPAddress from, string pc, string agentPub, string code)
+    {
         using var mine = Secure.NewKeyPair();
         var key = Secure.SharedKey(mine, agentPub, code);
         if (key == null) return;
@@ -350,6 +380,12 @@ public sealed class HubCore : IDisposable
         {
             var ml = ResolveMoonlight(agent);
             if (ml == IntPtr.Zero) continue;
+            if (!IsPaired(agent.Pc))
+            {   // SendTo n'envoie rien à un PC non appairé : le dire au lieu d'écrire « ARM envoyé »
+                if ((hwnd == ml || prev == ml) && _keyMissingWarned.Add(agent.Pc))
+                    _log.Write($"Focus auto impossible avec {agent.Pc} : PC non appairé (bouton « Appairer » sur sa carte).");
+                continue;
+            }
             if (hwnd == ml)
             {
                 SendToAgent(agent, "disarm", agent.LastChar);  // tu reviens sur ce PC : Dofus reprend le focus là-bas

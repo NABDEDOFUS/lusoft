@@ -145,7 +145,8 @@ class AgentContext : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add(_status);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Appairer avec le hub...", null, (_, _) => AskPairCode());
+        menu.Items.Add("Appairer avec le hub", null, (_, _) => StartPairing(""));
+        menu.Items.Add("Appairer avec un code...", null, (_, _) => AskPairCode());
         menu.Items.Add("IP du hub...", null, (_, _) => AskHubIp());
         menu.Items.Add("Programme Dofus...", null, (_, _) => AskDofusPath());
         var startup = new ToolStripMenuItem("Démarrer avec Windows") { Checked = StartupEnabled(), CheckOnClick = true };
@@ -272,7 +273,9 @@ class AgentContext : ApplicationContext
         _pairKeys = Secure.NewKeyPair();
         _pairCode = code;
         _pairPub = Secure.PublicKey(_pairKeys);
-        _pairUntil = DateTime.Now.AddSeconds(30);
+        bool click = code.Length == 0; // sans code : l'utilisateur accepte sur le hub (le hub coupe à 55 s)
+        int wait = click ? 60 : 30;
+        _pairUntil = DateTime.Now.AddSeconds(wait);
         var m = NewMsg("pair1");
         _pairId = m.Id;
         m.Text = _pairPub;
@@ -281,15 +284,17 @@ class AgentContext : ApplicationContext
         // envoyé à l'adresse du hub connue et sur le réseau local : le hub qui affiche ce code répond
         if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat: 3);
         _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort, repeat: 3);
-        _log.Write("Appairage : code envoyé au hub, en attente de sa réponse...");
-        var t = new System.Windows.Forms.Timer { Interval = 30_000 };
+        _log.Write(click ? "Appairage : demande envoyée, accepte-la sur le PC du hub..." : "Appairage : code envoyé au hub, en attente de sa réponse...");
+        if (click) _tray.ShowBalloonTip(5000, "LuSoft", "Demande envoyée : clique « Oui » sur le PC du hub (1 minute).", ToolTipIcon.Info);
+        string id = m.Id;
+        var t = new System.Windows.Forms.Timer { Interval = wait * 1000 };
         t.Tick += (_, _) =>
         {
             t.Dispose();
-            if (_pairCode != code) return;
+            if (_pairId != id) return; // déjà appairé, ou une autre demande a pris le relais
             ClearPairing();
-            _log.Write("Appairage : pas de réponse du hub (code faux ou expiré ?).");
-            _tray.ShowBalloonTip(5000, "LuSoft", "Appairage échoué : vérifie le code affiché par le hub et recommence.", ToolTipIcon.Warning);
+            _log.Write(click ? "Appairage : pas de réponse du hub (refusé, pas vu, ou hub pas à jour)." : "Appairage : pas de réponse du hub (code faux ou expiré ?).");
+            _tray.ShowBalloonTip(5000, "LuSoft", click ? "Appairage échoué : la demande n'a pas été acceptée sur le hub." : "Appairage échoué : vérifie le code affiché par le hub et recommence.", ToolTipIcon.Warning);
         };
         t.Start();
     }

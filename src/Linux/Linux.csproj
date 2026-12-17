@@ -9,7 +9,7 @@
     <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
     <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
     <!-- mÃªme version que le Hub Windows (la CI la recopie depuis Hub.csproj Ã  chaque release amont) -->
-    <Version>1.0.66</Version>
+    <Version>1.0.67</Version>
     <NoWarn>$(NoWarn);CA1416;CS0108;CS0618</NoWarn>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>

@@ -189,7 +189,7 @@ public sealed class PairForm : Form
     {
         int left = (int)Math.Ceiling((_until - DateTime.Now).TotalSeconds);
         if (left <= 0) { Close(); return; }
-        _info.Text = $"Sur {_pc} : clic droit sur l'icône de LuSoft-Agent → « Appairer avec le hub... », puis tape ce code.\n\n" +
+        _info.Text = $"Sur {_pc} : clic droit sur l'icône de LuSoft-Agent → « Appairer avec le hub », puis accepte ici. Ou « Appairer avec un code... » et tape ce code.\n\n" +
                      $"Valable encore {left / 60}:{left % 60:00}. Une fois appairés, les échanges sont signés et le copier-coller et les interfaces sont chiffrés.";
     }
 
