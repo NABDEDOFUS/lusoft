@@ -56,6 +56,15 @@ static class SelfTest
         Check(MetamobApi.Merge(new() { 1, 2 }, new() { 1, 3 }, new() { 2, 4 }).SetEquals(new[] { 3, 4 }), "Metamob : fusion miroir");
         Check(MetamobApi.Merge(new(), new() { 1 }, new() { 2 }).SetEquals(new[] { 1, 2 }), "Metamob : première synchro = union");
         MetamobFake().GetAwaiter().GetResult();
+        // appairage en un clic : code de comparaison stable, 4 chiffres, propre à chaque clé
+        using (var k1 = Secure.NewKeyPair()) using (var k2 = Secure.NewKeyPair())
+        {
+            string p1 = Secure.PublicKey(k1), p2 = Secure.PublicKey(k2), f1 = Secure.Fingerprint(p1);
+            Check(f1.Length == 4 && f1.All(char.IsDigit) && f1 == Secure.Fingerprint(p1), "appairage : code de comparaison sur 4 chiffres, stable");
+            Check(Secure.Fingerprint(p2) != f1 || Secure.Fingerprint(p2 + "x") != f1, "appairage : code de comparaison propre à la clé");
+            Check(Secure.ProofOk(Secure.Proof("", "pair1", "PC", p1, "id"), "", "pair1", "PC", p1, "id")
+                  && !Secure.ProofOk(Secure.Proof("", "pair1", "PC", p1, "id"), "123456", "pair1", "PC", p1, "id"), "appairage : preuve sans code distincte d'une preuve avec code");
+        }
 
         Console.WriteLine(_fails == 0 ? "selftest OK" : $"selftest : {_fails} échec(s)");
         return _fails == 0 ? 0 : 1;

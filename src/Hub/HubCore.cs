@@ -128,7 +128,7 @@ public sealed class HubCore : IDisposable
         _pairCode = Secure.NewCode();
         _pairUntil = DateTime.Now.AddMinutes(2);
         _pairFails = 0;
-        _log.Write("Appairage : code affiché, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → « Appairer avec le hub... ».");
+        _log.Write("Appairage : code affiché, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → « Appairer avec un code... » (ou « Appairer avec le hub » pour accepter ici, sans code).");
         PairCodeChanged?.Invoke(_pairCode);
         return _pairCode;
     }
@@ -147,7 +147,20 @@ public sealed class HubCore : IDisposable
         string agentPub = m.Text ?? "";
         if (pc.Length == 0 || agentPub.Length is 0 or > 400) return;
         // appairage en un clic : l'agent n'a pas de code (preuve sur un code vide), on demande ici
-        if (Secure.ProofOk(m.Char, "", "pair1", pc, agentPub, m.Id)) { AskAccept(m, from, pc, agentPub); return; }
+        if (Secure.ProofOk(m.Char, "", "pair1", pc, agentPub, m.Id))
+        {
+            // nom de PC Windows seulement (pas de texte ajouté à la question), et jamais par-dessus un appairage existant :
+            // sinon un appareil du réseau pourrait prendre le nom d'un PC connu et remplacer sa clé
+            if (!System.Text.RegularExpressions.Regex.IsMatch(pc, @"^[A-Za-z0-9._-]{1,64}$")) return;
+            if (IsPaired(pc))
+            {
+                if (_keyMissingWarned.Add("pair:" + pc))
+                    _log.Write($"Appairage sans code refusé pour {pc} : ce PC est déjà appairé. Pour le refaire, bouton « Réappairer » sur sa carte (avec code).");
+                return;
+            }
+            AskAccept(m, from, pc, agentPub);
+            return;
+        }
         if (_pairCode == null) return;
         if (DateTime.Now > _pairUntil) { _log.Write("Appairage : code expiré, recommence."); StopPairing(); return; }
         string code = _pairCode;
@@ -162,21 +175,25 @@ public sealed class HubCore : IDisposable
     }
 
     bool _asking;
-    readonly Dictionary<string, DateTime> _refusedUntil = new();
+    DateTime _nextAsk;
 
-    /// Demande sans code : c'est l'utilisateur, ici, qui accepte ou refuse le PC (nom + adresse affichés).
+    /// Demande sans code : c'est l'utilisateur, ici, qui accepte ou refuse le PC (nom, adresse et code de comparaison affichés).
     void AskAccept(Msg m, IPAddress from, string pc, string agentPub)
     {
-        if (_asking || (_refusedUntil.TryGetValue(pc, out var until) && DateTime.Now < until)) return;
+        // une question à la fois, et une pause après chaque réponse : un appareil du réseau ne peut pas en afficher en boucle
+        if (_asking || DateTime.Now < _nextAsk) return;
         _asking = true;
         try
         {
             var asked = DateTime.Now;
             if (_ui.FindForm() is { } f) { if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; Native.ForceForeground(f.Handle); }
-            var r = MessageBox.Show(_ui.FindForm(),
-                $"« {pc} » ({from}) demande à s'appairer avec ce hub.\n\nAccepte seulement si tu viens de cliquer « Appairer avec le hub » sur ce PC.",
-                "LuSoft - Appairage", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (r != DialogResult.Yes) { _refusedUntil[pc] = DateTime.Now.AddMinutes(1); _log.Write($"Appairage refusé : {pc} ({from})."); return; }
+            using var ask = new ConfirmForm("LuSoft - Appairage",
+                $"« {pc} » ({from}) demande à s'appairer avec ce hub.\n\nCode affiché sur ce PC : {Secure.Fingerprint(agentPub)}\n" +
+                "Accepte seulement si tu viens de cliquer « Appairer avec le hub » sur ce PC et que le code est identique.",
+                "Accepter", "Refuser");
+            var r = ask.ShowDialog(_ui.FindForm());
+            _nextAsk = DateTime.Now.AddSeconds(10);
+            if (r != DialogResult.Yes) { _log.Write($"Appairage refusé : {pc} ({from})."); return; }
             // l'agent n'attend la réponse que 60 s
             if (DateTime.Now - asked > TimeSpan.FromSeconds(55)) { _log.Write($"Appairage avec {pc} : trop tard, recommence depuis ce PC."); return; }
             CompletePair(m, from, pc, agentPub, "");
@@ -429,7 +446,12 @@ public sealed class HubCore : IDisposable
     }
 
     /// Demande à l'agent de chercher (et installer) une mise à jour.
-    public void RequestUpdate(AgentState agent) => SendToAgent(agent, "update", null);
+    public void RequestUpdate(AgentState agent)
+    {
+        // SendTo n'envoie rien à un PC non appairé : le dire, sinon la mise à jour semble ignorée
+        if (!IsPaired(agent.Pc)) { _log.Write($"Mise à jour de l'agent {agent.Pc} impossible d'ici : PC non appairé. Sur ce PC : menu de l'agent → « Rechercher les mises à jour »."); return; }
+        SendToAgent(agent, "update", null);
+    }
 
     // ---------- Réseau ----------
 
@@ -525,7 +547,8 @@ public sealed class HubCore : IDisposable
             agent.Version = m.Ver;
             agent.UpdateStatus = m.Upd;
             // l'agent sait ainsi qu'il est bien relié au hub ; « son » : il ne laisse le son qu'au Dofus au premier plan
-            SendTo(agent, new Msg { T = "ack", Text = _cfg.SoundFocus ? "son" : null });
+            // Char : thème du hub, pour que la fenêtre de mise à jour de l'agent ait les mêmes couleurs
+            SendTo(agent, new Msg { T = "ack", Text = _cfg.SoundFocus ? "son" : null, Char = _cfg.Theme });
         }
         else if (m.T == "info" && m.Text != null)
         {

@@ -219,19 +219,18 @@ public sealed class UpdateForm : Form
                          Color.FromArgb(0xA8, 0xA8, 0xAB), Color.FromArgb(0x1E, 0x1E, 0x20), Color.FromArgb(0x1A, 0x1A, 0x1C), Color.Black, 120, false),
     };
 
-    /// Thème enregistré par le hub (hub.json), sinon Calm.
+    /// Thème du hub : hub.json sur son PC, agent.json (reçu du hub) sur celui de l'agent ; sinon Calm.
     internal static Look CurrentLook()
     {
-        try
-        {
-            string path = Path.Combine(AppPaths.Dir, "hub.json");
-            if (File.Exists(path))
+        foreach (var file in new[] { "hub.json", "agent.json" })
+            try
             {
+                string path = Path.Combine(AppPaths.Dir, file);
+                if (!File.Exists(path)) continue;
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 if (doc.RootElement.TryGetProperty("Theme", out var th) && th.GetString() is { } name && Looks.TryGetValue(name, out var l)) return l;
             }
-        }
-        catch { }
+            catch { }
         return Looks["calm"];
     }
 
@@ -355,7 +354,10 @@ public sealed class UpdateForm : Form
         // téléchargement fini : vérification, remplacement de l'exe et lancement de la nouvelle version
         string restart = ratio >= 1 ? "Téléchargé · redémarrage en cours…" : "Redémarrage automatique à la fin";
         var rsz = g.MeasureString(restart, small);
-        using (var rb = new SolidBrush(L.Sub)) g.DrawString(restart, small, rb, right - rsz.Width + 2, body.Y + 84);
+        var dsz = g.MeasureString(detail, small);
+        // pas la place à droite du détail : en dessous, sinon les deux textes se chevauchent
+        bool fits = x - 2 + dsz.Width + 12 <= right - rsz.Width + 2;
+        using (var rb = new SolidBrush(L.Sub)) g.DrawString(restart, small, rb, fits ? right - rsz.Width + 2 : x - 2, body.Y + (fits ? 84 : 101));
         return bmp;
     }
 

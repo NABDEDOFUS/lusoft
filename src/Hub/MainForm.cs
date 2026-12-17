@@ -1312,7 +1312,7 @@ public sealed class MainForm : Form
         {
             foreach (var a in _core.Agents.Values.Where(a => a.Online))
             {
-                if (a.Version != null) a.UpdateStatus = Updater.Checking;
+                if (a.Version != null && _core.IsPaired(a.Pc)) a.UpdateStatus = Updater.Checking;
                 _core.RequestUpdate(a);
             }
             _log.Write("Recherche de mises à jour (hub et agent)...");
