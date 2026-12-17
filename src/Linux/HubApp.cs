@@ -44,7 +44,7 @@ public sealed class HubApp
         _guides = new GuidesPanel(_cfg, _log);
         _route = new RoutePanel(_cfg, _log);
         _metamob = new MetamobPanel(_cfg, _log);
-        _metamob.SyncState += o => _options.Send(o);
+        _metamob.SyncState += o => _options?.Send(o); // _options est créé plus bas
         _mouse.Pressed += code => WebHost.Run(() => OnMouse(code));
         _tools = new ToolsPanel(_log);
         _tools.BigChanged += SetToolsBig;

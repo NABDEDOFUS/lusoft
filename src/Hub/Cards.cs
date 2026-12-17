@@ -393,7 +393,8 @@ public sealed class InputField : Control
     void OnTheme() { Box.BackColor = Theme.Input; Box.ForeColor = Theme.Text; Invalidate(); }
     protected override void Dispose(bool disposing) { if (disposing) Theme.Changed -= OnTheme; base.Dispose(disposing); }
 
-    public override string Text { get => Box.Text; set => Box.Text = value; }
+    [System.Diagnostics.CodeAnalysis.AllowNull]
+    public override string Text { get => Box.Text; set => Box.Text = value ?? ""; }
 
     protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); Box.Focus(); Box.SelectionStart = Box.TextLength; }
 

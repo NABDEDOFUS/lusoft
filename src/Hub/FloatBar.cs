@@ -115,6 +115,16 @@ public sealed class FloatBar : Form
     /// Onglet affiché par le hub (surligné), ou -1 quand le hub est caché.
     public int Selected { get => _selected; set { if (_selected != value) { _selected = value; Present(); } } }
 
+    /// Onglets ouverts dans leur propre fenêtre : surlignés aussi.
+    HashSet<int> _open = new();
+    public void SetOpen(IEnumerable<int> open)
+    {
+        var s = open.ToHashSet();
+        if (s.SetEquals(_open)) return;
+        _open = s;
+        Present();
+    }
+
     Rectangle CellRect(int i) => new(Shadow + Pad, Shadow + Pad + Grip + i * (Cell + Gap), Cell, Cell);
     Rectangle GripRect => new(Shadow, Shadow, _body.Width, Pad + Grip - 2);
     /// Toute la barre se saisit pour la déplacer, sauf les icônes (la poignée du haut reste la plus évidente).
@@ -195,7 +205,7 @@ public sealed class FloatBar : Form
         for (int i = 0; i < _items.Count; i++)
         {
             var r = CellRect(i);
-            bool active = i == _selected, hover = i == _hover;
+            bool active = i == _selected || _open.Contains(i), hover = i == _hover;
             if (active || hover)
             {
                 if (active) // halo doux sous la case active

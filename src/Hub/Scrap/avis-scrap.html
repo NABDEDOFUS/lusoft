@@ -89,6 +89,7 @@ input:focus,select:focus{border-color:var(--golddark)}
       <option value="niveau">Niveau</option>
       <option value="ordre">Ordre</option>
       <option value="alignement">Alignement</option>
+      <option value="emeraude">Émeraude</option>
     </select>
     <select id="sort">
       <option value="zone">Trier : zone</option>
@@ -985,7 +986,7 @@ function render() {
   const rows = DATA.filter(d =>
     (!q || d.nom.toLowerCase().includes(q)) &&
     (!zone || d.zone === zone) &&
-    (!type || d.type === type) &&
+    (!type || (type === 'emeraude' ? d.type === 'niveau' && d.min <= 120 : d.type === type)) && // Émeraude : avis de niveau « Niv. > N » avec N ≤ 120
     (!hideDone || !captured.has(d.lien))
   ).sort(sortFn(mode));
 

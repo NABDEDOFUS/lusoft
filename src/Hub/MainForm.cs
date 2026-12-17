@@ -79,6 +79,7 @@ public sealed class MainForm : Form
     readonly List<string> _pendingLog = new();
     readonly ThemeTip _pinTip = new();
     FloatBar? _float;
+    bool _watchDisplays;
     readonly RoundFrame? _frame;
     string? _accountSig, _agentSig; // null = jamais affiché (une liste vide doit quand même afficher son aide)
 
@@ -1210,6 +1211,7 @@ public sealed class MainForm : Form
             _core.LaunchDofus(agent);
             _log.Write($"Lancer Dofus : demande envoyée à {agent.Pc}.");
         }
+        catch (Exception ex) { _log.Write("Lancer Dofus : " + ex.Message); } // async void : une erreur ici arrêterait l'appli
         finally { _launching = false; }
     }
 
@@ -1286,7 +1288,7 @@ public sealed class MainForm : Form
         }
         var fg = Native.GetForegroundWindow();
         if (fg == Handle) { _log.Write("Association annulée : la fenêtre du hub avait encore le focus."); return; }
-        _core.AssignMoonlight(pc, fg);
+        try { _core.AssignMoonlight(pc, fg); } catch (Exception ex) { _log.Write("Association Moonlight : " + ex.Message); return; } // async void
         _agentSig = null;
         RefreshView();
     }
@@ -1389,7 +1391,11 @@ public sealed class MainForm : Form
             };
             _float.Location = FloatBarStart(_float.Size);
             ClampFloatBar();
-            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => { if (IsHandleCreated) BeginInvoke(ClampFloatBar); }; // écran débranché ou résolution changée
+            if (!_watchDisplays) // une seule fois : la barre peut être recréée (option « au-dessus »)
+            {
+                _watchDisplays = true;
+                Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => { if (IsHandleCreated) BeginInvoke(ClampFloatBar); }; // écran débranché ou résolution changée
+            }
         }
         SyncFloatBar();
         _float.Show();
@@ -1425,7 +1431,9 @@ public sealed class MainForm : Form
     /// Onglet surligné dans la barre flottante : celui du hub quand il est affiché.
     void SyncFloatBar()
     {
-        if (_float != null) _float.Selected = Visible && WindowState != FormWindowState.Minimized ? _side.Selected : -1;
+        if (_float == null) return;
+        _float.Selected = Visible && WindowState != FormWindowState.Minimized ? _side.Selected : -1;
+        _float.SetOpen(_tabWins.Keys); // fenêtres d'onglet ouvertes (Guides, Route, Metamob, Stuff, Boss)
     }
 
     /// Clic dans la barre flottante : ouvre le hub sur cet onglet ; re-clic sur l'onglet déjà au premier plan : réduit le hub.

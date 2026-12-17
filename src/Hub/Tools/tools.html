@@ -1429,6 +1429,7 @@ function drawSearch(b,st){
 function draw(){
   hideTip();
   document.querySelectorAll(".modes button").forEach(b=>b.hidden = VIEW==="stuff" ? b.id!=="mStuff" : VIEW==="tools" && b.id==="mStuff");
+  document.querySelector(".modes").style.display = VIEW==="stuff" ? "none" : ""; // onglet Stuff : un seul mode, pas de barre
   $("mXp").classList.toggle("on",S.mode==="xp"); $("mList").classList.toggle("on",S.mode==="list"); $("mStuff").classList.toggle("on",S.mode==="stuff"); $("mTre").classList.toggle("on",S.mode==="treasure");
   const b=$("body"), sc=$("view"), key=S.mode+"|"+S.stuffTab+"|"+stOpen+"|"+S.cur+"|"+pickSlot, keep=key===drawKey?sc.scrollTop:0; drawKey=key; b.textContent="";
   // même vue redessinée (une stat modifiée…) : on garde la position de défilement

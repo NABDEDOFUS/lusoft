@@ -21,6 +21,12 @@ static class Program
         using var mutex = new Mutex(true, "DofusTurnFocus.Agent", out bool first);
         if (!first) return;
         ApplicationConfiguration.Initialize();
+        // erreur imprévue : écrite dans agent.log au lieu d'une boîte d'erreur ou d'un arrêt sans trace
+        static void Crash(string kind, Exception? ex) { try { new FileLog("agent.log").Write($"Erreur {kind} : {ex}"); } catch { } }
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => Crash("interface", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Crash("fatale", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) => { Crash("tâche", e.Exception); e.SetObserved(); };
         if (Updater.RunAtStartup("LuSoft-Agent")) return; // nouvelle version lancée
         Application.Run(new AgentContext());
     }
