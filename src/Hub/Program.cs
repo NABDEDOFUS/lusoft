@@ -10,13 +10,13 @@ static class Program
     static void Main(string[] args)
     {
         Updater.FinishPendingUpdate(args);
+        ApplicationConfiguration.Initialize();
         using var mutex = new Mutex(true, "DofusTurnFocus.Hub", out bool first);
         if (!first)
         {
-            MessageBox.Show("Le hub est déjà lancé (voir la barre des tâches).", "LuSoft");
+            CodeDialog.Notice("Le hub est déjà lancé (voir la barre des tâches).");
             return;
         }
-        ApplicationConfiguration.Initialize();
         // erreur imprévue : écrite dans hub.log au lieu de la boîte d'erreur WinForms (ou d'un arrêt sans trace)
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => Crash("interface", e.Exception);

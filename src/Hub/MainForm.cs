@@ -69,7 +69,7 @@ public sealed class MainForm : Form
     readonly GoldCheck _chkSound = new("Son sur la fenêtre active seulement");
     readonly TextBox _logBox = new()
     {
-        Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
+        Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.None, Dock = DockStyle.Fill, // barre fine de ScrollHost
         BorderStyle = BorderStyle.None, BackColor = Theme.Input, ForeColor = Theme.SubText, Font = new Font("Consolas", Theme.Pf(8.5f))
     };
     readonly HostPicker _hostBox = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right };
@@ -463,14 +463,15 @@ public sealed class MainForm : Form
         pBinds.Controls.Add(new ScrollHost(bindsLayout));
         // ===== PC distants =====
         var pRemote = NewPage();
-        var remoteLayout = NewColumn();
+        var remoteLayout = _remoteLayout = NewColumn();
         // cases « focus auto » et « copier-coller » dans Options : la page tient sans défiler à l'ouverture
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        remoteLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0)); // PC distants : hauteur de leurs cartes (FitAgentList)
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        remoteLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+        remoteLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        remoteLayout.Resize += (_, _) => FitAgentList();
 
         // Connexion Moonlight : lance le stream (Vibeshine démarre l'agent sur l'autre PC).
         remoteLayout.Controls.Add(new SectionLabel("Connexion Moonlight"));
@@ -1090,7 +1091,20 @@ public sealed class MainForm : Form
             }
             FitChildren(_agentList);
             _agentList.ResumeLayout();
+            FitAgentList();
         }
+    }
+
+    TableLayoutPanel? _remoteLayout;
+
+    /// Bloc des PC distants à la hauteur de ses cartes : pas de défilement inutile ; au-delà de 60 % de la page, il défile.
+    void FitAgentList()
+    {
+        if (_remoteLayout == null) return;
+        // un texte qui passe à la ligne n'a pas encore sa hauteur finale : on la demande
+        int h = _agentList.Padding.Vertical + _agentList.Controls.Cast<Control>().Sum(c =>
+            (c is Label { AutoSize: true } l ? l.GetPreferredSize(new Size(l.MaximumSize.Width, 0)).Height : c.Height) + c.Margin.Vertical) + 4;
+        _remoteLayout.RowStyles[3].Height = Math.Min(h, _remoteLayout.ClientSize.Height * 6 / 10);
     }
 
     // ---------- Appairage ----------

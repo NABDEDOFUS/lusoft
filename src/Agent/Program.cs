@@ -198,7 +198,7 @@ class AgentContext : ApplicationContext
         string value = asked;
         if (value.Length > 0 && !IPAddress.TryParse(value, out _))
         {
-            MessageBox.Show("Adresse IP invalide.", "LuSoft");
+            CodeDialog.Notice("Adresse IP invalide.");
             return;
         }
         _cfg.HubIp = value;
@@ -269,7 +269,7 @@ class AgentContext : ApplicationContext
         try { value = CodeDialog.Ask("LuSoft - Appairer avec le hub", "Tape le code affiché par le hub.", ok: "Appairer", code: true); }
         finally { _asking = false; }
         if (string.IsNullOrWhiteSpace(value)) return;
-        if (Secure.CleanCode(value) is not { } code) { MessageBox.Show("Le code doit faire 6 chiffres.", "LuSoft"); return; }
+        if (Secure.CleanCode(value) is not { } code) { CodeDialog.Notice("Le code doit faire 6 chiffres."); return; }
         StartPairing(code);
     }
 

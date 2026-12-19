@@ -172,8 +172,7 @@ public static class Updater
         if (form.Installed) return true;
         Status = $"mise à jour {info.Tag} échouée";
         if (form.Error != null)
-            MessageBox.Show($"La mise à jour vers {info.Tag} a échoué :\n{form.Error}\n\nL'exe doit être dans un dossier modifiable (ex. C:\\LuSoft).",
-                            "LuSoft", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            CodeDialog.Notice($"La mise à jour vers {info.Tag} a échoué :\n{form.Error}\n\nL'exe doit être dans un dossier modifiable (ex. C:\\LuSoft).");
         return false;
     }
 

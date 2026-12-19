@@ -10,7 +10,7 @@ public sealed class CodeDialog : Form
 
     public string Value => _box.Text.Trim();
 
-    CodeDialog(string title, string text, string value, string ok, bool code)
+    CodeDialog(string title, string text, string value, string ok, bool code, bool input = true)
     {
         Text = title;
         Icon = AppIcon.Get();
@@ -35,6 +35,14 @@ public sealed class CodeDialog : Form
         okB.DialogResult = DialogResult.OK; noB.DialogResult = DialogResult.Cancel;
         AcceptButton = okB; CancelButton = noB;
         Controls.AddRange(new Control[] { head, body, _box, okB, noB });
+        if (!input) // simple message : texte et OK
+        {
+            _box.Visible = noB.Visible = false;
+            body.Height = TextRenderer.MeasureText(text, body.Font, new Size(body.Width, 0), TextFormatFlags.WordBreak).Height + 4; // hauteur du texte
+            okB.Location = new Point(280, body.Bottom + 14);
+            ClientSize = new Size(420, okB.Bottom + 18);
+            CancelButton = okB;
+        }
 
         // fenêtre sans bordure : on la déplace en la saisissant n'importe où hors des champs
         foreach (Control c in new Control[] { this, head, body })
@@ -53,7 +61,7 @@ public sealed class CodeDialog : Form
         return b;
     }
 
-    protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); _box.Focus(); _box.SelectAll(); }
+    protected override void OnShown(EventArgs e) { base.OnShown(e); Activate(); if (_box.Visible) { _box.Focus(); _box.SelectAll(); } }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -68,6 +76,13 @@ public sealed class CodeDialog : Form
     {
         using var d = new CodeDialog(title, text, value, ok, code);
         return d.ShowDialog() == DialogResult.OK ? d.Value : null;
+    }
+
+    /// Message aux couleurs de LuSoft (à la place de la boîte Windows).
+    public static void Notice(string text, string title = "LuSoft")
+    {
+        using var d = new CodeDialog(title, text, "", "OK", false, input: false);
+        d.ShowDialog();
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();

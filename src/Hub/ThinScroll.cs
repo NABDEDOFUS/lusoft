@@ -58,6 +58,15 @@ public sealed class ScrollHost : Panel
     /// (début, taille de page, total, position) de la barre Windows ; null si rien à faire défiler.
     internal (int min, int page, int max, int pos)? Info()
     {
+        if (_inner is TextBoxBase tb) // zone de texte (journal) sans barre Windows : on compte en lignes
+        {
+            if (!tb.IsHandleCreated) return null;
+            int lines = (int)SendMessage(tb.Handle, 0xBA, IntPtr.Zero, IntPtr.Zero); // EM_GETLINECOUNT
+            int seen = Math.Max(1, tb.ClientSize.Height / Math.Max(1, tb.Font.Height));
+            if (lines <= seen) return null;
+            int first = (int)SendMessage(tb.Handle, 0xCE, IntPtr.Zero, IntPtr.Zero); // EM_GETFIRSTVISIBLELINE
+            return (0, seen, lines - 1, first);
+        }
         if (!NativeShown) return null;
         var si = new SCROLLINFO { cbSize = Marshal.SizeOf<SCROLLINFO>(), fMask = 0x17 }; // SIF_ALL
         if (!GetScrollInfo(_inner.Handle, 1, ref si)) return null;
@@ -70,7 +79,8 @@ public sealed class ScrollHost : Panel
     {
         if (Info() is not { } i) return;
         pos = Math.Clamp(pos, i.min, i.max - i.page + 1);
-        if (_inner is ScrollableControl sc && sc.AutoScroll) sc.AutoScrollPosition = new Point(-sc.AutoScrollPosition.X, pos);
+        if (_inner is TextBoxBase) SendMessage(_inner.Handle, 0xB6, IntPtr.Zero, (IntPtr)(pos - i.pos)); // EM_LINESCROLL
+        else if (_inner is ScrollableControl sc && sc.AutoScroll) sc.AutoScrollPosition = new Point(-sc.AutoScrollPosition.X, pos);
         else SendMessage(_inner.Handle, WM_VSCROLL, (IntPtr)((pos << 16) | 4), IntPtr.Zero); // SB_THUMBPOSITION
         Arrange();
     }
@@ -89,7 +99,7 @@ public sealed class ScrollHost : Panel
             // Quand elle ne s'affiche pas, une marge intérieure de même largeur garde la même place utile :
             // le contenu ne change jamais de largeur, donc la barre ne peut pas apparaître / disparaître en boucle.
             int sbw = SystemInformation.VerticalScrollBarWidth;
-            var want = new Rectangle(0, 0, Math.Max(0, Width - BarW + sbw), Height);
+            var want = new Rectangle(0, 0, Math.Max(0, Width - BarW + (_inner is TextBoxBase ? 0 : sbw)), Height);
             if (_inner.Bounds != want) _inner.Bounds = want;
             if (_inner is not TextBoxBase)
             {
