@@ -8,8 +8,8 @@ namespace DofusTurnFocus;
 public static class DofusPresets
 {
     const int MaxBytes = 2 * 1024 * 1024;
-    internal static string? PathOverride; // tests : autre emplacement que le vrai dossier de Dofus
-    internal static Func<bool> DofusOpen = () => System.Diagnostics.Process.GetProcessesByName("Dofus").Length > 0;
+    internal static string? PathOverride { get; set; } // auto-test : autre emplacement que le vrai dossier de Dofus
+    internal static Func<bool> DofusOpen { get; set; } = () => System.Diagnostics.Process.GetProcessesByName("Dofus").Length > 0;
 
     /// %USERPROFILE%\AppData\LocalLow\Ankama\Dofus\RELEASE\Shared\preset.json
     public static string FilePath => PathOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),

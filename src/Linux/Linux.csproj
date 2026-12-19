@@ -9,7 +9,7 @@
     <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
     <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
     <!-- mÃªme version que le Hub Windows (la CI la recopie depuis Hub.csproj Ã  chaque release amont) -->
-    <Version>1.0.68</Version>
+    <Version>1.0.69</Version>
     <NoWarn>$(NoWarn);CA1416;CS0108;CS0618</NoWarn>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
@@ -25,7 +25,7 @@
     <Compile Remove="..\Hub\Metamob\MetamobAvisPanel.cs" /><!-- WinForms (sous-onglets Metamob / Avis), Windows seulement -->
     <Compile Include="..\Hub\Tools\ToolsPanel.cs;..\Hub\Tools\ToolsStore.cs;..\Hub\Tools\TreasureStore.cs" />
     <Compile Include="..\Hub\HubConfig.cs;..\Hub\ImageCache.cs" />
-    <Compile Include="..\Shared\Protocol.cs;..\Shared\Secure.cs;..\Shared\DofusWindows.cs" />
+    <Compile Include="..\Shared\Protocol.cs;..\Shared\Secure.cs;..\Shared\DofusWindows.cs;..\Shared\DofusPresets.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,7 +33,6 @@
     <EmbeddedResource Include="..\Hub\Boss\boss.html" LogicalName="boss.html" />
     <EmbeddedResource Include="..\Hub\Route\route.html" LogicalName="route.html" />
     <EmbeddedResource Include="..\Hub\Tools\tools.html" LogicalName="tools.html" />
-    <EmbeddedResource Include="..\Hub\Tools\indices-positions.csv" LogicalName="indices-positions.csv" />
     <EmbeddedResource Include="..\Hub\Metamob\metamob.html" LogicalName="metamob.html" />
     <EmbeddedResource Include="..\Hub\Metamob\bworkshop.json" LogicalName="bworkshop.json" />
     <EmbeddedResource Include="..\Hub\Route\route.json" LogicalName="route.json" />

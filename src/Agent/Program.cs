@@ -125,7 +125,8 @@ class AgentContext : ApplicationContext
     readonly ClipWatcher _clip = new();
     readonly Control _ui = new();
     readonly UdpClient _udp;
-    readonly Dedup _dedup = new();
+    // doublons retenus seulement après la signature : de faux messages ne peuvent pas vider la liste pour rejouer un vrai
+    readonly Dedup _dedup = new(), _pairDedup = new();
     readonly Native.WinEventDelegate _fgProc;
     readonly IntPtr _fgHook;
     readonly System.Windows.Forms.Timer _helloTimer = new() { Interval = 2000 };
@@ -146,8 +147,7 @@ class AgentContext : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add(_status);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Appairer avec le hub", null, (_, _) => StartPairing(""));
-        menu.Items.Add("Appairer avec un code...", null, (_, _) => AskPairCode());
+        menu.Items.Add("Appairer avec le hub...", null, (_, _) => AskPairCode());
         menu.Items.Add("IP du hub...", null, (_, _) => AskHubIp());
         menu.Items.Add("Programme Dofus...", null, (_, _) => AskDofusPath());
         var startup = new ToolStripMenuItem("Démarrer avec Windows") { Checked = StartupEnabled(), CheckOnClick = true };
@@ -268,14 +268,15 @@ class AgentContext : ApplicationContext
         StartPairing(code);
     }
 
+    // Appairage toujours avec le code affiché par le hub : sans code, n'importe quel appareil du réseau
+    // pouvait répondre le premier et se faire passer pour le hub (copier-coller du PC distant compris).
     internal void StartPairing(string code)
     {
         _pairKeys?.Dispose();
         _pairKeys = Secure.NewKeyPair();
         _pairCode = code;
         _pairPub = Secure.PublicKey(_pairKeys);
-        bool click = code.Length == 0; // sans code : l'utilisateur accepte sur le hub (le hub coupe à 55 s)
-        int wait = click ? 60 : 30;
+        const int wait = 30;
         _pairUntil = DateTime.Now.AddSeconds(wait);
         var m = NewMsg("pair1");
         _pairId = m.Id;
@@ -285,21 +286,16 @@ class AgentContext : ApplicationContext
         // envoyé à l'adresse du hub connue et sur le réseau local : le hub qui affiche ce code répond
         if (_hub != null) _ = Protocol.SendAsync(_udp, m, _hub, repeat: 3);
         _ = Protocol.BroadcastAsync(_udp, m, Protocol.HubPort, repeat: 3);
-        string fp = Secure.Fingerprint(_pairPub);
-        _log.Write(click ? $"Appairage : demande envoyée (code de comparaison {fp}), accepte-la sur le PC du hub si le même code y est affiché..."
-                         : "Appairage : code envoyé au hub, en attente de sa réponse...");
-        if (click) _tray.ShowBalloonTip(15000, "LuSoft", $"Code de comparaison : {fp}\nSur le PC du hub, clique « Accepter » seulement s'il affiche ce code (1 minute).", ToolTipIcon.Info);
+        _log.Write("Appairage : code envoyé au hub, en attente de sa réponse...");
         string id = m.Id;
         var t = new System.Windows.Forms.Timer { Interval = wait * 1000 };
         t.Tick += (_, _) =>
         {
             t.Dispose();
-            if (_pairId != id) return; // déjà appairé (avec code), ou une autre demande a pris le relais
-            bool done = _pairedPub != null; // en un clic : appairé, la surveillance des réponses en double s'arrête
+            if (_pairId != id) return; // déjà appairé, ou une autre demande a pris le relais
             ClearPairing();
-            if (done) return;
-            _log.Write(click ? "Appairage : pas de réponse du hub (refusé, pas vu, ou hub pas à jour)." : "Appairage : pas de réponse du hub (code faux ou expiré ?).");
-            _tray.ShowBalloonTip(5000, "LuSoft", click ? "Appairage échoué : la demande n'a pas été acceptée sur le hub." : "Appairage échoué : vérifie le code affiché par le hub et recommence.", ToolTipIcon.Warning);
+            _log.Write("Appairage : pas de réponse du hub (code faux ou expiré ?).");
+            _tray.ShowBalloonTip(5000, "LuSoft", "Appairage échoué : vérifie le code affiché par le hub et recommence.", ToolTipIcon.Warning);
         };
         t.Start();
     }
@@ -308,10 +304,8 @@ class AgentContext : ApplicationContext
     {
         _pairKeys?.Dispose();
         _pairKeys = null;
-        _pairCode = _pairPub = _pairId = _pairedPub = null;
+        _pairCode = _pairPub = _pairId = null;
     }
-
-    string? _pairedPub; // en un clic : clé publique du hub retenue, pour repérer une 2e réponse différente
 
     /// Réponse du hub : sa clé publique + preuve qu'il connaît le même code.
     void HandlePair2(Msg m, IPAddress from)
@@ -320,26 +314,12 @@ class AgentContext : ApplicationContext
         string hubPub = m.Text ?? "";
         if (hubPub.Length is 0 or > 400 || string.IsNullOrEmpty(m.Pc)) return;
         if (!Secure.ProofOk(m.Char, _pairCode, "pair2", m.Pc, hubPub, _pairPub)) return;
-        bool click = _pairCode.Length == 0;
-        if (_pairedPub != null)
-        {
-            // sans code, n'importe quel appareil du réseau peut répondre : deux hubs différents ont répondu,
-            // impossible de savoir lequel est le vrai, donc aucun n'est gardé
-            if (hubPub == _pairedPub) return;
-            _cfg.HubKey = _cfg.HubName = "";
-            _cfg.Save();
-            ClearPairing();
-            _log.Write($"Appairage annulé : deux hubs différents ont répondu (dont {from}). Recommence avec « Appairer avec un code... ».");
-            _tray.ShowBalloonTip(8000, "LuSoft", "Conflit d'appairage : deux hubs ont répondu. Recommence avec « Appairer avec un code... ».", ToolTipIcon.Warning);
-            return;
-        }
         var key = Secure.SharedKey(_pairKeys, hubPub, _pairCode);
         if (key == null) return;
         _cfg.HubKey = Convert.ToBase64String(key);
         _cfg.HubName = m.Pc.Length > 64 ? m.Pc[..64] : m.Pc;
         _cfg.Save();
-        if (click) _pairedPub = hubPub; // on garde l'écoute jusqu'à la fin du délai
-        else ClearPairing();
+        ClearPairing();
         if (string.IsNullOrEmpty(_cfg.HubIp)) _hub = new IPEndPoint(from, Protocol.HubPort);
         _log.Write($"Appairé avec le hub {_cfg.HubName} ({from}) : échanges signés, copier-coller et interfaces chiffrés.");
         _tray.ShowBalloonTip(4000, "LuSoft", $"Appairé avec le hub {_cfg.HubName}.", ToolTipIcon.Info);
@@ -382,9 +362,9 @@ class AgentContext : ApplicationContext
             catch (ObjectDisposedException) { return; } // agent en cours de fermeture
             catch { await Task.Delay(500); continue; }
             var m = Protocol.Decode(r.Buffer);
-            if (m == null || m.Token != _cfg.Token || !_dedup.IsNew(m.Id)) continue;
+            if (m == null || m.Token != _cfg.Token) continue;
             var from = r.RemoteEndPoint.Address;
-            if (m.T == "pair2") { _ui.BeginInvoke(() => HandlePair2(m, from)); continue; }
+            if (m.T == "pair2") { if (_pairDedup.IsNew(m.Id)) _ui.BeginInvoke(() => HandlePair2(m, from)); continue; }
             if (m.T is not ("arm" or "disarm" or "launch" or "update" or "ack" or "clip" or "presets")) continue;
 
             // Appairé : seuls les messages signés par le hub appairé comptent (sinon un appareil du réseau
@@ -402,6 +382,7 @@ class AgentContext : ApplicationContext
             }
             // pas encore appairé : aucun ordre accepté (focus, lancement, mise à jour), seulement l'accusé de réception
             if (key == null && m.T != "ack") continue;
+            if (key != null && !_dedup.IsNew(m.Id)) continue;
             if (m.T == "presets")
             {
                 // dispositions d'interface Dofus du PC du hub : posées ici (Dofus fermé), réponse dans le journal du hub.

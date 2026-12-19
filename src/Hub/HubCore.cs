@@ -27,7 +27,8 @@ public sealed class HubCore : IDisposable
     readonly FileLog _log;
     readonly Control _ui;
     readonly UdpClient _udp;
-    readonly Dedup _dedup = new();
+    // doublons retenus seulement après la signature : de faux messages ne peuvent pas vider la liste pour rejouer un vrai
+    readonly Dedup _dedup = new(), _pairDedup = new();
     readonly Native.WinEventDelegate _fgProc;
     readonly IntPtr _fgHook;
     IntPtr _lastFg;
@@ -128,7 +129,7 @@ public sealed class HubCore : IDisposable
         _pairCode = Secure.NewCode();
         _pairUntil = DateTime.Now.AddMinutes(2);
         _pairFails = 0;
-        _log.Write("Appairage : code affiché, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → « Appairer avec un code... » (ou « Appairer avec le hub » pour accepter ici, sans code).");
+        _log.Write("Appairage : code affiché, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → « Appairer avec le hub... », puis tape le code.");
         PairCodeChanged?.Invoke(_pairCode);
         return _pairCode;
     }
@@ -146,21 +147,6 @@ public sealed class HubCore : IDisposable
         string pc = Cap(m.Pc, MaxName) ?? "";
         string agentPub = m.Text ?? "";
         if (pc.Length == 0 || agentPub.Length is 0 or > 400) return;
-        // appairage en un clic : l'agent n'a pas de code (preuve sur un code vide), on demande ici
-        if (Secure.ProofOk(m.Char, "", "pair1", pc, agentPub, m.Id))
-        {
-            // nom de PC Windows seulement (pas de texte ajouté à la question), et jamais par-dessus un appairage existant :
-            // sinon un appareil du réseau pourrait prendre le nom d'un PC connu et remplacer sa clé
-            if (!System.Text.RegularExpressions.Regex.IsMatch(pc, @"^[A-Za-z0-9._-]{1,64}$")) return;
-            if (IsPaired(pc))
-            {
-                if (_keyMissingWarned.Add("pair:" + pc))
-                    _log.Write($"Appairage sans code refusé pour {pc} : ce PC est déjà appairé. Pour le refaire, bouton « Réappairer » sur sa carte (avec code).");
-                return;
-            }
-            AskAccept(m, from, pc, agentPub);
-            return;
-        }
         if (_pairCode == null) return;
         if (DateTime.Now > _pairUntil) { _log.Write("Appairage : code expiré, recommence."); StopPairing(); return; }
         string code = _pairCode;
@@ -172,33 +158,6 @@ public sealed class HubCore : IDisposable
             return;
         }
         CompletePair(m, from, pc, agentPub, code);
-    }
-
-    bool _asking;
-    DateTime _nextAsk;
-
-    /// Demande sans code : c'est l'utilisateur, ici, qui accepte ou refuse le PC (nom, adresse et code de comparaison affichés).
-    void AskAccept(Msg m, IPAddress from, string pc, string agentPub)
-    {
-        // une question à la fois, et une pause après chaque réponse : un appareil du réseau ne peut pas en afficher en boucle
-        if (_asking || DateTime.Now < _nextAsk) return;
-        _asking = true;
-        try
-        {
-            var asked = DateTime.Now;
-            if (_ui.FindForm() is { } f) { if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; Native.ForceForeground(f.Handle); }
-            using var ask = new ConfirmForm("LuSoft - Appairage",
-                $"« {pc} » ({from}) demande à s'appairer avec ce hub.\n\nCode affiché sur ce PC : {Secure.Fingerprint(agentPub)}\n" +
-                "Accepte seulement si tu viens de cliquer « Appairer avec le hub » sur ce PC et que le code est identique.",
-                "Accepter", "Refuser");
-            var r = ask.ShowDialog(_ui.FindForm());
-            _nextAsk = DateTime.Now.AddSeconds(10);
-            if (r != DialogResult.Yes) { _log.Write($"Appairage refusé : {pc} ({from})."); return; }
-            // l'agent n'attend la réponse que 60 s
-            if (DateTime.Now - asked > TimeSpan.FromSeconds(55)) { _log.Write($"Appairage avec {pc} : trop tard, recommence depuis ce PC."); return; }
-            CompletePair(m, from, pc, agentPub, "");
-        }
-        finally { _asking = false; }
     }
 
     void CompletePair(Msg m, IPAddress from, string pc, string agentPub, string code)
@@ -466,7 +425,7 @@ public sealed class HubCore : IDisposable
             catch (ObjectDisposedException) { return; } // hub en cours de fermeture
             catch { await Task.Delay(500); continue; }
             var m = Protocol.Decode(r.Buffer);
-            if (m == null || m.Token != _cfg.Token || !_dedup.IsNew(m.Id)) continue;
+            if (m == null || m.Token != _cfg.Token) continue;
             var from = r.RemoteEndPoint.Address;
             // Fenêtre pas encore créée (démarrage) ou déjà fermée : message ignoré, l'agent en renvoie toutes les 2 s.
             // Sans ce garde-fou, l'exception arrêtait la boucle et le hub ne voyait plus aucun agent.
@@ -481,7 +440,7 @@ public sealed class HubCore : IDisposable
 
     void Handle(Msg m, IPAddress from)
     {
-        if (m.T == "pair1") { HandlePair(m, from); return; }
+        if (m.T == "pair1") { if (_pairDedup.IsNew(m.Id)) HandlePair(m, from); return; }
 
         // PC appairé : seuls ses messages signés comptent (sinon un appareil du réseau pourrait se faire passer
         // pour lui et détourner son adresse). Vérifié avant toute retouche du message (la signature porte dessus).
@@ -498,6 +457,7 @@ public sealed class HubCore : IDisposable
 
         // PC non appairé : seule la découverte (hello) est acceptée ; focus, journal et copier-coller demandent l'appairage
         if (key == null && m.T != "hello") return;
+        if (key != null && !_dedup.IsNew(m.Id)) return;
 
         // Agent appairé, mais ce hub n'a pas (ou plus) sa clé : l'agent refusera nos ordres tant qu'on ne réappaire pas
         if (key == null && !string.IsNullOrEmpty(m.Mac) && m.T == "hello" && m.Pc is { Length: > 0 and <= MaxName } signedPc

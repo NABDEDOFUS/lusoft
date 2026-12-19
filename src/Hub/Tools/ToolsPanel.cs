@@ -79,10 +79,6 @@ public sealed class ToolsPanel : WebTabPanel
                 try { PostRaw("{\"t\":\"allItems\",\"data\":" + await _store.AllItemsJsonAsync() + "}"); }
                 catch (Exception ex) { Post(new JsonObject { ["t"] = "allError", ["text"] = "Impossible de charger tous les objets : " + Reason(ex) }); }
                 break;
-            case "treasureNames":
-                try { PostRaw("{\"t\":\"treasureNames\",\"names\":" + await _treasure.NamesJsonAsync() + "}"); }
-                catch (Exception ex) { Post(new JsonObject { ["t"] = "treasureError", ["text"] = "Noms des indices indisponibles : " + Reason(ex) }); }
-                break;
             case "treasure":
                 await SendHints(m);
                 break;
@@ -127,12 +123,9 @@ public sealed class ToolsPanel : WebTabPanel
 
     async Task SendHints(JsonElement m)
     {
-        int mapId = I(m, "mapId");
         try
         {
-            string json = B(m, "web")
-                ? await _treasure.HintsJsonAsync(I(m, "x"), I(m, "y"), S(m, "dir"), mapId > 0 ? mapId : null)
-                : TreasureStore.LocalJson(I(m, "x"), I(m, "y"), S(m, "dir"));
+            string json = await _treasure.HintsJsonAsync(I(m, "x"), I(m, "y"), S(m, "dir"));
             PostRaw("{\"t\":\"treasure\",\"data\":" + json + "}");
         }
         catch (Exception ex) { Post(new JsonObject { ["t"] = "treasureError", ["text"] = "Indices indisponibles : " + Reason(ex) }); }

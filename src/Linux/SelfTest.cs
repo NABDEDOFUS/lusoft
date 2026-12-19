@@ -56,14 +56,42 @@ static class SelfTest
         Check(MetamobApi.Merge(new() { 1, 2 }, new() { 1, 3 }, new() { 2, 4 }).SetEquals(new[] { 3, 4 }), "Metamob : fusion miroir");
         Check(MetamobApi.Merge(new(), new() { 1 }, new() { 2 }).SetEquals(new[] { 1, 2 }), "Metamob : première synchro = union");
         MetamobFake().GetAwaiter().GetResult();
-        // appairage en un clic : code de comparaison stable, 4 chiffres, propre à chaque clé
-        using (var k1 = Secure.NewKeyPair()) using (var k2 = Secure.NewKeyPair())
+        // appairage : la preuve ne passe qu'avec le bon code
+        using (var k1 = Secure.NewKeyPair())
         {
-            string p1 = Secure.PublicKey(k1), p2 = Secure.PublicKey(k2), f1 = Secure.Fingerprint(p1);
-            Check(f1.Length == 4 && f1.All(char.IsDigit) && f1 == Secure.Fingerprint(p1), "appairage : code de comparaison sur 4 chiffres, stable");
-            Check(Secure.Fingerprint(p2) != f1 || Secure.Fingerprint(p2 + "x") != f1, "appairage : code de comparaison propre à la clé");
-            Check(Secure.ProofOk(Secure.Proof("", "pair1", "PC", p1, "id"), "", "pair1", "PC", p1, "id")
-                  && !Secure.ProofOk(Secure.Proof("", "pair1", "PC", p1, "id"), "123456", "pair1", "PC", p1, "id"), "appairage : preuve sans code distincte d'une preuve avec code");
+            string p1 = Secure.PublicKey(k1), proof = Secure.Proof("123456", "pair1", "PC", p1, "id");
+            Check(Secure.ProofOk(proof, "123456", "pair1", "PC", p1, "id") && !Secure.ProofOk(proof, "654321", "pair1", "PC", p1, "id")
+                  && !Secure.ProofOk(proof, "", "pair1", "PC", p1, "id"), "appairage : preuve refusée sans le bon code");
+        }
+
+        // chasse au trésor : réponse de dofusdb → un indice par nom, à sa map la plus proche, 10 maps au plus
+        {
+            string poi(string n) => "{\"name\":{\"fr\":\"" + n + "\"}}";
+            string map(int id, int x, int y, int d, params string[] pois) => $$"""{"id":{{id}},"posX":{{x}},"posY":{{y}},"distance":{{d}},"pois":[{{string.Join(",", pois.Select(poi))}}]}""";
+            string body = "{\"data\":[" + string.Join(",", map(3, 10, 18, 3, "Menottes", "Rose noire"), map(1, 10, 16, 1, "Rose noire"), map(9, 10, 26, 11, "Loin")) + "]}";
+            var h = JsonDocument.Parse(TreasureStore.ToHints(body)).RootElement.GetProperty("hints").EnumerateArray()
+                .Select(e => (e.GetProperty("name").GetString(), e.GetProperty("x").GetInt32(), e.GetProperty("y").GetInt32(), e.GetProperty("d").GetInt32())).ToList();
+            Check(h.SequenceEqual(new[] { ("Rose noire", 10, 16, 1), ("Menottes", 10, 18, 3) }), "chasse : indice à sa map la plus proche, au-delà de 10 maps ignoré");
+        }
+
+        // interfaces Dofus reçues du hub : posées seulement Dofus fermé, ancien fichier gardé, données invalides refusées
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "lusoft-selftest-" + Environment.ProcessId);
+            Directory.CreateDirectory(dir);
+            try
+            {
+                DofusPresets.PathOverride = Path.Combine(dir, "preset.json");
+                File.WriteAllText(DofusPresets.PathOverride, """{"savedPresets":{"value":[{"presetName":"Combat"}]}}""");
+                var (packed, count, _) = DofusPresets.Pack();
+                File.WriteAllText(DofusPresets.PathOverride, """{"savedPresets":{"value":[]}}""");
+                DofusPresets.DofusOpen = () => true;
+                Check(DofusPresets.Install(packed!).Contains("ferme Dofus") && File.ReadAllText(DofusPresets.PathOverride).Contains("[]"), "interfaces : refusées Dofus ouvert");
+                DofusPresets.DofusOpen = () => false;
+                Check(count == 1 && DofusPresets.Install(packed!).Contains("Combat") && File.ReadAllText(DofusPresets.PathOverride).Contains("Combat")
+                      && Directory.GetFiles(dir, "preset.json.avant-lusoft-*").Length == 1, "interfaces : posées, ancien fichier gardé");
+                Check(DofusPresets.Install("pas du base64").Contains("illisibles"), "interfaces : données invalides refusées");
+            }
+            finally { DofusPresets.PathOverride = null; Directory.Delete(dir, true); }
         }
 
         Console.WriteLine(_fails == 0 ? "selftest OK" : $"selftest : {_fails} échec(s)");

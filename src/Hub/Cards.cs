@@ -148,33 +148,6 @@ public sealed class AgentCard : Control
     }
 }
 
-/// Question Oui / Non aux couleurs du thème (au lieu de la boîte grise de Windows).
-public sealed class ConfirmForm : Form
-{
-    public ConfirmForm(string title, string message, string yes, string no)
-    {
-        Text = title;
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = MinimizeBox = false;
-        ShowInTaskbar = false;
-        TopMost = true; // visible même par-dessus Moonlight en plein écran
-        StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = Theme.Sz(460, 220);
-        BackColor = Theme.Bg;
-        var info = new Label { Dock = DockStyle.Fill, Text = message, Font = Theme.BodyFont(10), ForeColor = Theme.Text, Padding = Theme.Pad(20, 18, 20, 0) };
-        var ok = new WoodButton { Text = yes, Size = Theme.Sz(130, 32), Font = Theme.DisplayFont(10), Highlight = true, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
-        var cancel = new WoodButton { Text = no, Size = Theme.Sz(130, 32), Font = Theme.DisplayFont(10), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
-        int y = ClientSize.Height - ok.Height - Theme.Px(16);
-        cancel.Location = new Point(ClientSize.Width - cancel.Width - Theme.Px(18), y);
-        ok.Location = new Point(cancel.Left - ok.Width - Theme.Px(10), y);
-        ok.Click += (_, _) => { DialogResult = DialogResult.Yes; Close(); };
-        cancel.Click += (_, _) => { DialogResult = DialogResult.No; Close(); };
-        Controls.Add(ok);
-        Controls.Add(cancel);
-        Controls.Add(info);
-    }
-}
-
 /// Fenêtre du code d'appairage : le code à taper sur le PC distant, valable 2 minutes.
 public sealed class PairForm : Form
 {

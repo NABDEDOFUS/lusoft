@@ -6,7 +6,7 @@ namespace DofusTurnFocus;
 
 public sealed record UpdateInfo(Version Version, string Tag, string AssetUrl, long Size, string? Sha256 = null);
 
-/// Mise à jour depuis les Releases du fork Linux (la CI du fork republie chaque release du dépôt amont), uniquement au lancement
+/// Mise à jour depuis les Releases du dépôt (la CI y ajoute LuSoft-Linux à chaque release publiée), uniquement au lancement
 /// ou à la demande. Même principe que Shared/Updater.cs (Windows) : taille, empreinte SHA-256 publiée par GitHub et type de
 /// fichier vérifiés avant de remplacer quoi que ce soit ; seule l'URL d'une Release du dépôt est acceptée.
 /// Sous Linux on peut remplacer le binaire en cours d'exécution par un rename : pas de .old à nettoyer.

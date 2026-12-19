@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LuSoft-Hub</AssemblyName><Product>LuSoft</Product><ApplicationIcon>..\Shared\lusoft.ico</ApplicationIcon>
     <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
-    <Version>1.0.68</Version>
+    <Version>1.0.69</Version>
     <!-- WebView2 (onglets Guides et Boss) : sa DLL native doit Ãªtre embarquÃ©e dans l'exe unique -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <!-- autonome compressé quel que soit le PC qui publie : l'updater télécharge l'exe entier -->
@@ -25,7 +25,6 @@
     <EmbeddedResource Include="Boss\boss.html" LogicalName="boss.html" />
     <EmbeddedResource Include="Route\route.html" LogicalName="route.html" />
     <EmbeddedResource Include="Tools\tools.html" LogicalName="tools.html" />
-    <EmbeddedResource Include="Tools\indices-positions.csv" LogicalName="indices-positions.csv" />
     <EmbeddedResource Include="Metamob\metamob.html" LogicalName="metamob.html" />
     <EmbeddedResource Include="Metamob\bworkshop.json" LogicalName="bworkshop.json" />
     <EmbeddedResource Include="Route\route.json" LogicalName="route.json" />

@@ -89,11 +89,6 @@ public static class Secure
         return d.Length == CodeDigits ? d : null;
     }
 
-    /// Appairage en un clic : 4 chiffres tirés de la clé publique de l'agent, affichés sur les deux PC
-    /// pour vérifier à l'œil que le hub accepte bien ce PC-là (et pas un appareil qui en prend le nom).
-    public static string Fingerprint(string publicKey) =>
-        (BitConverter.ToUInt32(SHA256.HashData(Utf8.GetBytes("LuSoft-fp:" + publicKey)), 0) % 10_000).ToString("D4");
-
     public static ECDiffieHellman NewKeyPair() => ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
 
     public static string PublicKey(ECDiffieHellman k) => Convert.ToBase64String(k.ExportSubjectPublicKeyInfo());

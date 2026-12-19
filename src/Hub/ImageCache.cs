@@ -57,8 +57,17 @@ public static class ImageCache
         {
             using var resp = await Http.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!resp.IsSuccessStatusCode || resp.Content.Headers.ContentLength > MaxBytes) return null;
-            var data = await resp.Content.ReadAsByteArrayAsync(ct);
-            if (data.Length > MaxBytes || TypeOf(data) is not { } type) return null;
+            // lu par morceaux : sans taille annoncée, un fichier énorme est coupé à 6 Mo au lieu d'être chargé en entier
+            await using var src = await resp.Content.ReadAsStreamAsync(ct);
+            using var ms = new MemoryStream();
+            var buf = new byte[81920];
+            for (int n; (n = await src.ReadAsync(buf, ct)) > 0;)
+            {
+                if (ms.Length + n > MaxBytes) return null;
+                ms.Write(buf, 0, n);
+            }
+            var data = ms.ToArray();
+            if (TypeOf(data) is not { } type) return null;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);

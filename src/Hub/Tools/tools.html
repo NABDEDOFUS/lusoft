@@ -507,7 +507,7 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 .tre .treOpt:hover{background:var(--hover)}
 .tre .treOpt.on{background:var(--sel);font-weight:bold}
 .tre .treNone{color:var(--sub);cursor:default}
-.tre .treRes{margin-top:16px;padding:8px;border-radius:8px;background:var(--sel)}/* menu des stuffs et fenêtre de création */
+/* menu des stuffs et fenêtre de création */
 .stbar.stopen{flex-direction:row;align-items:center;gap:10px;padding:0;margin-bottom:6px}
 .stopen b{font-family:var(--display);font-weight:normal;color:var(--gold);font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stnew{display:flex;justify-content:center;gap:8px;margin-bottom:10px}
@@ -599,9 +599,6 @@ html.t-monochrome{--ava:radial-gradient(circle at 40% 35%,#3a3a3d,#1b1b1d)}
 }
 @media (max-width:340px){ .tre .treSep{display:none} .tre .treRow{gap:8px} }
 .tre{position:relative}
-.tre .treBug{position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.tre .treBug.off{opacity:.45}
-.tre .treBug:hover{background:var(--hover);color:var(--gold)}
 /* contour de focus à l'intérieur des champs de quantité : un contour extérieur est rogné par la ligne */
 .need input:focus,.stbar input:focus,.grid input:focus{outline:none!important;box-shadow:inset 0 0 0 2px var(--gold)!important}
 /* en-tête non repliable (Ingrédients à réunir) : pas de main, pas de survol, plus d'espace au-dessus */
@@ -643,7 +640,7 @@ let D=null;            // {jobs, types, items, recipes}
 let byResult=new Map(); // objet -> recette
 const VIEW=window.TOOLS_VIEW||"all"; // "tools" (Outils sans Stuff), "stuff" (onglet Stuff à part) ou "all" (Linux : Stuff reste dans Outils)
 let S={mode:"xp", job:0, xp:0, coef:100, epic:false, plan:[], list:[], owned:{}, stuffs:[], cur:0, stuffTab:"eq"}; // état sauvegardé
-let T={x:0,y:0,dir:"",mapId:null,hints:null,err:"",loading:false,sel:null,pending:null,names:null,web:false}; // chasse au trésor : pas sauvegardé ; web = indices demandés à dofus-map
+let T={x:0,y:0,dir:"",mapId:null,hints:null,err:"",loading:false}; // chasse au trésor : pas sauvegardé ; indices demandés à dofusdb
 let filterXp="", sentIcons=new Set(), xpPage=0; const XP_PAGE=10;
 const COEFS=[100,125,150,200,225,250,300,375,400,450,600];
 
@@ -1441,11 +1438,11 @@ function draw(){
   } finally { if(keep) sc.scrollTop=keep; }
 }
 let drawKey="";
-// ---------- Chasse au trésor : liste locale (dofus-map en secours), position et direction saisies ----------
-const hintName=h=>h.name||(T.names&&T.names[h.n])||("Indice "+h.n);
+// ---------- Chasse au trésor : indices de dofusdb, position et direction saisies ----------
+const hintName=h=>h.name;
 function askHints(){
-  T.loading=true; T.err=""; T.hints=null; T.sel=null; draw();
-  send({t:"treasure", x:T.x, y:T.y, dir:T.dir, mapId:T.mapId||0, web:T.web});
+  T.loading=true; T.err=""; T.hints=null; draw();
+  send({t:"treasure", x:T.x, y:T.y, dir:T.dir});
 }
 // flèche épaisse (trait 3.5) : s'affiche droite, le losange est tourné en CSS seulement
 function treArrow(v){
@@ -1459,7 +1456,7 @@ function treArrow(v){
   const cell=(lab,key)=>{
     const w=el("div","treCell"), ind=el("button","treStep","−"), inp=el("input"), plus=el("button","treStep","+"); ind.tabIndex=-1; plus.tabIndex=-1; // Tab passe de X à Y sans s'arrêter sur − / +
     inp.type="number"; inp.value=T[key]; inp.placeholder=lab;
-    const set=v=>{ T[key]=v; T.mapId=null; T.dir=""; T.hints=null; T.sel=null; draw(); };
+    const set=v=>{ T[key]=v; T.mapId=null; T.dir=""; T.hints=null; draw(); };
     ind.onclick=()=>set(T[key]-1); plus.onclick=()=>set(T[key]+1);
     // Tab : le « change » redessine la page et le champ suivant disparaît ; on valide au blur, puis on remet le focus sur le champ visé
     inp.dataset.k=key; let tabbing=false;
@@ -1484,26 +1481,25 @@ function treArrow(v){
   [["top","↑","treUp"],["left","←","treLeft"],["right","→","treRight"],["bottom","↓","treDown"]].forEach(([v,g,c])=>{
     const bt=el("button","treArr "+c); const sp=el("span"); sp.innerHTML=treArrow(v); bt.append(sp); if(T.dir===v) bt.classList.add("on");
     bt.title={top:"Haut",right:"Droite",left:"Gauche",bottom:"Bas"}[v];
-    bt.onclick=()=>{ T.dir=v; T.web=false; askHints(); }; dp.append(bt);
+    bt.onclick=()=>{ T.dir=v; askHints(); }; dp.append(bt);
   });
   // indice : liste déroulante des indices trouvés
   card.append(el("div","treLab","Indice"));
   // champ où l'on tape pour filtrer ; la liste s'ouvre sous le champ (ou au-dessus s'il n'y a pas la place)
   const items=(T.hints||[]).map(h=>({h, label:hintName(h)+" ("+h.d+")"+(h.p?" · probable":"")}));
-  const cur=items.find(it=>it.h===T.sel);
   const cb=el("div","treCb"), inp=el("input","treIn"), list=el("div","treList");
   inp.placeholder=T.loading?"Recherche…":(T.hints?"Tape ou choisis un indice…":"Indiquez d'abord la direction");
-  inp.value=cur?cur.label:""; inp.disabled=!items.length; list.hidden=true;
+  inp.value=""; inp.disabled=!items.length; list.hidden=true;
   // choisir un indice copie la commande et place la chasse à ses coordonnées (on s'y rend)
   const pick=it=>{ send({t:"copy", text:"/travel "+it.h.x+" "+it.h.y}); toast("Commande copiée : /travel "+it.h.x+" "+it.h.y);
-    T.x=it.h.x; T.y=it.h.y; T.mapId=it.h.i||null; T.dir=""; T.hints=null; T.sel=null; T.pending=null; T.err=""; draw(); };
+    T.x=it.h.x; T.y=it.h.y; T.mapId=it.h.i||null; T.dir=""; T.hints=null; T.err=""; draw(); };
   const fill=q=>{
     list.innerHTML=""; const qq=q.toLowerCase(), shown=items.filter(it=>it.label.toLowerCase().includes(qq));
     if(!shown.length) list.append(el("div","treOpt treNone","Aucun indice"));
-    shown.forEach(it=>{ const o=el("div","treOpt"+(T.sel===it.h?" on":""),it.label); o.onmousedown=e=>{ e.preventDefault(); pick(it); }; list.append(o); });
+    shown.forEach(it=>{ const o=el("div","treOpt",it.label); o.onmousedown=e=>{ e.preventDefault(); pick(it); }; list.append(o); });
   };
   const open=()=>{
-    fill(inp===document.activeElement&&inp.value!==(cur&&cur.label)?inp.value:"");
+    fill(inp===document.activeElement?inp.value:"");
     const r=inp.getBoundingClientRect(), below=innerHeight-r.bottom, up=below<200&&r.top>below;
     cb.classList.toggle("up",up);
     list.style.maxHeight=Math.max(120,Math.min(260,(up?r.top:below)-12))+"px";
@@ -1512,24 +1508,11 @@ function treArrow(v){
   inp.onfocus=()=>{ inp.select(); open(); };
   inp.oninput=()=>{ fill(inp.value); list.hidden=false; };
   inp.onkeydown=e=>{ if(e.key==="Enter"){ const f=list.querySelector(".treOpt:not(.treNone)"); if(f) f.onmousedown({preventDefault(){},}); e.preventDefault(); } if(e.key==="Escape"){ list.hidden=true; inp.blur(); } };
-  inp.onblur=()=>setTimeout(()=>{ list.hidden=true; inp.value=cur?cur.label:""; },150);
+  inp.onblur=()=>setTimeout(()=>{ list.hidden=true; inp.value=""; },150);
   cb.append(inp, list); card.append(cb);
-  // la liste locale n'a pas tous les indices : le site sert de secours, à la demande
-  { const w=el("button","treBug"+(T.hints&&T.dir&&!T.web?"":" off")); w.title="Indice absent ? Chercher en ligne"; w.setAttribute("aria-label",w.title);
-    w.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0z"/><path d="M12 8v12M8 12H4M16 12h4M8.5 6.5 6 4M15.5 6.5 18 4M8 17l-3 2M16 17l3 2"/></svg>';
-    w.onclick=()=>{ if(!T.dir){ toast("Choisis d'abord une direction"); return; } T.web=true; askHints(); }; card.append(w); }
-  if(T.mapId){ const rs=el("button","wood","Recommencer"); rs.onclick=()=>{ T.mapId=null; T.dir=""; T.hints=null; T.sel=null; T.err=""; draw(); }; card.append(el("div","more","Étape suivante : choisis la direction ci-dessus.")); card.append(rs); }
+  if(T.mapId){ const rs=el("button","wood","Recommencer"); rs.onclick=()=>{ T.mapId=null; T.dir=""; T.hints=null; T.err=""; draw(); }; card.append(el("div","more","Étape suivante : choisis la direction ci-dessus.")); card.append(rs); }
   if(T.err) card.append(el("div","more",T.err));
   if(T.hints && !T.hints.length) card.append(el("div","more","Aucun indice dans cette direction."));
-  // résultat de l'indice choisi
-  if(T.sel){
-    const s=T.sel, name=hintName(s);
-    const res=el("div","treRes"); res.append(el("b",null,name), el("div",null,"Position : ["+s.x+" ; "+s.y+"]"), el("div",null,"Distance : "+s.d));
-    const cp=el("button","wood","Copier la commande d'auto-pilote");
-    cp.onclick=()=>{ send({t:"copy", text:"/travel "+s.x+" "+s.y}); toast("Commande copiée : /travel "+s.x+" "+s.y); };
-    card.append(res, cp);
-    if(T.pending){ const nb=el("button","wood","Étape suivante"); nb.onclick=()=>{ T.mapId=T.pending; T.x=s.x; T.y=s.y; T.dir=""; T.hints=null; T.sel=null; T.pending=null; draw(); }; card.append(nb); }
-  }
 }
 let prog="";
 
@@ -1767,11 +1750,8 @@ window.chrome.webview.addEventListener("message",ev=>{
       SD=m.data; SChars=SD.chars||{}; SItems=new Map((SD.items||[]).map(it=>[it[0],it])); CB=new Map((SD.breeds||[]).map(br=>[br[0],br]));
       draw(); break;
     case "stuffError": stuffErr=m.text; if(S.mode==="stuff") draw(); break;
-    case "treasureNames": T.names=m.names||{}; if(S.mode==="treasure") draw(); break;
-    case "treasure": { T.loading=false; const d=m.data||{}; T.sel=null; T.pending=null;
-      if(d.error!==undefined){ T.hints=[]; T.err=(T.names&&T.names[d.error])||("Erreur "+d.error); }
-      else { T.hints=d.hints||[]; T.err=""; }
-      if(T.web && !T.names) send({t:"treasureNames"}); // les noms du site ne servent que pour ses indices
+    case "treasure": { T.loading=false; const d=m.data||{};
+      T.hints=d.hints||[]; T.err="";
       draw(); break; }
     case "treasureError": T.loading=false; T.err=m.text; draw(); break;
   }
