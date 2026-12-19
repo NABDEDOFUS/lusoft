@@ -64,9 +64,9 @@ public sealed class MainForm : Form
     readonly List<FoldHeader> _folds = new();
     readonly FlowLayoutPanel _accountList = NewStack();
     readonly FlowLayoutPanel _agentList = NewStack();
-    readonly GoldCheck _chkAuto = new("Focus auto au début du tour (PC distants)");
-    readonly GoldCheck _chkClip = new("Copier-coller partagé avec les PC distants");
-    readonly GoldCheck _chkSound = new("Son seulement sur la fenêtre Dofus au premier plan");
+    readonly GoldCheck _chkAuto = new("Focus auto en début de tour");
+    readonly GoldCheck _chkClip = new("Copier-coller partagé");
+    readonly GoldCheck _chkSound = new("Son sur la fenêtre active seulement");
     readonly TextBox _logBox = new()
     {
         Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
@@ -410,9 +410,26 @@ public sealed class MainForm : Form
         bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _chkSound.Checked = _cfg.SoundFocus;
         _chkSound.Dock = DockStyle.Fill;
-        _chkSound.Margin = Theme.Pad(0, 0, 0, 10);
+        _chkSound.Margin = Theme.Pad(0, 0, 0, 8);
         _chkSound.CheckedChanged += () => _core.SetSoundFocus(_chkSound.Checked);
         bindsLayout.Controls.Add(_chkSound);
+        // PC distants : focus auto au début du tour et copier-coller partagé
+        bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _chkAuto.Checked = _cfg.AutoFocus;
+        _chkAuto.Dock = DockStyle.Fill;
+        _chkAuto.Margin = Theme.Pad(0, 0, 0, 8);
+        _chkAuto.CheckedChanged += () => SetAutoFocus(_chkAuto.Checked);
+        bindsLayout.Controls.Add(_chkAuto);
+        bindsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _chkClip.Checked = _cfg.ShareClipboard;
+        _chkClip.Dock = DockStyle.Fill;
+        _chkClip.Margin = Theme.Pad(0, 0, 0, 10);
+        _chkClip.CheckedChanged += () =>
+        {
+            _cfg.ShareClipboard = _chkClip.Checked; _cfg.Save();
+            _log.Write("Presse-papiers partagé avec les PC distants " + (_cfg.ShareClipboard ? "activé." : "coupé."));
+        };
+        bindsLayout.Controls.Add(_chkClip);
         foreach (var (title, items) in BindNames.Groups)
         {
             var card = new CardPanel { Dock = DockStyle.Top, Height = Theme.Px(40 + items.Length * 46), Padding = Theme.Pad(16, 14, 16, 14), Margin = Theme.Pad(0, 0, 0, 12) };
@@ -447,7 +464,7 @@ public sealed class MainForm : Form
         // ===== PC distants =====
         var pRemote = NewPage();
         var remoteLayout = NewColumn();
-        remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        // cases « focus auto » et « copier-coller » dans Options : la page tient sans défiler à l'ouverture
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -455,29 +472,11 @@ public sealed class MainForm : Form
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         remoteLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
 
-        _chkAuto.Checked = _cfg.AutoFocus;
-        _chkAuto.Dock = DockStyle.Fill;
-        _chkAuto.Margin = Theme.Pad(0, 0, 0, 8);
-        _chkAuto.CheckedChanged += () => SetAutoFocus(_chkAuto.Checked);
-        remoteLayout.Controls.Add(_chkAuto);
-
-        // presse-papiers partagé : une ligne de plus en tête de la colonne
-        remoteLayout.RowStyles.Insert(0, new RowStyle(SizeType.AutoSize));
-        _chkClip.Checked = _cfg.ShareClipboard;
-        _chkClip.Dock = DockStyle.Fill;
-        _chkClip.Margin = Theme.Pad(0, 0, 0, 8);
-        _chkClip.CheckedChanged += () =>
-        {
-            _cfg.ShareClipboard = _chkClip.Checked; _cfg.Save();
-            _log.Write("Presse-papiers partagé avec les PC distants " + (_cfg.ShareClipboard ? "activé." : "coupé."));
-        };
-        remoteLayout.Controls.Add(_chkClip);
-
         // Connexion Moonlight : lance le stream (Vibeshine démarre l'agent sur l'autre PC).
         remoteLayout.Controls.Add(new SectionLabel("Connexion Moonlight"));
         FillHosts(_cfg.RemoteHost);
         _hostBox.Picked += t => _appBox.Text = t.App;
-        remoteLayout.Controls.Add(BuildConnectCard(_hostBox, _appBox, () => ConnectMoonlight(), ForgetHost, LaunchDofus));
+        remoteLayout.Controls.Add(BuildConnectCard(_hostBox, _appBox, () => { if (ConnectMoonlight()) AutoPair(); }, ForgetHost, LaunchDofus));
         remoteLayout.Controls.Add(new SectionLabel("PC distants"));
         remoteLayout.Controls.Add(new ScrollHost(_agentList));
 
@@ -1113,8 +1112,21 @@ public sealed class MainForm : Form
             RefreshView();
         }
         _core.Paired += OnPaired;
+        if (_core.Agents.TryGetValue(pc, out var target)) _core.AskPairCode(target); // l'agent ouvre la case où taper le code
         f.FormClosed += (_, _) => { _core.Paired -= OnPaired; _core.StopPairing(); if (_pairForm == f) _pairForm = null; };
         f.Show(this);
+    }
+
+    /// Après la connexion Moonlight : fenêtre d'appairage ouverte d'office si le PC distant n'est pas (bien) appairé.
+    async void AutoPair()
+    {
+        string host = _hostBox.Text.Trim();
+        for (int i = 0; i < 45; i++)
+        {
+            await Task.Delay(1000);
+            if (IsDisposed || _pairForm != null) return;
+            if (_core.FindAgent(host) is { } a && _core.NeedsPairing(a.Pc)) { ShowPairing(a.Pc); return; }
+        }
     }
 
     // ---------- Raccourcis ----------

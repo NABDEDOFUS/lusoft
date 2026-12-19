@@ -258,11 +258,16 @@ class AgentContext : ApplicationContext
     string? _pairCode, _pairPub, _pairId;
     DateTime _pairUntil;
 
+    DateTime _lastAsk = DateTime.MinValue;
+    bool _asking;
+
     void AskPairCode()
     {
-        string? value = CodeDialog.Ask("LuSoft - Appairer avec le hub",
-            "Sur le PC du hub : onglet PC distants → bouton « Appairer » sur la carte de ce PC. Tape ici le code à 6 chiffres affiché.",
-            ok: "Appairer", code: true);
+        if (_asking || _pairKeys != null) return;
+        _asking = true;
+        string? value;
+        try { value = CodeDialog.Ask("LuSoft - Appairer avec le hub", "Tape le code affiché par le hub.", ok: "Appairer", code: true); }
+        finally { _asking = false; }
         if (string.IsNullOrWhiteSpace(value)) return;
         if (Secure.CleanCode(value) is not { } code) { MessageBox.Show("Le code doit faire 6 chiffres.", "LuSoft"); return; }
         StartPairing(code);
@@ -365,6 +370,8 @@ class AgentContext : ApplicationContext
             if (m == null || m.Token != _cfg.Token) continue;
             var from = r.RemoteEndPoint.Address;
             if (m.T == "pair2") { if (_pairDedup.IsNew(m.Id)) _ui.BeginInvoke(() => HandlePair2(m, from)); continue; }
+            // le hub affiche un code : la case pour le taper s'ouvre d'elle-même (au plus une fois par minute)
+            if (m.T == "pairask") { if (DateTime.Now - _lastAsk > TimeSpan.FromMinutes(1)) { _lastAsk = DateTime.Now; _ui.BeginInvoke(AskPairCode); } continue; }
             if (m.T is not ("arm" or "disarm" or "launch" or "update" or "ack" or "clip" or "presets")) continue;
 
             // Appairé : seuls les messages signés par le hub appairé comptent (sinon un appareil du réseau

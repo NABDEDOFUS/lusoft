@@ -24,7 +24,7 @@ Place les exe dans un dossier modifiable (ex. `C:\LuSoft\`) pour que la mise à 
 2. Lance `LuSoft-Agent.exe` sur le PC distant (icône dans la barre système, pas de fenêtre).
    Si les deux PC ne sont pas sur le même réseau local (ex. VPN) : clic droit sur l'icône → **IP du hub...**
 3. Lance `LuSoft-Hub.exe` sur le PC principal. Si Windows demande l'accès réseau, autorise les **réseaux privés**.
-4. Onglet **PC distants** : l'agent doit apparaître « Connecté ». Clique **Appairer** sur sa carte et tape le code affiché sur le PC distant (clic droit sur l'icône de l'agent → **Appairer avec le hub...**).
+4. Onglet **PC distants** : l'agent doit apparaître « Connecté ». Clique **Appairer** sur sa carte (ou connecte-toi par Moonlight : la fenêtre s'ouvre seule) et tape le code dans la case qui s'ouvre sur le PC distant.
 5. Onglets **Comptes** et **Options** : choisis l'ordre, le chef de groupe, tes raccourcis et le thème.
 
 ## Profils
@@ -39,7 +39,7 @@ Réseau : UDP 47810 (hub) et 47811 (agent).
 
 ## Son
 
-Case **Son seulement sur la fenêtre Dofus au premier plan** en haut de l'onglet **Options** (cochée par défaut) : seule la fenêtre de jeu devant toi garde le son, les autres clients Dofus sont coupés dans le mélangeur de volume de Windows. Le passage d’une fenêtre à l’autre se fait en fondu.
+Case **Son sur la fenêtre active seulement** en haut de l'onglet **Options** (cochée par défaut) : seule la fenêtre de jeu devant toi garde le son, les autres clients Dofus sont coupés dans le mélangeur de volume de Windows. Le passage d’une fenêtre à l’autre se fait en fondu.
 Quand la fenêtre Moonlight est devant, c'est le son du PC distant qui passe et tes Dofus locaux sont coupés ; quand un Dofus local est devant, Moonlight est coupé. L'agent fait de même entre les Dofus du PC distant.
 Si une autre fenêtre passe devant (hub, navigateur, Discord...), le dernier jeu garde le son. Décocher la case ou fermer LuSoft rend le son à tous les jeux. LuSoft n'envoie rien au jeu : c'est Windows qui coupe le son de chaque programme.
 
@@ -76,7 +76,7 @@ Dans le hub, mets cette application dans le champ **Application**.
 
 ### Appairage
 
-Le bouton **Appairer** d'une carte de PC distant affiche un code à 6 chiffres, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → **Appairer avec le hub...**, puis tape le code. À faire une seule fois.
+Le bouton **Appairer** d'une carte de PC distant affiche un code à 6 chiffres, valable 2 minutes. La case pour le taper s'ouvre seule sur le PC distant (sinon : clic droit sur l'icône de l'agent → **Appairer avec le hub...**). À la connexion Moonlight, si le PC n'est pas appairé, tout s'ouvre seul. À faire une seule fois.
 Le code ne circule jamais sur le réseau : il sert seulement à prouver que les deux PC le connaissent, puis ils créent ensemble une clé secrète gardée chez eux.
 Une fois appairés, chaque message entre le hub et l'agent est signé (un autre appareil du réseau ne peut ni se faire passer pour l'un d'eux, ni rejouer un ancien message), et le copier-coller et les interfaces sont chiffrés.
 Le copier-coller et « Copier interfaces » ne marchent qu'entre PC appairés. Les deux PC doivent être à l'heure (heure automatique de Windows).
@@ -89,7 +89,7 @@ Dofus doit être fermé sur le PC distant ; l'ancien fichier y est gardé à cô
 ### Copier-coller à travers Moonlight
 
 Moonlight ne transmet pas le presse-papiers : le hub et l'agent le partagent eux-mêmes (texte seulement). Ctrl+C / Ctrl+V marchent alors normalement dans le stream, dans les deux sens : ce que tu copies sur le PC principal se colle sur le PC distant, et inversement.
-Les touches ne sont pas interceptées. Le texte marqué privé par un gestionnaire de mots de passe n'est jamais envoyé, et le texte voyage chiffré entre PC appairés. Case **Copier-coller partagé avec les PC distants** dans l'onglet PC distants pour le couper.
+Les touches ne sont pas interceptées. Le texte marqué privé par un gestionnaire de mots de passe n'est jamais envoyé, et le texte voyage chiffré entre PC appairés. Case **Copier-coller partagé** en haut de l'onglet **Options** pour le couper.
 Solution de secours : clic droit sur l'icône de l'agent → **Démarrer avec Windows**.
 
 ## Onglet Guides

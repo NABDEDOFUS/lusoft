@@ -104,6 +104,13 @@ public sealed class HubCore : IDisposable
 
     public bool IsPaired(string pc) => KeyOf(pc) != null;
 
+    readonly HashSet<string> _badKey = new(); // PC dont les signatures ne passent plus : clés différentes des deux côtés
+    public bool NeedsPairing(string pc) => !IsPaired(pc) || _badKey.Contains(pc);
+
+    /// Demande à l'agent d'ouvrir la case du code (le code lui-même ne passe jamais par le réseau).
+    public void AskPairCode(AgentState agent) =>
+        _ = Protocol.SendAsync(_udp, new Msg { T = "pairask", Pc = Environment.MachineName, Token = _cfg.Token }, agent.Endpoint, repeat: 2);
+
     /// Complète, signe (si le PC est appairé) et envoie un message à l'agent.
     void SendTo(AgentState agent, Msg m)
     {
@@ -129,7 +136,7 @@ public sealed class HubCore : IDisposable
         _pairCode = Secure.NewCode();
         _pairUntil = DateTime.Now.AddMinutes(2);
         _pairFails = 0;
-        _log.Write("Appairage : code affiché, valable 2 minutes. Sur le PC distant : clic droit sur l'icône de l'agent → « Appairer avec le hub... », puis tape le code.");
+        _log.Write("Appairage : code affiché 2 minutes, à taper sur le PC distant.");
         PairCodeChanged?.Invoke(_pairCode);
         return _pairCode;
     }
@@ -169,6 +176,7 @@ public sealed class HubCore : IDisposable
         _cfg.AgentKeys[pc] = Convert.ToBase64String(key);
         _cfg.Save();
         _keyMissingWarned.Remove(pc);
+        _badKey.Remove(pc);
         StopPairing();
         var reply = new Msg { T = "pair2", Pc = Environment.MachineName, Text = hubPub, Token = _cfg.Token };
         reply.Char = Secure.Proof(code, "pair2", reply.Pc, hubPub, agentPub);
@@ -447,6 +455,7 @@ public sealed class HubCore : IDisposable
         var key = m.Pc != null ? KeyOf(m.Pc) : null;
         if (key != null && Secure.Check(m, key) is { } why)
         {
+            _badKey.Add(m.Pc!);
             if (DateTime.Now - _lastRefusedLog > TimeSpan.FromSeconds(60))
             {
                 _lastRefusedLog = DateTime.Now;
