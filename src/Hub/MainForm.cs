@@ -106,7 +106,7 @@ public sealed class MainForm : Form
         _hooks = new InputHooks(() => _cfg.Binds);
         _hooks.Down += OnBindDown;
         // raccourcis Guides : captés seulement quand l'onglet Guides est ouvert (index 3), sinon les touches vont au jeu
-        _hooks.Enabled = name => !name.StartsWith("guide", StringComparison.Ordinal) || _side.Selected == 3 || _tabWins.ContainsKey(3);
+        _hooks.Enabled = name => !name.StartsWith("guide", StringComparison.Ordinal) || _side.Selected == 3 || (_tabWins.TryGetValue(3, out var gw) && gw.Visible);
         _hooks.Up += OnBindUp;
         _log.Line += line =>
         {
@@ -1459,7 +1459,7 @@ public sealed class MainForm : Form
     {
         if (_float == null) return;
         _float.Selected = Visible && WindowState != FormWindowState.Minimized ? _side.Selected : -1;
-        _float.SetOpen(_tabWins.Keys); // fenêtres d'onglet ouvertes (Guides, Route, Metamob, Stuff, Boss)
+        _float.SetOpen(_tabWins.Where(w => w.Value.Visible).Select(w => w.Key)); // fenêtres d'onglet affichées (rangées = pas surlignées)
     }
 
     /// Clic dans la barre flottante : ouvre le hub sur cet onglet ; re-clic sur l'onglet déjà au premier plan : réduit le hub.
@@ -1472,13 +1472,19 @@ public sealed class MainForm : Form
     /// Ouvre l'onglet dans sa fenêtre, ou la ferme s'il y est déjà.
     void ToggleTabWindow(int i, Control panel, string label)
     {
-        if (_tabWins.TryGetValue(i, out var open)) { open.Close(); return; }
+        if (_tabWins.TryGetValue(i, out var open))
+        {
+            if (open.Visible) open.Close();
+            else { open.Show(); open.Activate(); } // réduite (cachée) : elle revient
+            return;
+        }
         var w = new TabWindow(_side.Items[i].Icon, label, panel);
         // grande vue dès la création : la fenêtre est placée à côté de la barre avec sa vraie taille (sinon elle grandit par-dessus)
         if (i == 5) w.SetBig(true, Theme.Sz(880, 900));
         if (i == 6) w.SetBig(true, Theme.Sz(840, 805));
         PlaceTabWindow(w);
         w.FormClosed += (_, _) => { _tabWins.Remove(i); SyncFloatBar(); };
+        w.VisibleChanged += (_, _) => SyncFloatBar(); // rangée dans la barre flottante ou ressortie
         _tabWins[i] = w;
         // taille de la grande vue fixée AVANT l'affichage : la fenêtre s'ouvre déjà à la bonne taille, sans saut
         if (i == 5) _metamobAvis.Activated();

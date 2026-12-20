@@ -63,6 +63,14 @@ sealed class TabWindow : Form
 
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitleBar(Handle); }
 
+    /// Réduite, une fenêtre sans icône dans la barre des tâches resterait en petite barre en bas de l'écran :
+    /// elle est cachée à la place ; un clic sur son onglet dans la barre flottante la fait revenir.
+    protected override void OnResize(EventArgs e)
+    {
+        if (WindowState == FormWindowState.Minimized) { Hide(); WindowState = FormWindowState.Normal; return; }
+        base.OnResize(e);
+    }
+
     protected override void WndProc(ref Message m)
     {
         const int WM_NCHITTEST = 0x84, WM_GETMINMAXINFO = 0x24;
