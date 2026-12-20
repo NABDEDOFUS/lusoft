@@ -364,24 +364,38 @@ public sealed class HubCore : IDisposable
         {
             var ml = ResolveMoonlight(agent);
             if (ml == IntPtr.Zero) continue;
+            // Moonlight a deux fenêtres (liste des PC et stream « … - Moonlight ») : passer de l'une à l'autre,
+            // c'est rester sur ce PC. On suit la dernière au premier plan (c'est elle que le tour remet devant).
+            bool isNow = SameProcess(hwnd, ml), wasPrev = SameProcess(prev, ml);
+            if (isNow && Native.Title(hwnd).Length > 0) agent.Moonlight = hwnd;
+            if (isNow == wasPrev) continue;
             if (!IsPaired(agent.Pc))
             {   // SendTo n'envoie rien à un PC non appairé : le dire au lieu d'écrire « ARM envoyé »
-                if ((hwnd == ml || prev == ml) && _keyMissingWarned.Add(agent.Pc))
+                if (_keyMissingWarned.Add(agent.Pc))
                     _log.Write($"Focus auto impossible avec {agent.Pc} : PC non appairé (bouton « Appairer » sur sa carte).");
                 continue;
             }
-            if (hwnd == ml)
+            if (isNow)
             {
                 SendToAgent(agent, "disarm", agent.LastChar);  // tu reviens sur ce PC : Dofus reprend le focus là-bas
                 _log.Write($"Moonlight ({agent.Pc}) au premier plan -> DISARM envoyé.");
                 SendClip(agent, ClipWatcher.Read());           // ce que tu as copié ici est prêt pour Ctrl+V là-bas
             }
-            else if (prev == ml && _cfg.AutoFocus)
+            else if (_cfg.AutoFocus)
             {
                 SendToAgent(agent, "arm", null);                // tu quittes ce PC : on pose le leurre
                 _log.Write($"Moonlight ({agent.Pc}) quittée pour « {Native.Title(hwnd)} » -> ARM envoyé.");
             }
         }
+    }
+
+    static bool SameProcess(IntPtr a, IntPtr b)
+    {
+        if (a == b) return a != IntPtr.Zero;
+        if (a == IntPtr.Zero || b == IntPtr.Zero) return false;
+        Native.GetWindowThreadProcessId(a, out uint pa);
+        Native.GetWindowThreadProcessId(b, out uint pb);
+        return pa != 0 && pa == pb;
     }
 
     // ---------- PC distants ----------

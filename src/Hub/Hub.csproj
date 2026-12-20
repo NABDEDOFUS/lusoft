@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LuSoft-Hub</AssemblyName><Product>LuSoft</Product><ApplicationIcon>..\Shared\lusoft.ico</ApplicationIcon>
     <RootNamespace>DofusTurnFocus.Hub</RootNamespace>
-    <Version>1.0.71</Version>
+    <Version>1.0.72</Version>
     <!-- WebView2 (onglets Guides et Boss) : sa DLL native doit Ãªtre embarquÃ©e dans l'exe unique -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <!-- autonome compressé quel que soit le PC qui publie : l'updater télécharge l'exe entier -->
