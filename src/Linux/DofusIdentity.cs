@@ -75,7 +75,7 @@ public sealed class AccountStore
         lock (_lock)
         {
             _map[key] = new Entry { Name = name, Class = cls };
-            try { File.WriteAllText(FilePath, JsonSerializer.Serialize(_map, new JsonSerializerOptions { WriteIndented = true })); } catch { }
+            try { WebHost.WriteFile(FilePath, JsonSerializer.Serialize(_map, new JsonSerializerOptions { WriteIndented = true })); } catch { }
         }
     }
 }

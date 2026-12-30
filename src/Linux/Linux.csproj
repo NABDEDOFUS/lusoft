@@ -22,6 +22,7 @@
     <Compile Include="..\Hub\Boss\*.cs" />
     <Compile Include="..\Hub\Route\*.cs" />
     <Compile Include="..\Hub\Metamob\*.cs" />
+    <Compile Include="..\Hub\Scrap\ScrapPanel.cs" />
     <Compile Remove="..\Hub\Metamob\MetamobAvisPanel.cs" /><!-- WinForms (sous-onglets Metamob / Avis), Windows seulement -->
     <Compile Include="..\Hub\Tools\ToolsPanel.cs;..\Hub\Tools\ToolsStore.cs;..\Hub\Tools\TreasureStore.cs" />
     <Compile Include="..\Hub\HubConfig.cs;..\Hub\ImageCache.cs" />
@@ -34,6 +35,7 @@
     <EmbeddedResource Include="..\Hub\Route\route.html" LogicalName="route.html" />
     <EmbeddedResource Include="..\Hub\Tools\tools.html" LogicalName="tools.html" />
     <EmbeddedResource Include="..\Hub\Metamob\metamob.html" LogicalName="metamob.html" />
+    <EmbeddedResource Include="..\Hub\Scrap\avis-scrap.html" LogicalName="avis-scrap.html" />
     <EmbeddedResource Include="..\Hub\Metamob\bworkshop.json" LogicalName="bworkshop.json" />
     <EmbeddedResource Include="..\Hub\Route\route.json" LogicalName="route.json" />
     <EmbeddedResource Include="web\*" LogicalName="web.%(Filename)%(Extension)" />

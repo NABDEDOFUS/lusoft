@@ -29,6 +29,8 @@ h2{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.7px;co
 .sw2::after{box-shadow:none!important;filter:none!important}.sw2.on::after{left:21px;background:var(--onacc)}
 .btn{padding:7px 16px;border-radius:999px;background:var(--head);border:1px solid var(--border);box-shadow:var(--shs)}
 .btn:hover{background:var(--hover)}
+.btn.on{background:var(--gold);color:var(--onacc)}
+input,select{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font:inherit}
 table{border-collapse:collapse;width:100%}td{padding:4px 0}td:first-child{color:var(--sub);width:60%}
 kbd{background:var(--head);border:1px solid var(--border);border-radius:6px;padding:1px 7px;font:12px monospace}
 pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:10px;font:12px/1.5 monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
@@ -48,10 +50,12 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
   <div class="card"><h2>Barre flottante</h2>
     <div class="row"><div class="grow"><div>Afficher la barre flottante</div><div class="sub" style="margin:0">Un clic sur un perso le met au premier plan. Position gérée par KDE.</div></div><button class="sw2" id="bar"></button></div>
     <div class="row"><div class="grow"><div>Barre toujours au premier plan</div><div class="sub" style="margin:0">Reste au-dessus du jeu et des autres fenêtres. Décoché : elle passe derrière comme une fenêtre normale.</div></div><button class="sw2" id="barTop"></button></div>
+    <div class="row"><div class="grow"><div>Cacher la barre</div><div class="sub" style="margin:0">Il n’en reste qu’une fine ligne ; passe la souris dessus pour la faire revenir. Les clics à côté de la ligne vont au jeu.</div></div><button class="sw2" id="barHide"></button></div>
+    <div class="row"><div class="grow"><div>Les fenêtres suivent la barre</div><div class="sub" style="margin:0">Quand la barre se cache, les fenêtres collées à elle se décalent jusqu’au bord ; elles lui refont la place quand elle revient.</div></div><button class="sw2" id="barFollow"></button></div>
     <div class="row"><div class="grow"><div>Persos dans la barre</div><div class="sub" style="margin:0">Une tête par perso connecté, un clic la met au premier plan.</div></div><button class="sw2" id="barChars"></button></div>
-    <div class="row"><div class="grow"><div>Un onglet = une fenêtre</div><div class="sub" style="margin:0">Les boutons Guides, Route, Metamob et Boss de la barre ouvrent leur propre fenêtre (re-clic : la ferme). Décoché : ils ouvrent le hub sur l'onglet.</div></div><button class="sw2" id="barWin"></button></div></div>
+    <div class="row"><div class="grow"><div>Un onglet = une fenêtre</div><div class="sub" style="margin:0">Les boutons Guides, Route, Metamob, Avis et Boss de la barre ouvrent leur propre fenêtre (re-clic : la ferme). Décoché : ils ouvrent le hub sur l'onglet.</div></div><button class="sw2" id="barWin"></button></div></div>
   <div class="card"><h2>Raccourcis</h2>
-    <div class="sub">Ce sont des raccourcis globaux KDE (Wayland ne laisse pas une appli en surveiller le clavier). Change-les dans Configuration du système → Raccourcis → « LuSoft ».</div>
+    <div class="sub">Ce sont des raccourcis globaux KDE (Wayland ne laisse pas une appli en surveiller le clavier). Change-les dans Configuration du système → Raccourcis → « LuSoft ». Ceux des guides n’ont pas de touche au départ et ne servent que quand les Guides sont affichés : sinon la touche reste au jeu.</div>
     <table id="keys"></table>
     <div style="margin-top:12px"><button class="btn" id="kde">Ouvrir les raccourcis KDE</button></div></div>
   <div class="card"><h2>Boutons de souris</h2>
@@ -64,6 +68,16 @@ pre{margin:0;max-height:220px;overflow:auto;background:var(--input);border:1px s
     <div class="row"><input id="syncKey" type="password" autocomplete="off" placeholder="Clé API" style="flex:1"><button class="btn" id="syncTest">Tester</button></div>
     <div class="row"><select id="syncQuest" style="flex:1"></select><button class="btn" id="syncNow">Synchroniser</button></div>
     <div class="sub" id="syncStatus"></div></div>
+  <div class="card"><h2>PC distants (Moonlight)</h2>
+    <div class="sub">Un autre PC (Windows, avec LuSoft-Agent) joué d’ici par Moonlight : ses persos rejoignent la liste, la roue et les raccourcis.</div>
+    <div class="row"><input id="rmHost" placeholder="Nom ou IP du PC distant" style="flex:2;min-width:0"><input id="rmApp" placeholder="Desktop" title="Application Moonlight à ouvrir" style="flex:1;min-width:0"></div>
+    <div class="row" id="rmHosts" style="flex-wrap:wrap;gap:6px"></div>
+    <div class="row" style="margin:8px 0 12px"><button class="btn" id="rmConnect">Se connecter</button><button class="btn" id="rmLaunch" title="Ouvre d’abord le stream si l’agent n’est pas connecté">Lancer Dofus là-bas</button></div>
+    <div id="rmAgents"></div>
+    <div class="row"><div class="grow"><div>Focus auto au début du tour</div><div class="sub" style="margin:0">La fenêtre Moonlight passe devant quand c’est à un perso distant de jouer.</div></div><button class="sw2" data-rs="auto"></button></div>
+    <div class="row"><div class="grow"><div>Copier-coller partagé</div><div class="sub" style="margin:0">Texte seulement, chiffré, entre PC appairés. Les mots de passe copiés depuis un gestionnaire ne partent jamais.</div></div><button class="sw2" data-rs="clip"></button></div></div>
+  <div class="card"><h2>Son</h2>
+    <div class="row"><div class="grow"><div>Son seulement sur la fenêtre de jeu au premier plan</div><div class="sub" style="margin:0">Les autres Dofus et streams Moonlight sont coupés, ici et sur les PC distants. À laisser décoché si un autre programme (dofus-manager…) gère déjà le son.</div></div><button class="sw2" data-rs="sound"></button></div></div>
   <div class="card"><h2>Mises à jour</h2>
     <div class="row"><div class="grow"><div id="ver">LuSoft</div><div class="sub" style="margin:0" id="upd"></div></div><button class="btn" id="chk">Vérifier les mises à jour</button></div>
     <div class="row"><div class="grow"><div>Quitter LuSoft</div><div class="sub" style="margin:0">Ferme tout : hub, barre flottante et fenêtres d'onglet.</div></div><button class="btn" id="quit">Quitter l'application</button></div></div>
@@ -77,20 +91,22 @@ function draw(){
   document.getElementById("themes").innerHTML=Object.keys(NAMES).map(k=>`<button class="th${S.theme===k?' on':''}" data-th="${k}"><div class="sw ${k}"><i></i><i></i><i></i></div><b>${NAMES[k][0]}</b><div class="sub" style="margin:0">${NAMES[k][1]}</div></button>`).join("");
   document.getElementById("sys").className="sw2"+(S.sys?" on":"");
   document.getElementById("rel").innerHTML=[["none","Aucun"],["breeze","Breeze"],["full","Complet"]].map(([k,t])=>`<button class="btn${S.rel===k?" on":""}" data-rel="${k}">${t}</button>`).join("");
-  const PC=[85,100,115,130,150]; // en % comme sous Windows ; enregistré en px (14 px = 100 %)
+  const PC=[85,90,100,115,130,150]; // en % comme sous Windows ; enregistré en px (14 px = 100 %)
   const sc=(id,key,cur)=>{ const p=cur/14*100, near=PC.reduce((a,b)=>Math.abs(b-p)<Math.abs(a-p)?b:a); document.getElementById(id).innerHTML=PC.map(v=>`<button class="btn${near===v?" on":""}" data-sc="${key}" data-v="${14*v/100}">${v} %</button>`).join(""); };
   sc("fs","font",S.font||14); sc("gs","guide",S.gpx||14);
   document.getElementById("foot").className="sw2"+(S.foot!==false?" on":"");
   document.getElementById("ver").textContent="LuSoft Linux v"+(S.version||"");document.getElementById("upd").textContent=S.update||"";
   document.getElementById("bar").className="sw2"+(S.bar?" on":"");
   document.getElementById("barTop").className="sw2"+(S.barTop!==false?" on":"");
+  document.getElementById("barHide").className="sw2"+(S.barHide?" on":"");
+  document.getElementById("barFollow").className="sw2"+(S.barFollow?" on":"");
   document.getElementById("barChars").className="sw2"+(S.barChars!==false?" on":"");
   document.getElementById("barWin").className="sw2"+(S.barWin!==false?" on":"");
   drawMouse(); drawKeys();
 }
 function drawKeys(){ document.getElementById("keys").innerHTML=MACT.map(([k,t])=>`<tr><td>${t}</td><td>${((S.keys||{})[k]||"")?`<kbd>${S.keys[k]}</kbd>`:"—"}</td></tr>`).join(""); }
 window.addEventListener("focus",()=>send({t:"refresh"})); // raccourcis changés dans les réglages KDE
-const MACT=[["prev","Compte précédent"],["next","Compte suivant"],["leader","Chef de groupe"],["radial","Roue"],["bar","Barre flottante"]];
+const MACT=[["prev","Compte précédent"],["next","Compte suivant"],["leader","Chef de groupe"],["radial","Roue"],["bar","Barre flottante"],["guidePrev","Guides : étape précédente"],["guideNext","Guides : étape suivante"],["guideTravel","Guides : copier la position (/travel)"]];
 function drawMouse(){
   document.getElementById("mouseOn").className="sw2"+(S.mouseOn?" on":"");
   document.getElementById("mouseMsg").textContent=S.mouseOn?(S.mouseMsg||""):"";
@@ -110,12 +126,38 @@ document.addEventListener("click",e=>{
   if(b.id==="quit")send({t:"quit"});
   if(b.id==="bar")send({t:"bar",on:!S.bar});
   if(b.id==="barTop")send({t:"barTop",on:S.barTop===false});
+  if(b.id==="barHide")send({t:"barHide",on:!S.barHide});
+  if(b.id==="barFollow")send({t:"barFollow",on:!S.barFollow});
   if(b.id==="barChars")send({t:"barChars",on:S.barChars===false});
   if(b.id==="barWin")send({t:"barWin",on:S.barWin===false});
   if(b.id==="kde")send({t:"kdeKeys"});
   if(b.id==="mouseOn")send({t:"mouseOn",on:!S.mouseOn});
   if(b.dataset.ml)send({t:"mouseLearn",action:b.dataset.ml});
   if(b.dataset.mc)send({t:"mouseClear",action:b.dataset.mc});
+});
+// PC distants : les champs ne sont remplis qu'une fois, un message de l'hôte n'efface pas ce qu'on tape
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let RM=null;
+function remoteShow(m){
+  const first=!RM; RM=m;
+  if(first||!$("rmHost").value){const h=m.hosts.find(x=>x.host===m.host)||m.hosts[0];if(h){$("rmHost").value=h.host;$("rmApp").value=h.app;}}
+  $("rmHosts").innerHTML=m.hosts.map((h,i)=>`<button class="btn" data-rh="${i}">${esc(h.host)}</button><button class="btn" data-rf="${i}" title="Oublier ce PC">✕</button>`).join("");
+  $("rmAgents").innerHTML=m.agents.map((a,i)=>`<div style="border-top:1px solid var(--border);padding:10px 0"><b>${esc(a.pc)}</b> <span class="sub">${a.online?"connecté":"hors ligne"} · ${esc(a.ip)} · ${a.paired?"appairé":"non appairé"} · ${a.linked?"Moonlight OK":"Moonlight non associé"}${a.ver?" · agent v"+esc(a.ver)+(a.upd?" ("+esc(a.upd)+")":""):""}</span>`+
+    `<div class="sub">${esc(a.chars)||"aucun personnage"}</div><div class="row" style="flex-wrap:wrap;gap:6px">`+
+    `<button class="btn${a.paired?"":" on"}" data-ra="pair" data-i="${i}">${a.paired?"Réappairer":"Appairer"}</button><button class="btn" data-ra="assign" data-i="${i}">Associer Moonlight</button>`+
+    `<button class="btn" data-ra="presets" data-i="${i}" title="Copie tes dispositions d’interface Dofus de ce PC là-bas (Dofus doit y être fermé, l’ancien fichier est gardé)">Copier interfaces</button></div></div>`).join("")
+    ||'<div class="sub">Aucun agent connecté. Lance LuSoft-Agent sur l’autre PC. S’il tourne déjà : vérifie l’IP du hub dans son menu, et le pare-feu d’ici (<code>sudo firewall-cmd --permanent --add-port=47810/udp && sudo firewall-cmd --reload</code>).</div>';
+  document.querySelectorAll("[data-rs]").forEach(b=>b.className="sw2"+(m[b.dataset.rs]?" on":""));
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||!RM)return;
+  const go=(act,o)=>send({t:"remote",act,...o}), d=b.dataset, form=()=>({host:$("rmHost").value,app:$("rmApp").value});
+  if(d.rs)go(d.rs,{on:!RM[d.rs]});
+  else if(d.ra)go(d.ra,{pc:RM.agents[d.i].pc});
+  else if(d.rh){$("rmHost").value=RM.hosts[d.rh].host;$("rmApp").value=RM.hosts[d.rh].app;}
+  else if(d.rf){$("rmHost").value="";go("forget",{host:RM.hosts[d.rf].host});}
+  else if(b.id==="rmConnect")go("connect",form());
+  else if(b.id==="rmLaunch")go("launch",form());
 });
 // Metamob : la clé n'est jamais renvoyée par l'hôte (seulement hasKey).
 const $=id=>document.getElementById(id);
@@ -139,6 +181,7 @@ const log=document.getElementById("log");
 window.chrome.webview.addEventListener("message",ev=>{
   const m=ev.data;
   if(m.t==="state"){S=m;draw();}
+  else if(m.t==="remote")remoteShow(m);
   else if(m.t==="sync")syncShow(m);
   else if(m.t==="log"){log.textContent+=m.line+"\n";log.scrollTop=log.scrollHeight;}
 });

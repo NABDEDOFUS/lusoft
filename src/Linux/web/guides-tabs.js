@@ -11,9 +11,9 @@
 
   // ---------- notes d'étape (comme Ganymède) : 📝 dans l'en-tête, encart sous la barre de position, liste des notes du guide ----------
   const NOTES={{GUIDE_NOTES}}; // {profil:{idGuide:{étape:{content,reminder}}}}
-  let profile="";
-  chrome.webview.addEventListener("message",ev=>{ if(ev.data&&ev.data.t==="init"){profile=ev.data.profile||""; showNote(); setTimeout(()=>{ if(ACTIVE>0&&!state.guide) send({t:"open",id:ACTIVE}); },1200); } });
-  const gn=()=>((NOTES[profile]||(NOTES[profile]={}))[state.guide.id]||(NOTES[profile][state.guide.id]={}));
+  chrome.webview.addEventListener("message",ev=>{ if(ev.data&&ev.data.t==="init"){ showNote(); setTimeout(()=>{ if(ACTIVE>0&&!state.guide) send({t:"open",id:ACTIVE}); },1200); } });
+  const gn=()=>{ const p=NOTES[state.profile]||(NOTES[state.profile]={}); return p[state.guide.id]||(p[state.guide.id]={}); }; // state.profile : suit le changement de profil
+  window.renameNotes=(a,b)=>{ if(a!==b&&NOTES[a]){ NOTES[b]=NOTES[a]; delete NOTES[a]; showNote(); } };
   const saveNotes=()=>send({t:"gnotes",json:JSON.stringify(NOTES)});
   const ncss=document.createElement("style");
   ncss.textContent=`#gnoteView{margin:8px 14px 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#e6b422 12%,var(--card));border:1px solid color-mix(in srgb,#e6b422 45%,transparent);cursor:pointer;white-space:pre-wrap;user-select:text;font-size:13px}
@@ -33,7 +33,9 @@
   nb.innerHTML=ico('<path d="M5 3h14v12l-6 6H5z"/><path d="M13 21v-6h6"/>');
   const lb=document.createElement("button"); lb.className="wood icon"; lb.id="gnotes"; lb.title="Notes du guide";
   lb.innerHTML=ico('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>');
-  const ps=document.getElementById("pos"); ps.parentNode.insertBefore(nb,ps); ps.parentNode.insertBefore(lb,ps); // à droite du titre
+  // plus de ligne de titre : notes à droite de la barre de progression, position à sa gauche
+  const nx=document.getElementById("next"); nx.after(nb,lb);
+  const pv=document.getElementById("prev"); pv.before(document.getElementById("pos"));
   const view=document.createElement("div"); view.id="gnoteView"; view.className="hidden";
   const stepEl=document.getElementById("step"); stepEl.parentNode.insertBefore(view,stepEl);
   const modal=document.createElement("div"); modal.className="modal hidden"; modal.id="gnm"; document.body.append(modal);
@@ -52,11 +54,13 @@
 <div class="row"><button class="wood" id="gnx">Annuler</button><button class="wood" id="gnd">Supprimer</button><button class="wood gold" id="gns">Enregistrer</button></div></div>`;
     modal.classList.remove("hidden"); const ta=document.getElementById("gnt"); ta.value=n.content||""; document.getElementById("gnr").checked=!!n.reminder; ta.focus();
     document.getElementById("gnx").onclick=()=>modal.classList.add("hidden");
-    document.getElementById("gnd").onclick=()=>{delete gn()[state.step];saveNotes();modal.classList.add("hidden");showNote()};
-    document.getElementById("gns").onclick=()=>{const c=ta.value.trim(); if(c)gn()[state.step]={content:c,reminder:document.getElementById("gnr").checked}; else delete gn()[state.step]; saveNotes();modal.classList.add("hidden");showNote()};
+    // supprimée = gardée vide : absente, l'import de Ganymède la remettrait au prochain lancement
+    const put=c=>{gn()[state.step]={content:c,reminder:document.getElementById("gnr").checked};saveNotes();modal.classList.add("hidden");showNote()};
+    document.getElementById("gnd").onclick=()=>put("");
+    document.getElementById("gns").onclick=()=>put(ta.value.trim());
   };
   lb.onclick=()=>{
-    const all=Object.entries(gn()).sort((a,b)=>a[0]-b[0]);
+    const all=Object.entries(gn()).filter(([,n])=>n.content).sort((a,b)=>a[0]-b[0]);
     modal.innerHTML=`<div class="dlg"><h3>Notes du guide</h3><div id="gnl" style="max-height:50vh;overflow:auto"></div><div class="row"><button class="wood" id="gnx">Fermer</button></div></div>`;
     const box=document.getElementById("gnl");
     if(!all.length) box.textContent="Aucune note pour ce guide.";
@@ -91,6 +95,16 @@
  .step{padding:10px 12px 18px}
 }`;
   document.head.appendChild(lcss);
+  { const c=document.createElement("style"); c.textContent=`#reader .step,#gnoteView,#gnm textarea{font-family:Lexend,sans-serif}
+#gnm .dlg{width:min(420px,calc(100% - 16px));box-sizing:border-box;padding:14px}
+#gnm .row{flex-wrap:wrap;gap:6px}
+#gnm .dlg input[type=checkbox]{width:auto}
+#gnm .row .wood{flex:1 1 auto}`; document.head.appendChild(c); }
+  { const c=document.createElement("style"); c.textContent=`#reader .rhead{display:none}
+#reader .place{padding:2px 8px;gap:4px;min-height:0}
+#reader .place .wood.icon{width:24px;height:24px;border-radius:8px}
+#reader .place #progTrack{height:14px}
+#reader .place #progTrack span{font-size:10.5px}`; document.head.appendChild(c); }
   { const pc=document.createElement('style'); pc.textContent='.pos{padding:3px 10px 6px}'; document.head.appendChild(pc); } // police de repli Linux : le texte sortait 1,5 px trop bas dans la pastille
   function chip(g){
     const d=document.createElement("div"); d.className="gi"; d.style.background=color(g.name); d.textContent=ini(g.name);
@@ -107,21 +121,18 @@
   addEventListener("mouseup",e=>{ if(!state.guide||!reading()||(e.button!==3&&e.button!==4))return; e.preventDefault(); goStep(state.step+(e.button===3?-1:1)); });
   const fc=document.createElement('style'); fc.textContent='html[data-nofoot] #reader .rfoot{display:none}'; document.head.appendChild(fc); // option « boutons Précédente / Suivante en bas »
   const og=window.openGuide, sl=window.showList, gs=window.goStep;
-  const live=()=>performance.now()>4000; // les 4 premières secondes = restauration automatique, pas une action de l'utilisateur
-  const ACTIVE={{GUIDE_ACTIVE}}; let firstOpen=true; // où on était au dernier lancement
+  const live=()=>performance.now()>4000; // la page affiche d'elle-même la liste à son ouverture : ce n'est pas l'utilisateur qui quitte son guide
+  const ACTIVE={{GUIDE_ACTIVE}}; // où on était au dernier lancement
   window.openGuide=function(guide,step,checks,note){
     og.apply(this,arguments);
-    if(live()) send({t:"gactive",id:guide.id});
-    if(firstOpen && !live()){ firstOpen=false;
-      // le code du pote rouvre toujours le 1er guide de « Mes guides » : on corrige vers le guide (ou la liste) du dernier lancement
-      if(!ACTIVE) setTimeout(()=>window.showList(),0); else if(ACTIVE!==guide.id) send({t:"open",id:ACTIVE}); }
+    send({t:"gactive",id:guide.id});
     const o=state.open.find(t=>t.id===guide.id); if(o&&!o.img){ o.img=ICONS[guide.id]||""; drawTabs(); }
   };
   window.showList=function(){ sl.apply(this,arguments); if(live()) send({t:"gactive",id:0}); };
   window.goStep=function(n){
     gs.apply(this,arguments);
     if(state.dragging) return; // glisser sur la barre : notes et enregistrement au relâchement
-    pset(); showNote(); { const r=state.guide&&gn()[state.step]; if(r&&r.reminder&&r.content&&typeof toast==='function') toast('🔔 '+r.content); }
+    showNote(); { const r=state.guide&&gn()[state.step]; if(r&&r.reminder&&r.content&&typeof toast==='function') toast('🔔 '+r.content); }
   };
   drawTabs();
 })();

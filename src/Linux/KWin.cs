@@ -4,9 +4,9 @@ using Tmds.DBus.Protocol;
 
 namespace DofusTurnFocus.Hub;
 
-public record WinInfo(string Id, string Title, int Pid);
+public record WinInfo(string Id, string Title, int Pid, bool Moonlight = false);
 
-/// Lien avec KWin (Plasma 6, Wayland). Un script KWin (lusoft-kwin.js) liste les fenêtres Dofus, active celle qu'on lui indique
+/// Lien avec KWin (Plasma 6, Wayland). Un script KWin (lusoft-kwin.js) liste les fenêtres Dofus et Moonlight, active celle qu'on lui indique
 /// et relaie les raccourcis ; il parle au hub par D-Bus (service org.lusoft.Hub). Le hub ne touche jamais au jeu lui-même.
 public sealed class KWinLink : IPathMethodHandler, IDisposable
 {
@@ -23,9 +23,9 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
     string _pending = "";
     DBusConnection? _conn;
 
-    /// Fenêtres Dofus et fenêtre active : changent à chaque événement KWin.
+    /// Fenêtres Dofus, Moonlight et fenêtre active : changent à chaque événement KWin.
     public event Action? Changed;
-    /// Raccourci appuyé (prev, next, leader, radial, bar) : renvoie l'id de la fenêtre à activer, ou "".
+    /// Raccourci appuyé (prev, next, leader, radial, bar, guideNext…) : renvoie l'id de la fenêtre à activer, ou "".
     public Func<string, string>? OnShortcut;
     /// Position mémorisée de la barre flottante (« x,y » ou "") et déplacement fini.
     public Func<string>? BarPos;
@@ -34,7 +34,8 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
     public Func<string, string>? WinGet;
     public Action<string, string>? WinSaved;
 
-    public List<WinInfo> Windows { get { lock (_lock) return new(_windows); } }
+    public List<WinInfo> Windows { get { lock (_lock) return _windows.Where(w => !w.Moonlight).ToList(); } }
+    public List<WinInfo> Moonlights { get { lock (_lock) return _windows.Where(w => w.Moonlight).ToList(); } }
     public string Active { get { lock (_lock) return _active; } }
 
     Action<string>? _log;
@@ -70,18 +71,17 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
 
     async Task RegisterShortcuts(Action<string> log)
     {
-        // (action, libellé, touche par défaut : Meta | F1..F5 en codes Qt)
-        var acts = new[] { ("prev", "Compte précédent", 0x11000030), ("next", "Compte suivant", 0x11000031), ("leader", "Chef de groupe", 0x11000032),
-                           ("radial", "Roue", 0x11000033), ("bar", "Barre flottante", 0x11000034) };
-        foreach (var (n, title, key) in acts)
+        foreach (var (n, title, key) in Acts)
         {
-            string id = $"['{Component}','{n}','LuSoft','{title}']";
+            string id = ActionId(n, title), keys = key == 0 ? "@ai []" : $"[{key}]";
             await Gdbus("/kglobalaccel", "org.kde.KGlobalAccel.doRegister", id, dest: "org.kde.kglobalaccel");
             // défaut (8) puis présent (2) : une touche choisie par l'utilisateur, déjà enregistrée, reste prioritaire
             foreach (int flags in new[] { 8, 2 })
-                if (await Gdbus("/kglobalaccel", "org.kde.KGlobalAccel.setShortcut", id, $"[{key}]", dest: "org.kde.kglobalaccel", arg3: flags.ToString()) == null)
+                if (await Gdbus("/kglobalaccel", "org.kde.KGlobalAccel.setShortcut", id, keys, dest: "org.kde.kglobalaccel", arg3: flags.ToString()) == null)
                 { log("Raccourcis : kglobalaccel indisponible."); return; }
         }
+        _registered = true;
+        GuideKeys(_guideKeys);
         try
         {
             var psi = new ProcessStartInfo("dbus-monitor") { RedirectStandardOutput = true, UseShellExecute = false };
@@ -97,16 +97,48 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
                     if (!line.Contains($"\"{Component}\"")) continue;
                     string? act = _monitor.StandardOutput.ReadLine()?.Trim();
                     if (act == null || !act.StartsWith("string \"")) continue;
-                    string id = OnShortcut?.Invoke(act[8..^1]) ?? "";
-                    if (id.Length > 0) Activate(id);
+                    // sur le fil GTK, comme le reste : la liste des comptes et les réglages ne sont pas protégés entre fils
+                    WebHost.Run(() => Activate(OnShortcut?.Invoke(act[8..^1]) ?? ""));
                 }
             });
         }
         catch (Exception ex) { log("Raccourcis : " + ex.Message); }
     }
 
+    static string ActionId(string name, string title) => $"['{Component}','{name}','LuSoft','{title}']";
+
+    /// (action, libellé, touche par défaut : Meta | F1..F5 en codes Qt ; 0 = aucune, à choisir dans KDE)
+    static readonly (string Name, string Title, int Key)[] Acts =
+    {
+        ("prev", "Compte précédent", 0x11000030), ("next", "Compte suivant", 0x11000031), ("leader", "Chef de groupe", 0x11000032),
+        ("radial", "Roue", 0x11000033), ("bar", "Barre flottante", 0x11000034),
+        ("guidePrev", "Guides : étape précédente", 0), ("guideNext", "Guides : étape suivante", 0), ("guideTravel", "Guides : copier la position (/travel)", 0),
+    };
+
+    /// Rend la touche aux autres applis ; KDE garde celle choisie pour la prochaine fois.
+    static Task Release(string name, string title) => Gdbus("/kglobalaccel", "org.kde.KGlobalAccel.setInactive", ActionId(name, title), dest: "org.kde.kglobalaccel");
+
+    bool _guideKeys, _registered;
+    Task _guideTask = Task.CompletedTask;
+
+    /// Guides affichés ou non : leurs raccourcis ne sont pris que quand ils servent, sinon la touche reste au jeu (comme sous Windows).
+    public void GuideKeys(bool on)
+    {
+        _guideKeys = on;
+        if (!_registered) return; // appliqué à la fin de l'enregistrement
+        _guideTask = _guideTask.ContinueWith(async _ => // l'un après l'autre : l'état demandé en dernier gagne
+        {
+            foreach (var (n, title, _) in Acts.Where(a => a.Name.StartsWith("guide")))
+                if (_guideKeys) await Gdbus("/kglobalaccel", "org.kde.KGlobalAccel.setShortcut", ActionId(n, title), "@ai []", dest: "org.kde.kglobalaccel", arg3: "2"); // « présent » : reprend la touche choisie
+                else await Release(n, title);
+        }).Unwrap();
+    }
+
     /// L'option « barre au premier plan » vient de changer : le script relit le réglage.
     public void RefreshTop() => _ = Gdbus("/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "LuSoft-top", dest: "org.kde.kglobalaccel");
+
+    /// La barre vient de se cacher ou de revenir : le script décale les fenêtres collées à elle.
+    public void RefreshTuck() => _ = Gdbus("/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "LuSoft-tuck", dest: "org.kde.kglobalaccel");
 
     /// Demande à KWin d'activer cette fenêtre (via le raccourci interne « activate » du script).
     public void Activate(string id)
@@ -115,6 +147,10 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
         lock (_lock) _pending = id;
         _ = Gdbus("/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "LuSoft-activate", dest: "org.kde.kglobalaccel");
     }
+
+    /// LuSoft relancé alors qu'il tourne déjà : le premier hub affiche sa fenêtre (jeton du lanceur : KWin la laisse passer devant).
+    public static void ShowRunning() =>
+        Gdbus(ObjectPath, Service + ".Shortcut", "show:" + Environment.GetEnvironmentVariable("XDG_ACTIVATION_TOKEN"), dest: Service).Wait(3000);
 
     static async Task<string?> Gdbus(string obj, string method, string? arg1 = null, string? arg2 = null, string dest = "org.kde.KWin", string? arg3 = null)
     {
@@ -176,20 +212,22 @@ public sealed class KWinLink : IPathMethodHandler, IDisposable
         ctx.Reply(w.CreateMessage());
     }
 
-    void ApplyWindows(string json)
+    internal void ApplyWindows(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         var list = root.GetProperty("windows").EnumerateArray()
-            .Select(e => new WinInfo(e.GetProperty("id").GetString() ?? "", e.GetProperty("title").GetString() ?? "", e.TryGetProperty("pid", out var pid) && pid.TryGetInt32(out int n) ? n : 0)).ToList();
+            .Select(e => new WinInfo(e.GetProperty("id").GetString() ?? "", e.GetProperty("title").GetString() ?? "", e.TryGetProperty("pid", out var pid) && pid.TryGetInt32(out int n) ? n : 0, e.TryGetProperty("ml", out var ml) && ml.GetBoolean())).ToList();
         lock (_lock) { _windows = list; _active = root.GetProperty("active").GetString() ?? ""; }
         Changed?.Invoke();
     }
 
     public void Dispose()
     {
-        // le script est déchargé à la fermeture (sinon ses raccourcis resteraient actifs sans hub)
-        try { Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", Plugin).Wait(2000); } catch { }
+        // à la fermeture, le script est déchargé et les touches sont rendues (KDE les garderait prises, muettes pour le jeu)
+        bool release = _registered;
+        _registered = false; // GuideKeys ne reprend plus rien
+        try { Task.Run(async () => { await _guideTask; await Task.WhenAll((release ? Acts : []).Select(a => Release(a.Name, a.Title)).Append(Gdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", Plugin))); }).Wait(2000); } catch { } // Task.Run : attendu sur le fil GTK, il se bloquerait lui-même 2 s
         try { _monitor?.Kill(); } catch { }
         _conn?.Dispose();
 

@@ -2,34 +2,38 @@ using System.Text.Json.Nodes;
 
 namespace DofusTurnFocus.Hub;
 
-/// Un personnage : local (fenêtre Dofus de ce PC, id KWin) ou distant (Pc non nul, via l'agent : pas encore géré).
+/// Un personnage : local (fenêtre Dofus de ce PC, id KWin) ou distant (Pc non nul, via l'agent et Moonlight).
 public record Account(string Name, string Class, string? Pc, string WindowId, string Key = "");
 
 /// Logique du hub sous Linux : liste des comptes, ordre d'initiative, profils, chef, focus.
-/// Même règles que Hub/HubCore.cs (Windows), sans Moonlight ; les fenêtres viennent de KWin.
+/// Même règles que Hub/HubCore.cs (Windows) ; les fenêtres viennent de KWin, les PC distants de Remote.
 public sealed class LinuxCore : IDisposable
 {
     readonly HubConfig _cfg;
     readonly FileLog _log;
     public KWinLink Kwin { get; } = new();
-    public Remote Remote { get; } = new();
+    public Remote Remote { get; }
+    public SoundFocus Sound { get; }
     int _lastIndex;
     public AccountStore Accounts_ { get; } = new();
 
     /// Fenêtres Dofus ou fenêtre active changées.
     public event Action? Changed;
-    /// Raccourcis « roue » et « barre » (affichés par le shell).
+    /// Raccourcis « roue », « barre » et guides (traités par le shell).
     public event Action<string>? UiShortcut;
 
     public LinuxCore(HubConfig cfg, FileLog log)
     {
         _cfg = cfg;
         _log = log;
-        Kwin.Changed += () => Changed?.Invoke();
+        Remote = new Remote(cfg, log, Kwin);
+        Sound = new SoundFocus(Kwin);
+        Remote.Changed += () => Changed?.Invoke();
+        Kwin.Changed += () => { WebHost.Run(() => { Remote.OnWindows(); Sound.OnWindows(); }); Changed?.Invoke(); };
         Kwin.OnShortcut = OnShortcut;
     }
 
-    public Task StartAsync() { Remote.Start(); return Kwin.StartAsync(_log.Write); }
+    public Task StartAsync() { Remote.Start(); Sound.Set(SoundFocus.Wanted); return Kwin.StartAsync(_log.Write); }
 
     /// Même action qu'un raccourci KDE (bouton de souris par exemple).
     public void RunShortcut(string name) { var id = OnShortcut(name); if (id.Length > 0) Kwin.Activate(id); }
@@ -140,7 +144,9 @@ public sealed class LinuxCore : IDisposable
     public Account? Current(List<Account> accounts)
     {
         string active = Kwin.Active;
-        return active.Length == 0 ? null : accounts.FirstOrDefault(a => a.WindowId == active);
+        if (active.Length == 0) return null;
+        if (accounts.FirstOrDefault(a => a.WindowId == active) is { } local) return local;
+        return Remote.Front() is var (pc, name) ? accounts.FirstOrDefault(a => a.Pc == pc && a.Name == name) ?? accounts.FirstOrDefault(a => a.Pc == pc) : null;
     }
 
     // ---------- Focus ----------
@@ -157,10 +163,7 @@ public sealed class LinuxCore : IDisposable
     string? Target(Account acc, List<Account> list)
     {
         _lastIndex = Math.Max(0, list.FindIndex(a => a.Name == acc.Name));
-        if (acc.Pc == null) return acc.WindowId;
-        var id = Remote.Focus(acc.Pc, acc.Name);
-        if (id == null) _log.Write($"{acc.Name} : PC distant « {acc.Pc} » pas encore géré sous Linux.");
-        return id;
+        return acc.Pc == null ? acc.WindowId : Remote.Focus(acc.Pc, acc.Name);
     }
 
     /// Id de fenêtre du compte suivant (delta +1) ou précédent (-1) dans le cycle ; null s'il n'y a rien à activer.
@@ -184,5 +187,5 @@ public sealed class LinuxCore : IDisposable
     public void Step(int delta) { if (Pick(delta) is { } id) Kwin.Activate(id); }
     public void FocusLeader() { if (PickLeader() is { } id) Kwin.Activate(id); }
 
-    public void Dispose() => Kwin.Dispose();
+    public void Dispose() { Sound.Dispose(); Remote.Dispose(); Kwin.Dispose(); }
 }

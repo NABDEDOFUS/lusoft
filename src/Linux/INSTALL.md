@@ -4,7 +4,8 @@ Pour **KDE Plasma 6 sous Wayland** (testé sur Bazzite). Le binaire est autonome
 
 ## Prérequis
 - GTK 4 et WebKitGTK 6 (déjà là sur Bazzite et Fedora KDE récents ; Debian/Ubuntu : `libgtk-4-1`, `libwebkitgtk-6.0-4`).
-- `wl-clipboard` (`wl-copy`) : copier la position `/travel` d'un guide.
+- `wl-clipboard` (`wl-copy`, `wl-paste`) : copier la position `/travel` d'un guide, copier-coller avec un PC distant.
+- `pactl` : seulement pour l'option « Son seulement sur la fenêtre de jeu ».
 - `dbus-monitor` et `gdbus` (paquets D-Bus, normalement présents) : raccourcis globaux KDE.
 
 ## 1. Récupérer le binaire
@@ -42,7 +43,7 @@ DESKTOP
 Lance ensuite « LuSoft » depuis le menu (ou `gtk-launch org.lusoft.Hub`).
 
 ## 3. Raccourcis
-Au premier lancement, LuSoft déclare le composant « LuSoft » à KDE : **Configuration du système → Raccourcis → LuSoft** (précédent Meta+F1, suivant Meta+F2, chef Meta+F3, roue Meta+F4, barre Meta+F5). Les boutons de souris ne sont pas acceptés par KDE : passe par input-remapper ou Piper si tu veux.
+Au premier lancement, LuSoft déclare le composant « LuSoft » à KDE : **Configuration du système → Raccourcis → LuSoft** (précédent Meta+F1, suivant Meta+F2, chef Meta+F3, roue Meta+F4, barre Meta+F5). Ceux des guides (étape précédente / suivante, copier la position) y sont aussi, sans touche : choisis-les. Les boutons de souris ne sont pas acceptés par KDE : passe par input-remapper ou Piper si tu veux.
 
 ### Boutons de souris
 KDE n'accepte pas les boutons de souris dans ses raccourcis. Deux solutions :
@@ -50,6 +51,12 @@ KDE n'accepte pas les boutons de souris dans ses raccourcis. Deux solutions :
 - **Sans accès à `/dev/input`** : input-remapper ou Piper associent un bouton à une touche libre (par exemple F13 à F18) ; assigne ensuite cette touche à l'action dans **Configuration du système → Raccourcis → LuSoft**.
 
 Le bouton reste actif dans les autres applications (le « retour » d'un navigateur par exemple).
+
+## 4. Jouer un PC distant (facultatif)
+L'autre PC tourne sous Windows avec `LuSoft-Agent.exe` ; ici il faut Moonlight (`flatpak install flathub com.moonlight_stream.Moonlight`).
+1. Ouvre le port du hub dans le pare-feu de ce PC (Fedora, Bazzite) : `sudo firewall-cmd --permanent --add-port=47810/udp && sudo firewall-cmd --reload`
+2. **Options → PC distants** : nom ou IP du PC, puis « Se connecter ». L'agent apparaît en dessous en quelques secondes.
+3. « Appairer » affiche un code de 6 chiffres, à taper sur l'autre PC (une seule fois).
 
 ## Mises à jour
 Dans le hub : **Options → Mises à jour** (vérification au lancement et bouton). Le binaire est remplacé après vérification de sa somme SHA-256, puis relancé.

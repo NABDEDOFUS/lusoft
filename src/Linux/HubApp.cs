@@ -15,23 +15,25 @@ public sealed class HubApp
     readonly MouseButtons _mouse = new();
     string? _mouseLearn;                 // action en attente d'un bouton (mode « Assigner »)
     string _mouseMsg = "";
-    static readonly string[] MouseActions = { "prev", "next", "leader", "radial", "bar" };
+    static readonly string[] MouseActions = { "prev", "next", "leader", "radial", "bar", "guidePrev", "guideNext", "guideTravel" };
 
     readonly GuidesPanel _guides;
     readonly BossPanel _boss;
     readonly RoutePanel _route;
     readonly MetamobPanel _metamob;
     readonly ToolsPanel _tools;
+    readonly ScrapPanel _avis;
     readonly PagePanel _nav, _accounts, _options, _bar, _radial;
     Gtk.ApplicationWindow? _barWin, _radialWin;
     (Gdk.Device? Dev, uint Time, double X, double Y)? _barPress;
     static bool BarChars => WebHost.PrefBool("barChars") ?? true; // têtes des persos dans la barre flottante
-    bool _hubMin;                        // hub réduit par un re-clic sur son onglet dans la barre
+    bool _hubMin;                        // hub masqué : pas encore ouvert, ou re-clic sur son onglet dans la barre
     readonly Dictionary<string, WebTabPanel> _tabs = new();
     string _active = "";
     string? _lastNamed;
     string _updateText = "", _updateOk = "";
-    (int W, int H)? _sizeBeforeBig;      // taille normale pendant l'agrandissement du Stuff
+    (int W, int H)? _sizeBeforeBig;      // taille normale pendant l'agrandissement (Stuff, Metamob, Avis)
+    bool _toolsBig;
 
     public HubApp()
     {
@@ -47,35 +49,38 @@ public sealed class HubApp
         _metamob.SyncState += o => _options?.Send(o); // _options est créé plus bas
         _mouse.Pressed += code => WebHost.Run(() => OnMouse(code));
         _tools = new ToolsPanel(_log);
-        _tools.BigChanged += SetToolsBig;
+        _tools.BigChanged += on => { _toolsBig = on; WebHost.Run(ApplyBig); };
+        _avis = new ScrapPanel(_cfg, _log);
         _boss = new BossPanel(_cfg, _log);
         _nav = new PagePanel(_log, "nav.html", "Navigation", OnNav);
         _accounts = new PagePanel(_log, "accounts.html", "Comptes", OnAccounts);
         _options = new PagePanel(_log, "options.html", "Options", OnOptions);
         _bar = new PagePanel(_log, "bar.html", "Barre", OnFloat);
         _radial = new PagePanel(_log, "radial.html", "Roue", OnFloat);
-        _core.UiShortcut += name => WebHost.Run(() => { if (name == "radial") ShowRadial(); else if (name == "bar") ToggleBar(!_cfg.FloatBar); });
+        _core.UiShortcut += name => WebHost.Run(() => { if (name == "radial") ShowRadial(); else if (name == "bar") ToggleBar(!_cfg.FloatBar); else if (name.StartsWith("guide")) { if (GuidesShown) _guides.Command(name[5..].ToLowerInvariant()); } else if (name.StartsWith("show:")) { _hubMin = false; _win.SetStartupId(name[5..]); _win.Present(); } });
         _tabs["accounts"] = _accounts; _tabs["guides"] = _guides; _tabs["route"] = _route;
-        _tabs["metamob"] = _metamob; _tabs["tools"] = _tools; _tabs["boss"] = _boss; _tabs["options"] = _options;
+        _tabs["metamob"] = _metamob; _tabs["avis"] = _avis; _tabs["tools"] = _tools; _tabs["boss"] = _boss; _tabs["options"] = _options;
 
         _route.OpenGuide += id => { Select("guides"); _guides.OpenFromElsewhere(id); };
         _guides.OpenAccounts += () => Select("accounts");
         _guides.ProfileChosen += n => { if (n.Length > 0 && n != _guides.ActiveProfile) { _guides.UseProfile(n); OnProfileSwitched(null); } };
         _log.Line += line => { Console.WriteLine(line); _options.Send(new JsonObject { ["t"] = "log", ["line"] = line }); };
-        _core.Changed += () => WebHost.Run(PushAccounts);
+        _core.Changed += () => WebHost.Run(() => { PushAccounts(); PushRemote(); });
+        WebTabPanel.Copied += _core.Remote.PushClip; // copie depuis un guide : prête aussi sur le PC distant
         _core.Kwin.BarPos = () => _cfg.FloatBarX is { } bx && _cfg.FloatBarY is { } by ? $"{bx},{by}" : "";
-        _core.Kwin.WinGet = key => key == "barTop" ? (_cfg.FloatBarTopMost ? "1" : "0") : key == "-" ? (_cfg.FloatBar ? "bar" : "") : WebHost.PrefString("win." + key) ?? ""; // "-" : le hub demande si une barre va apparaître
-        _core.Kwin.WinSaved = (key, geo) => WebHost.SetPref("win." + key, geo);
-        _core.Kwin.BarMoved = (x, y) => { _cfg.FloatBarX = x; _cfg.FloatBarY = y; _cfg.Save(); };
+        _core.Kwin.WinGet = key => key == "barTop" ? (_cfg.FloatBarTopMost ? "1" : "0") : key == "barHidden" ? (_barHidden && BarFollow ? "1" : "0") : key == "-" ? (_cfg.FloatBar ? "bar" : "") : WebHost.PrefString("win." + key) ?? ""; // "-" : le hub demande si une barre va apparaître
+        _core.Kwin.WinSaved = (key, geo) => WebHost.Run(() => WebHost.SetPref("win." + key, geo)); // appelés par D-Bus : réglages écrits sur le fil GTK seulement
+        _core.Kwin.BarMoved = (x, y) => WebHost.Run(() => { _cfg.FloatBarX = x; _cfg.FloatBarY = y; _cfg.Save(); _barDrag = false; HideBarLater(500); });
         foreach (var (id, p) in _tabs)
             foreach (var b in p.Tools) b.Changed += () => WebHost.Run(PushNav);
         foreach (var p in new WebTabPanel[] { _nav, _bar, _radial }.Concat(_tabs.Values)) p.PageState += err => { if (err != null) _log.Write(err); };
     }
 
-    public int Run(string[] args)
+    public int Run()
     {
         _app.OnActivate += (_, _) => Activate();
-        return _app.RunWithSynchronizationContext(args);
+        // rien de nos arguments pour GTK : il prend « --updated <pid> » pour un fichier à ouvrir et quitte (LuSoft ne se relançait pas après une mise à jour)
+        return _app.RunWithSynchronizationContext(Array.Empty<string>());
     }
 
     void Activate()
@@ -88,7 +93,8 @@ public sealed class HubApp
         Gtk.Window.SetDefaultIconName("lusoft"); // icône installée dans ~/.local/share/icons (voir org.lusoft.Hub.desktop)
         _win = Gtk.ApplicationWindow.New(_app);
         _win.SetTitle("LuSoft");
-        _win.OnNotify += (w, e) => { if (e.Pspec.GetName() == "is-active" && _win.IsActive) _hubMin = false; }; // rouvert depuis la barre des tâches
+        _win.SetDecorated(false); // pas de barre de titre KDE (Meta+glisser pour déplacer)
+        _win.OnNotify += (w, e) => { if (e.Pspec.GetName() == "is-active" && _win.IsActive) { _hubMin = false; if (_barWin != null) WebHost.Run(PushAccounts); } }; // rouvert depuis la barre des tâches
         // fenêtre : taille et état du dernier lancement
         int ww = int.TryParse(WebHost.PrefString("winW"), out var w0) ? w0 : 1180, wh = int.TryParse(WebHost.PrefString("winH"), out var h0) ? h0 : 780;
         if (_cfg.FloatBar) { ww = 440; wh = 640; } // avec la barre flottante : colonne étroite à côté du jeu, comme sous Windows
@@ -108,11 +114,12 @@ public sealed class HubApp
         foreach (var (id, p) in _tabs) _stack.AddNamed(p.Widget, id);
         _navHost.SetVisible(!_cfg.FloatBar);
         _win.SetChild(row);
-        _win.OnCloseRequest += (_, _) => { SaveWindow(); foreach (var d in _detached.Values.ToList()) d.Close(); Shutdown(); return false; };
-        Console.WriteLine("fenêtre présentée"); _win.Present();
+        _win.OnCloseRequest += (_, _) => { SaveWindow(); foreach (var d in _detached.Values.ToList()) d.Close(); Shutdown(); _app.Quit(); return false; }; // Quit : la barre et la roue, même masquées, garderaient le processus en vie
+        _hubMin = _cfg.FloatBar; // la barre flottante sert de menu : le hub attend qu'on l'ouvre depuis elle (ou en relançant LuSoft)
+        if (!_hubMin) { Console.WriteLine("fenêtre présentée"); _win.Present(); }
 
         _ = _nav.EnsureStartedAsync();
-        Select(WebHost.PrefString("lastTab") is { } lt && _tabs.ContainsKey(lt) ? lt : "accounts"); // onglet du dernier lancement
+        Select(!_hubMin && WebHost.PrefString("lastTab") is { } lt && _tabs.ContainsKey(lt) ? lt : "accounts"); // onglet du dernier lancement
         if (Environment.GetEnvironmentVariable("LUSOFT_NOKWIN") != "1") _ = StartCoreAsync();
         if (WebHost.PrefBool("mouseOn") == true) StartMouse();
         if (Environment.GetEnvironmentVariable("LUSOFT_SNAPSHOT") is { } snap && snap.Split('=', 2) is { Length: 2 } sp && _tabs.TryGetValue(sp[0], out var tp))
@@ -144,22 +151,27 @@ public sealed class HubApp
         catch (Exception ex) { _log.Write("KWin : " + ex.Message); }
     }
 
-    /// Stuff ouvert : fenêtre agrandie pour le voir sans défiler (taille de la page Windows) ; reprise en quittant Outils.
-    void SetToolsBig(bool on)
+    /// Stuff, Metamob et Avis : hub agrandi pour les voir sans défiler (tailles des pages Windows) ; taille normale reprise en les quittant.
+    void ApplyBig()
     {
-        if (on && _sizeBeforeBig == null)
+        if (_active is not ("metamob" or "avis") && !(_active == "tools" && _toolsBig))
         {
-            int w = _win.GetWidth(), h = _win.GetHeight();
-            _sizeBeforeBig = (w, h);
-            // ce qui entoure la page (barre latérale, marges) garde sa taille
-            _win.SetDefaultSize(Math.Max(w, w - _stack.GetWidth() + 840), Math.Max(h, h - _stack.GetHeight() + 805));
-        }
-        else if (!on && _sizeBeforeBig is var (nw, nh))
-        {
-            _win.SetDefaultSize(nw, nh);
+            if (_sizeBeforeBig is var (nw, nh)) _win.SetDefaultSize(nw, nh);
             _sizeBeforeBig = null;
+            return;
         }
+        int w = _win.GetWidth(), h = _win.GetHeight();
+        if (w == 0) { GLib.Functions.TimeoutAdd(0, 200, () => { ApplyBig(); return false; }); return; } // démarrage : fenêtre pas encore affichée
+        if (_win.IsMaximized()) return;
+        var (bw, bh) = _sizeBeforeBig ??= (w, h);
+        var (cw, ch) = _active == "tools" ? (840, 805) : BigPage;
+        // ce qui entoure la page (barre latérale, marges) garde sa taille
+        _win.SetDefaultSize(Math.Max(bw, w - _stack.GetWidth() + cw), Math.Max(bh, h - _stack.GetHeight() + ch));
     }
+    static readonly (int W, int H) BigPage = (880, 900);
+
+    /// Guides à l'écran (dans le hub ou dans leur fenêtre) : sinon leurs raccourcis restent au jeu, comme sous Windows.
+    bool GuidesShown => _active == "guides" || _detached.ContainsKey("guides");
 
     void SaveWindow()
     {
@@ -191,7 +203,9 @@ public sealed class HubApp
         var w = Gtk.Window.New();
         w.SetApplication(_app);
         w.SetTitle("LuSoft · " + panel.Name);
-        w.SetDefaultSize(id == "accounts" ? 420 : _cfg.FloatBarWindows ? 440 : 760, _cfg.FloatBarWindows ? 640 : 720); // colonne étroite à côté du jeu comme sous Windows
+        w.SetDecorated(false);
+        if (id is "metamob" or "avis") w.SetDefaultSize(BigPage.W, BigPage.H);
+        else w.SetDefaultSize(id == "accounts" ? 420 : _cfg.FloatBarWindows ? 440 : 760, _cfg.FloatBarWindows ? 640 : 720); // colonne étroite à côté du jeu comme sous Windows
         w.SetChild(panel.Widget);
         w.OnCloseRequest += (_, _) =>
         {
@@ -200,6 +214,7 @@ public sealed class HubApp
             _stack.AddNamed(panel.Widget, id);
             _detached.Remove(id);
             if (_active == id) Select("accounts");
+            _core.Kwin.GuideKeys(GuidesShown);
             WebHost.Run(PushAccounts);
             return false;
         };
@@ -209,6 +224,7 @@ public sealed class HubApp
         _ = panel.EnsureStartedAsync();
         Activated(id);
         if (_active == id) Select(id == "accounts" ? "guides" : "accounts");
+        _core.Kwin.GuideKeys(GuidesShown);
         PushAccounts();
     }
 
@@ -224,7 +240,10 @@ public sealed class HubApp
         _ = panel.EnsureStartedAsync();
         Activated(id);
         if (id != "tools") _tools.Deactivated();
+        WebHost.Run(ApplyBig);
+        _core.Kwin.GuideKeys(GuidesShown);
         PushNav();
+        if (_barWin != null) WebHost.Run(PushAccounts); // différé : la fenêtre est alors présentée
     }
 
     /// Onglet affiché (dans le hub ou dans sa propre fenêtre) : il recharge ses données.
@@ -249,7 +268,7 @@ public sealed class HubApp
         {
             // re-clic sur l'onglet déjà affiché : le hub se réduit (comme sous Windows)
             // (l'état « réduit » de GTK n'est pas fiable sous KWin : on le suit nous-mêmes)
-            if (!_hubMin && _win.IsVisible() && _active == id && !_detached.ContainsKey(id)) { _hubMin = true; _win.SetVisible(false); return; }
+            if (!_hubMin && _win.IsVisible() && _active == id && !_detached.ContainsKey(id)) { _hubMin = true; _win.SetVisible(false); PushAccounts(); return; }
             _hubMin = false; Select(id); _win.Present(); return;
         }
         if (_detached.TryGetValue(id, out var open)) open.Close(); else Detach(id);
@@ -364,7 +383,7 @@ public sealed class HubApp
         return o;
     }
 
-    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barTop"] = _cfg.FloatBarTopMost, ["barWin"] = _cfg.FloatBarWindows, ["barChars"] = BarChars, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg, ["keys"] = KdeKeys() });
+    void PushOptions() => _options.Send(new JsonObject { ["t"] = "state", ["theme"] = WebHost.ThemeName, ["sys"] = _cfg.Theme == "system", ["rel"] = WebHost.Relief, ["foot"] = WebHost.GuideFooter, ["font"] = WebHost.FontPx, ["gpx"] = WebHost.GuidePx, ["version"] = Updater.Short, ["update"] = _updateText, ["updOk"] = _updateOk == "ok", ["bar"] = _cfg.FloatBar, ["barTop"] = _cfg.FloatBarTopMost, ["barWin"] = _cfg.FloatBarWindows, ["barHide"] = BarHide, ["barFollow"] = BarFollow, ["barChars"] = BarChars, ["mouseOn"] = _mouse.Running, ["mouse"] = MouseBinds(), ["mouseNames"] = MouseNames(), ["mouseLearn"] = _mouseLearn, ["mouseMsg"] = _mouseMsg, ["keys"] = KdeKeys() });
 
     Task OnOptions(string t, JsonElement m)
     {
@@ -372,7 +391,7 @@ public sealed class HubApp
         {
             switch (t)
             {
-                case "ready": PushOptions(); break;
+                case "ready": PushOptions(); PushRemote(); break;
                 case "theme":
                     string name = m.GetProperty("name").GetString() ?? "calm";
                     if (name is "calm" or "gold" or "galaxy" or "monochrome") { _cfg.Theme = name; _lastNamed = name; /* choix manuel = fin du suivi système */ _cfg.Save(); WebHost.SetTheme(name); PushOptions(); }
@@ -384,8 +403,10 @@ public sealed class HubApp
                 case "barTop": _cfg.FloatBarTopMost = m.GetProperty("on").GetBoolean(); _cfg.Save(); _core.Kwin.RefreshTop(); PushOptions(); break;
                 case "bar": ToggleBar(m.GetProperty("on").GetBoolean()); break;
                 case "barChars": WebHost.SetPref("barChars", m.GetProperty("on").GetBoolean()); PushOptions(); PushAccounts(); break;
+                case "barHide": WebHost.SetPref("barHide", m.GetProperty("on").GetBoolean()); ShowBar(true); HideBarLater(500); PushOptions(); break;
+                case "barFollow": WebHost.SetPref("barFollow", m.GetProperty("on").GetBoolean()); _core.Kwin.RefreshTuck(); PushOptions(); break;
                 case "barWin": _cfg.FloatBarWindows = m.GetProperty("on").GetBoolean(); _cfg.Save(); PushOptions(); break;
-                case "refreshUpdate": _ = UpdateAsync(); break;
+                case "refreshUpdate": _ = UpdateAsync(); _core.Remote.RequestUpdates(); break;
                 case "syncGet" or "syncSave" or "syncTest" or "syncNow": _ = _metamob.SyncMessage(m.Clone()); break;
                 case "mouseOn":
                     if (m.GetProperty("on").GetBoolean()) StartMouse(); else { _mouse.Stop(); _mouseMsg = ""; _mouseLearn = null; }
@@ -393,11 +414,94 @@ public sealed class HubApp
                 case "mouseLearn": _mouseLearn = m.GetProperty("action").GetString(); PushOptions(); break;
                 case "mouseClear": WebHost.SetPref("mouse." + m.GetProperty("action").GetString(), 0); _mouseLearn = null; PushOptions(); break;
                 case "refresh": PushOptions(); break;
+                case "remote": OnRemote(m); break;
                 case "quit": SaveWindow(); foreach (var d in _detached.Values.ToList()) d.Close(); Shutdown(); _app.Quit(); break;
                 case "kdeKeys": try { System.Diagnostics.Process.Start("systemsettings", "kcm_keys"); } catch { } break;
             }
         });
         return Task.CompletedTask;
+    }
+
+    // ---------- PC distants (Moonlight) et son ----------
+
+    void PushRemote()
+    {
+        var agents = new JsonArray();
+        foreach (var a in _core.Remote.Agents.Values)
+            agents.Add(new JsonObject
+            {
+                ["pc"] = a.Pc, ["online"] = a.Online, ["ip"] = a.Endpoint.Address.ToString(), ["chars"] = string.Join(", ", a.Chars.Select(c => c.Name)),
+                ["paired"] = !_core.Remote.NeedsPairing(a.Pc), ["linked"] = _core.Remote.Resolve(a).Length > 0, ["ver"] = a.Version, ["upd"] = a.UpdateStatus,
+            });
+        _options.Send(new JsonObject
+        {
+            ["t"] = "remote", ["host"] = _cfg.RemoteHost, ["hosts"] = new JsonArray(_cfg.Remotes.Select(r => (JsonNode)new JsonObject { ["host"] = r.Host, ["app"] = r.App }).ToArray()),
+            ["agents"] = agents, ["auto"] = _cfg.AutoFocus, ["clip"] = _cfg.ShareClipboard, ["sound"] = SoundFocus.Wanted,
+        });
+    }
+
+    void OnRemote(JsonElement m)
+    {
+        string S(string k) => m.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+        bool on = m.TryGetProperty("on", out var o) && o.ValueKind == JsonValueKind.True;
+        string pc = S("pc"), host = S("host");
+        switch (S("act"))
+        {
+            case "connect": if (_core.Remote.Connect(host, S("app"))) AutoPair(host); break;
+            case "launch": _ = _core.Remote.LaunchDofus(host, S("app")); break;
+            case "forget": _core.Remote.Forget(host); break;
+            case "pair": ShowPairing(pc); break;
+            case "assign": _ = _core.Remote.AssignAsync(pc); break;
+            case "presets": _core.Remote.SendPresets(pc); break;
+            case "auto": _cfg.AutoFocus = on; _cfg.Save(); _log.Write("Focus auto " + (on ? "activé." : "coupé.")); break;
+            case "clip": _cfg.ShareClipboard = on; _cfg.Save(); _log.Write("Presse-papiers partagé avec les PC distants " + (on ? "activé." : "coupé.")); break;
+            case "sound": WebHost.SetPref("soundFocus", on); _core.Sound.Set(on); break;
+        }
+        PushRemote();
+    }
+
+    Gtk.Window? _pairWin;
+
+    /// Fenêtre du code à taper sur le PC distant (2 minutes). Le script KWin la garde au-dessus : elle se lit à côté du stream.
+    void ShowPairing(string pc)
+    {
+        _pairWin?.Close();
+        string code = _core.Remote.StartPairing(pc);
+        var until = DateTime.Now.AddMinutes(2);
+        var w = _pairWin = Gtk.Window.New();
+        w.SetApplication(_app);
+        w.SetTitle("LuSoft Appairage");
+        w.SetResizable(false);
+        var label = Gtk.Label.New(null);
+        label.SetJustify(Gtk.Justification.Center);
+        label.SetSizeRequest(420, 170); // fenêtre non redimensionnable : elle prend la taille de son contenu
+        w.SetChild(label);
+        bool done = false;
+        bool Draw()
+        {
+            if (_pairWin != w) return false;
+            if (!done && !_core.Remote.Pairing) { w.Close(); return false; } // expiré, ou annulé après 3 codes faux
+            int left = Math.Max(0, (int)(until - DateTime.Now).TotalSeconds);
+            label.SetMarkup(done ? "<span size='xx-large' weight='bold'>✓</span>\nAppairage réussi."
+                : $"<span size='300%' weight='bold'>{code[..3]} {code[3..]}</span>\n\nTape ce code sur {GLib.Functions.MarkupEscapeText(pc, -1)}.\nValable {left / 60}:{left % 60:00}.");
+            return !done;
+        }
+        void Paired(string who) { done = true; Draw(); GLib.Functions.TimeoutAdd(0, 1200, () => { if (_pairWin == w) w.Close(); return false; }); }
+        _core.Remote.Paired += Paired;
+        w.OnCloseRequest += (_, _) => { _core.Remote.Paired -= Paired; if (_pairWin == w) { _pairWin = null; _core.Remote.StopPairing(); } return false; };
+        Draw();
+        GLib.Functions.TimeoutAdd(0, 1000, Draw);
+        w.Present();
+    }
+
+    /// Après la connexion Moonlight : le code s'affiche tout seul si le PC distant n'est pas (bien) appairé.
+    async void AutoPair(string host)
+    {
+        for (int i = 0; i < 45 && _pairWin == null; i++)
+        {
+            await Task.Delay(1000);
+            if (_pairWin == null && _core.Remote.Find(host.Trim()) is { Online: true } a && _core.Remote.NeedsPairing(a.Pc)) { ShowPairing(a.Pc); return; }
+        }
     }
 
     // ---------- Barre flottante et roue ----------
@@ -427,6 +531,42 @@ public sealed class HubApp
         return win;
     }
 
+    // Option « Cacher la barre » : loin de la souris il n'en reste qu'une fine ligne, qui la ramène au survol.
+    bool _barHover, _barDrag, _barHidden;
+    uint _barTimer;
+    const int BarEdge = 6; // px sensibles au survol quand elle est cachée (LINE dans lusoft-kwin.js)
+    static bool BarHide => WebHost.PrefBool("barHide") ?? false;
+    static bool BarFollow => WebHost.PrefBool("barFollow") ?? true;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct RectInt { public int X, Y, W, H; }
+    [System.Runtime.InteropServices.DllImport("libcairo.so.2")] static extern nint cairo_region_create_rectangle(ref RectInt r);
+    [System.Runtime.InteropServices.DllImport("libcairo.so.2")] static extern void cairo_region_destroy(nint region);
+    [System.Runtime.InteropServices.DllImport("libgtk-4.so.1")] static extern void gdk_surface_set_input_region(nint surface, nint region);
+
+    /// La souris est partie (ou la barre vient de s'afficher) : cachée après un court délai, sauf si la souris y revient.
+    void HideBarLater(uint ms)
+    {
+        if (_barTimer != 0) { GLib.Functions.SourceRemove(_barTimer); _barTimer = 0; }
+        if (!BarHide) return;
+        _barTimer = GLib.Functions.TimeoutAdd(0, ms, () => { _barTimer = 0; if (BarHide && !_barHover && !_barDrag) ShowBar(false); return false; });
+    }
+
+    void ShowBar(bool shown)
+    {
+        if (_barWin?.GetSurface() is not { } surface) return;
+        // la ligne est du côté du bord d'écran le plus proche
+        bool left = false;
+        if (_cfg.FloatBarX is { } bx && Gdk.Display.GetDefault()?.GetMonitorAtSurface(surface) is { } mon) { mon.GetGeometry(out var area); left = bx + 26 < area.X + area.Width / 2; }
+        _bar.Send(new JsonObject { ["t"] = "hide", ["on"] = !shown, ["left"] = left });
+        // cachée, elle ne reçoit la souris que sur sa ligne : les clics à côté vont au jeu
+        nint region = 0;
+        if (!shown) { var r = new RectInt { X = left ? 0 : _barWin.GetWidth() - BarEdge, W = BarEdge, H = _barWin.GetHeight() }; region = cairo_region_create_rectangle(ref r); }
+        gdk_surface_set_input_region(surface.Handle.DangerousGetHandle(), region); // 0 : toute la fenêtre
+        _barWin.QueueDraw(); // la zone est transmise avec l'image suivante
+        if (region != 0) cairo_region_destroy(region);
+        if (_barHidden == shown) { _barHidden = !shown; _core.Kwin.RefreshTuck(); }
+    }
+
     int _barH;
     /// Taille de la barre : une fenêtre non redimensionnable ne rétrécit pas toute seule, on la rend redimensionnable le temps du changement.
     void ResizeBar(int h)
@@ -437,6 +577,8 @@ public sealed class HubApp
         _barWin.SetSizeRequest(52, h);
         _barWin.SetDefaultSize(52, h);
         GLib.Functions.TimeoutAdd(0, 150, () => { _barWin?.SetResizable(false); return false; });
+        ShowBar(true); // la ligne suit la nouvelle hauteur
+        HideBarLater(1500);
     }
 
     void ToggleBar(bool on)
@@ -458,13 +600,23 @@ public sealed class HubApp
                 press.SetPropagationPhase(Gtk.PropagationPhase.Capture);
                 press.OnPressed += (g, a) => _barPress = (g.GetCurrentEventDevice(), g.GetCurrentEventTime(), a.X, a.Y);
                 _barWin.AddController(press);
+                var hover = Gtk.EventControllerMotion.New();
+                hover.OnEnter += (_, _) => { _barHover = true; _barDrag = false; ShowBar(true); };
+                hover.OnLeave += (_, _) => { _barHover = false; HideBarLater(500); };
+                _barWin.AddController(hover);
                 // fermée (croix ou option décochée) : simplement masquée, sa page web ne peut pas passer dans une nouvelle fenêtre
-                _barWin.OnCloseRequest += (w, _) => { w.SetVisible(false); if (_cfg.FloatBar) { _cfg.FloatBar = false; _cfg.Save(); _navHost?.SetVisible(true); PushOptions(); } return true; };
+                _barWin.OnCloseRequest += (_, _) => { ToggleBar(false); return true; };
             }
             _barWin.Present();
             PushAccounts();
+            ShowBar(true); // elle a pu être fermée cachée
+            HideBarLater(1500);
         }
-        else _barWin?.SetVisible(false);
+        else
+        {
+            _barWin?.SetVisible(false);
+            if (_hubMin) { _hubMin = false; _win?.Present(); } // hub masqué depuis la barre : sans elle, plus rien ne le ramènerait
+        }
         PushOptions();
     }
 
@@ -494,7 +646,7 @@ public sealed class HubApp
                 case "close": _radialWin?.SetVisible(false); break;
                 case "showHub": _win.Present(); break;
                 case "drag": // déplacement natif de la fenêtre (Wayland : seul le compositeur la déplace)
-                    if (_barPress is var (dev, time, px, py) && _barWin?.GetSurface() is Gdk.Toplevel top && dev != null) top.BeginMove(dev, 1, px, py, time);
+                    if (_barPress is var (dev, time, px, py) && _barWin?.GetSurface() is Gdk.Toplevel top && dev != null) { _barDrag = true; top.BeginMove(dev, 1, px, py, time); } // KWin tient la souris pendant le déplacement : la barre reste visible
                     break;
                 case "size": // hauteur du contenu de la barre (px CSS) -> px de la fenêtre
                     if (m.GetProperty("iw").GetDouble() is > 0 and var iw) ResizeBar((int)Math.Ceiling(m.GetProperty("h").GetDouble() * 52 / iw));
@@ -542,7 +694,7 @@ public sealed class HubApp
         foreach (var a in _core.ForProfile(all))
         {
             bool female = _cfg.FemaleChars.Contains(a.Name);
-            int hue = Math.Abs(a.Class.GetHashCode()) % 360;
+            int hue = a.Class.Sum(c => c) * 47 % 360; // pas GetHashCode : il change à chaque lancement
             accounts.Add(new JsonObject
             {
                 ["name"] = a.Name, ["cls"] = a.Class, ["pc"] = a.Pc, ["leader"] = a.Name == _cfg.Leader, ["active"] = cur?.Name == a.Name,
@@ -557,7 +709,7 @@ public sealed class HubApp
             ["t"] = "state", ["profile"] = profile, ["profiles"] = profiles, ["chars"] = chars, ["accounts"] = accounts, ["hint"] = hint, ["profileChanged"] = _profileChanged,
         });
         _profileChanged = false;
-        string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["chars"] = BarChars, ["open"] = new JsonArray(_detached.Keys.Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
+        string floatJson = new JsonObject { ["t"] = "state", ["accounts"] = JsonNode.Parse(accounts.ToJsonString()), ["chars"] = BarChars, ["open"] = new JsonArray((!_hubMin && _win.IsVisible() ? _detached.Keys.Append(_active) : _detached.Keys).Select(k => (JsonNode?)k).ToArray()) }.ToJsonString();
         _bar.SendRaw(floatJson);
         _radial.SendRaw(floatJson);
         
@@ -571,12 +723,17 @@ public sealed class HubApp
             _boss.ProfileDeleted(deleted);
             _metamob.ProfileDeleted(deleted);
             _route.ProfileDeleted(deleted);
+            try { File.Delete(AvisFile(deleted)); } catch { }
         }
         else { _boss.ProfileChanged(); _metamob.ProfileChanged(); }
         _route.ProfileChanged();
+        _avis.ProfileChanged();
         _profileChanged = true;
         PushAccounts();
     }
+
+    /// Avis cochés par ce profil (même fichier que ScrapPanel).
+    static string AvisFile(string profile) => Path.Combine(AppPaths.Dir, "avis-captures", GuideStore.CleanName(profile) + ".json");
 
     Task OnAccounts(string t, JsonElement m)
     {
@@ -637,7 +794,11 @@ public sealed class HubApp
                     if (_guides.RenameProfile(from, raw) is { } err2) { _accounts.Send(new JsonObject { ["t"] = "err", ["text"] = err2 }); break; }
                     string to = GuideStore.CleanName(raw);
                     if (to != from && _cfg.ProfileChars.Remove(from, out var chars)) { _cfg.ProfileChars[to] = chars; _cfg.Save(); }
+                    WebTabPanel.RenameNotes(from, to);
+                    _guides.Eval($"window.renameNotes&&renameNotes({JsonSerializer.Serialize(from)},{JsonSerializer.Serialize(to)})"); // la page garde ses notes en mémoire
                     _boss.ProfileRenamed(from, to); _metamob.ProfileRenamed(from, to); _route.ProfileRenamed(from, to);
+                    if (to != from) try { File.Move(AvisFile(from), AvisFile(to), true); } catch { } // aucun avis coché : pas de fichier
+                    _avis.ProfileChanged();
                     _profileChanged = true; PushAccounts();
                     break;
                 }

@@ -63,7 +63,22 @@ public abstract class WebTabPanel : IDisposable
         try
         {
             WebHost.Setup(_web, json => { _ = SafeHandle(json); });
-            string html = ReadResource(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{WebHost.ThemeName}\">").Replace("</head>", WebHost.SystemStyle + "</head>")
+            if (_page == "guides.html")
+            {
+                // boutons latéraux (8 = arrière, 9 = avant) : WebKitGTK ne les passe pas à la page
+                var side = Gtk.GestureClick.New();
+                side.SetButton(0);
+                side.SetPropagationPhase(Gtk.PropagationPhase.Capture);
+                side.OnPressed += (_, _) =>
+                {
+                    uint b = side.GetCurrentButton();
+                    if (b is not (8 or 9)) return;
+                    side.SetState(Gtk.EventSequenceState.Claimed);
+                    WebHost.Eval(_web, "if(state.guide&&!document.getElementById('reader').classList.contains('hidden'))goStep(state.step" + (b == 8 ? "-1" : "+1") + ")");
+                };
+                _web.AddController(side);
+            }
+            string html = PageHtml(_page).Replace("<html lang=\"fr\">", $"<html lang=\"fr\" class=\"t-{WebHost.ThemeName}\">").Replace("</head>", WebHost.SystemStyle + "</head>")
 
                 .Replace("img-src ", "img-src app: ") // les images https passent par app://img (cache disque) : la politique de la page doit l'accepter
                 .Replace("{{THEME_CSS}}", WebHost.ThemeCss)
@@ -89,6 +104,12 @@ public abstract class WebTabPanel : IDisposable
         }
         return Task.CompletedTask;
     }
+
+    /// HTML d'origine de la page (un onglet peut le compléter).
+    protected virtual string PageHtml(string page) => ReadResource(page);
+
+    /// Relecture de la page pendant son développement : ScrapPanel ne la demande que dans le dépôt du Hub Windows.
+    protected void Reload() { }
 
     /// Diagnostic : lance du JS dans la page (simule un clic).
     public void Eval(string js) => WebHost.Eval(_web, js);
@@ -147,13 +168,13 @@ public abstract class WebTabPanel : IDisposable
                     WebHost.Run(() => { double z = Zoom(); if (Math.Abs(z - _web.GetZoomLevel()) > 0.03) _web.SetZoomLevel(z); });
                     break;
                 case "gtabs": // onglets de guides ouverts (guides-tabs.js) : repris au prochain lancement
-                    if (JsonNode.Parse(S(m, "json")) is JsonArray ga) File.WriteAllText(Path.Combine(AppPaths.Dir, "guide-tabs.json"), ga.ToJsonString());
+                    if (JsonNode.Parse(S(m, "json")) is JsonArray ga) WebHost.WriteFile(Path.Combine(AppPaths.Dir, "guide-tabs.json"), ga.ToJsonString());
                     break;
                 case "gactive": // guide ouvert au moment de quitter (0 = liste)
                     WebHost.SetPref("guideActive", m.TryGetProperty("id", out var gid) && gid.ValueKind == JsonValueKind.Number ? gid.GetInt32() : 0);
                     break;
                 case "gnotes": // notes d'étape (guides-tabs.js)
-                    if (JsonNode.Parse(S(m, "json")) is JsonObject gno) File.WriteAllText(Path.Combine(AppPaths.Dir, "step-notes.json"), gno.ToJsonString());
+                    if (JsonNode.Parse(S(m, "json")) is JsonObject gno) WebHost.WriteFile(Path.Combine(AppPaths.Dir, "step-notes.json"), gno.ToJsonString());
                     break;
                 case "ready": PageReady(); break; // la page envoie « ready » avant la fin officielle de sa navigation
                 case "copy":
@@ -251,8 +272,21 @@ public abstract class WebTabPanel : IDisposable
         }
         catch { }
         string after = o.ToJsonString();
-        if (after != before) try { File.WriteAllText(file, after); } catch { }
+        if (after != before) try { WebHost.WriteFile(file, after); } catch { }
         return after;
+    }
+
+    /// Profil renommé : ses notes d'étape suivent.
+    public static void RenameNotes(string from, string to)
+    {
+        try
+        {
+            string file = Path.Combine(AppPaths.Dir, "step-notes.json");
+            if (from == to || !File.Exists(file) || JsonNode.Parse(File.ReadAllText(file)) is not JsonObject o || !o.Remove(from, out var notes)) return;
+            o[to] = notes;
+            WebHost.WriteFile(file, o.ToJsonString());
+        }
+        catch { }
     }
 
     static readonly HttpClient IconHttp = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -269,7 +303,7 @@ public abstract class WebTabPanel : IDisposable
             string cache = Path.Combine(AppPaths.Dir, "guide-icons.json");
             var all = File.Exists(cache) ? JsonNode.Parse(File.ReadAllText(cache)) as JsonObject ?? new() : new();
             foreach (var kv in add) all[kv.Key] = kv.Value!.DeepClone();
-            File.WriteAllText(cache, all.ToJsonString());
+            WebHost.WriteFile(cache, all.ToJsonString());
             WebHost.Eval(_web, "window.__gIcons&&Object.assign(window.__gIcons," + add.ToJsonString() + ")");
         }
         catch { } // hors ligne : on garde la table déjà connue
@@ -294,7 +328,7 @@ public abstract class WebTabPanel : IDisposable
         }
         catch { }
         string after = o.ToJsonString();
-        if (after != before) try { File.WriteAllText(cache, after); } catch { }
+        if (after != before) try { WebHost.WriteFile(cache, after); } catch { }
         return after;
     }
 

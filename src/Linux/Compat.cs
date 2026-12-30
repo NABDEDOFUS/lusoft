@@ -40,9 +40,33 @@ namespace DofusTurnFocus
         };
     }
 
-    /// Presse-papiers via wl-copy (Wayland). false si wl-copy est absent ou échoue.
+    /// Presse-papiers via wl-copy / wl-paste (Wayland).
     public static class ClipWatcher
     {
+        public const int MaxChars = 8000; // comme Shared/ClipSync.cs (Windows)
+
+        /// Texte du presse-papiers, ou null (vide, pas du texte, trop long, ou marqué secret par un gestionnaire de mots de passe).
+        public static async Task<string?> ReadAsync()
+        {
+            if (await Paste("--list-types") is not { } types || types.Contains("x-kde-passwordManagerHint") || !types.Contains("text/plain")) return null;
+            return await Paste("--no-newline", "--type", "text") is { Length: > 0 and <= MaxChars } text ? text : null;
+        }
+
+        static async Task<string?> Paste(params string[] args)
+        {
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("wl-paste") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+                foreach (var a in args) psi.ArgumentList.Add(a);
+                using var p = System.Diagnostics.Process.Start(psi)!;
+                using var late = new CancellationTokenSource(1500); // l'appli qui a copié ne répond pas
+                try { string o = await p.StandardOutput.ReadToEndAsync(late.Token); await p.WaitForExitAsync(late.Token); return p.ExitCode == 0 ? o : null; }
+                catch (OperationCanceledException) { p.Kill(); return null; }
+            }
+            catch { return null; }
+        }
+
+        /// false si wl-copy est absent ou échoue.
         public static bool Set(string text)
         {
             try

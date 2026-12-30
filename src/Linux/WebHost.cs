@@ -32,12 +32,13 @@ public static class WebHost
         return "full";
     }
     // Tailles en px (14 px = taille d'origine de l'interface du pote)
-    public static double FontPx { get; private set; } = PrefNum("fontPx", 14);
-    public static double GuidePx { get; private set; } = PrefNum("guidePx", 14);
+    public static double FontPx { get; private set; } = PrefPx("fontPx");
+    public static double GuidePx { get; private set; } = PrefPx("guidePx");
     public static double FontScale => FontPx / 14; // la WebView est zoomée du rapport px choisi / 14
+    static double PrefPx(string key) => PrefNum(key, 14) is >= 9 and <= 32 and var v ? v : 14;
     public static double PrefNum(string key, double def)
     {
-        try { return File.Exists(PrefsFile) && System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PrefsFile))?[key]?.GetValue<double>() is { } v && v is >= 9 and <= 32 ? v : def; } catch { return def; }
+        try { return File.Exists(PrefsFile) && System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PrefsFile))?[key]?.GetValue<double>() is { } v ? v : def; } catch { return def; }
     }
     public static bool GuideFooter { get; private set; } = PrefBool("guideFooter") ?? true; // boutons Précédente / Suivante en bas du guide
     public static void SetGuideFooter(bool on) { GuideFooter = on; SetPref("guideFooter", on); SetTheme(ThemeName, force: true); }
@@ -59,11 +60,19 @@ public static class WebHost
     {
         try
         {
-            var o = File.Exists(PrefsFile) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PrefsFile)) as System.Text.Json.Nodes.JsonObject ?? new() : new();
+            System.Text.Json.Nodes.JsonObject o;
+            try { o = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PrefsFile)) as System.Text.Json.Nodes.JsonObject ?? new(); }
+            catch { o = new(); } // absent ou abîmé : on repart de zéro, sinon plus aucun réglage ne s'enregistrerait
             o[key] = value;
-            File.WriteAllText(PrefsFile, o.ToJsonString());
+            WriteFile(PrefsFile, o.ToJsonString());
         }
         catch { }
+    }
+    /// Écrit à côté puis renomme : un arrêt en pleine écriture laisse l'ancien fichier intact.
+    public static void WriteFile(string file, string text)
+    {
+        File.WriteAllText(file + ".tmp", text);
+        File.Move(file + ".tmp", file, overwrite: true);
     }
     public static void SetRelief(string mode)
     {
@@ -96,7 +105,7 @@ public static class WebHost
         + System.Text.Json.JsonSerializer.Serialize(_sysCss) + ";document.documentElement.style.setProperty('--gz','" + (GuidePx / 14).ToString(System.Globalization.CultureInfo.InvariantCulture) + "');document.documentElement.style.setProperty('--gpx','" + GuidePx.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px');document.documentElement.toggleAttribute('data-nofoot'," + (GuideFooter ? "false" : "true") + ");window.setTheme&&setTheme('" + ThemeName + "')})()";
 
     /// Exécute sur le fil GTK (les widgets ne se touchent que depuis lui).
-    public static void Run(Action a) => GLib.Functions.IdleAdd(0, () => { try { a(); } catch { } return false; });
+    public static void Run(Action a) => GLib.Functions.IdleAdd(0, () => { try { a(); } catch (Exception ex) { Console.WriteLine("ERREUR : " + ex); } return false; });
 
     /// Lance du JS dans la page (depuis n'importe quel fil), sans attendre le résultat.
     public static void Eval(WebKit.WebView w, string js) => Run(() => w.EvaluateJavascriptAsync(js).ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted));
